@@ -1,0 +1,40 @@
+.nav, .requests, .diagram {
+  position: relative;
+  max-width: 1500px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 4vw, 52px);
+}
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 22px;
+  flex-wrap: wrap;
+}
+.nav a, .mapLink { text-decoration: none; color: inherit; padding: 8px 11px; }
+.nav a[aria-current="page"] { color: #f7eddf; background: #241a17; border-radius: 4px; }
+.nav .mapLink { margin-left: auto; text-decoration: underline; text-underline-offset: 4px; }
+.requests { padding-block: 10px 0; }
+.requests p { margin-block: 6px; }
+.requests ul { margin-block: 8px; }
+.requests a { color: inherit; }
+.requests summary { cursor: pointer; }
+.diagram { min-height: 100svh; padding-block: 24px 70px; }
+.back { font-size: 36px; color: inherit; text-decoration: none; }
+.diagram h1 { font-size: clamp(38px, 7vw, 80px); margin: 26px 0; letter-spacing: -.06em; }
+.lanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 5vw, 62px); }
+.lanes h2, .join h2 { margin-bottom: 8px; }
+.lanes ol, .join ol { list-style: none; padding: 0; margin: 0; }
+.lanes li, .join li { border-bottom: 1px solid #241a1740; padding-block: 13px; }
+.lanes li:last-child { font-weight: 730; }
+@media (max-width: 670px) { .lanes { grid-template-columns: 1fr; } .nav .mapLink { margin-left: 0; } }
+.start, .join { margin: 22px auto; }
+.start { text-align: center; font-size: 1.35rem; font-weight: 740; }
+.lanes section { min-width: 0; padding: 0 10px; }
+.diagram li { scroll-margin: 14px; }
+.diagram li:target { background: #241a1714; }
+.diagram li a { color: inherit; text-decoration: none; }
+.diagram li a:hover { text-decoration: underline; }
+.diagram .branch { padding-inline-start: 18px; }
+.join { max-width: 640px; }
+.join li { display: flex; justify-content: space-between; gap: 18px; }

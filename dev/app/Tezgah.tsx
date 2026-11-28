@@ -1,6 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
+import type { Grup, Talep } from "@/lib/akis";
 import type { Beyin } from "@/lib/brain";
 import type { Adim } from "@/lib/pipeline";
 import type { Uretim } from "@/lib/uretim";
@@ -8,6 +9,7 @@ import type { Uretim } from "@/lib/uretim";
 
 const Studyo = dynamic(() => import("./Studyo"), { ssr: false });
 import Bakiye from "./Bakiye";
+import Logo from "./Logo";
 
 type Satir = Beyin & { video: boolean; recete: Adim[] | null };
 
@@ -71,18 +73,23 @@ function Pencere({ id, sekil, oynat }: { id?: string; sekil: string; oynat?: boo
   );
 }
 
-export default function Tezgah({ satirlar }: { satirlar: Satir[] }) {
+export default function Tezgah({ satirlar, grup = "genel", talep, ilkTur }: {
+  satirlar: Satir[];
+  grup?: Grup;
+  talep?: Talep;
+  ilkTur?: string;
+}) {
   const gun1 = useMemo(() => satirlar.filter((s) => s.gun1), [satirlar]);
   const turler = useMemo(() => {
     const m = new Map<string, Satir[]>();
     for (const s of gun1) m.set(s.kayit.kategori, [...(m.get(s.kayit.kategori) ?? []), s]);
     return [...m.entries()]
-      .filter(([, l]) => l.length >= 3)
+      .filter(([ad, l]) => talep ? talep.konu.tur === ad : l.length >= 3 || ilkTur === ad)
       .sort((a, b) => b[1].length - a[1].length)
       .map(([ad, l], i) => ({ ad, l, i, vitrin: l.find((x) => x.video), en: l.reduce((a, x) => (x.izlenme > a.izlenme ? x : a)) }));
-  }, [gun1]);
+  }, [gun1, talep, ilkTur]);
 
-  const [secTur, setSecTur] = useState<string | null>(null);
+  const [secTur, setSecTur] = useState<string | null>(talep?.konu.tur ?? ilkTur ?? null);
   const [secId, setSecId] = useState<string | null>(null);
   const [recete, setRecete] = useState(false);
 
@@ -94,24 +101,39 @@ export default function Tezgah({ satirlar }: { satirlar: Satir[] }) {
   // generation: türün işleri; bekleyen varsa 5 sn'de bir ilerletilir
   const [uretimler, setUretimler] = useState<Uretim[]>([]);
   const [bekle, setBekle] = useState(false);
+  const [uretimHatasi, setUretimHatasi] = useState("");
   useEffect(() => {
     if (!secTur) return setUretimler([]);
     let dur = false;
     const getir = async () => {
-      const l: Uretim[] = await (await fetch(`/api/uret?tur=${secTur}`)).json();
+      const params = new URLSearchParams({ tur: secTur, grup });
+      if (talep) params.set("talep", talep.id);
+      const response = await fetch("/api/uret?" + params);
+      if (!response.ok) return;
+      const l: Uretim[] = await response.json();
       if (dur) return;
       setUretimler(l);
       if (l.some((u) => u.asama === "kareler")) setTimeout(getir, 4000);
     };
-    getir();
+    getir().catch(() => {});
     return () => {
       dur = true;
     };
-  }, [secTur, bekle]);
+  }, [secTur, bekle, grup, talep]);
   const uret = async () => {
     setBekle(true);
-    await fetch("/api/uret", { method: "POST", body: JSON.stringify({ tur: secTur }) });
-    setBekle(false);
+    setUretimHatasi("");
+    try {
+      const response = await fetch("/api/uret", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tur: secTur, grup, talep: talep?.id }),
+      });
+      if (!response.ok) throw new Error((await response.json()).hata);
+    } catch (error) {
+      setUretimHatasi(error instanceof Error ? error.message : "Üretim başlatılamadı.");
+    } finally {
+      setBekle(false);
+    }
   };
 
   return (
@@ -124,7 +146,7 @@ export default function Tezgah({ satirlar }: { satirlar: Satir[] }) {
             </svg>
           </button>
         ) : null}
-        <span className="marka">content brain</span>
+        <Logo />
         <Bakiye />
       </header>
 
@@ -138,8 +160,10 @@ export default function Tezgah({ satirlar }: { satirlar: Satir[] }) {
                 <Pencere id={x.vitrin?.kayit.id} sekil={SEKIL[x.i % SEKIL.length]} oynat />
                 <span className="kunye">
                   <b>{tur(x.ad)}</b>
-                  <span>{x.l.length}</span>
-                  <span>{x.en.kayit.views}</span>
+                  <span className="olcumler">
+                    <span>{x.l.length}</span>
+                    <span>{x.en.kayit.views}</span>
+                  </span>
                 </span>
               </button>
             );
@@ -156,6 +180,7 @@ export default function Tezgah({ satirlar }: { satirlar: Satir[] }) {
             </button>
           </div>
           {bekle && <p className="yaziliyor">storyboard yazılıyor</p>}
+          {uretimHatasi && <p role="alert">{uretimHatasi}</p>}
           {uretimler.map((u) => (
             <article key={u.id} className="storyboard" aria-label={u.baslik}>
               <h2>{u.baslik}</h2>
@@ -163,8 +188,7 @@ export default function Tezgah({ satirlar }: { satirlar: Satir[] }) {
                 <p className="sb-kunye">
                   {u.rota.kare} → {u.rota.klip}
                   {u.rota.ses ? ` + ${u.rota.ses}` : ""}  ~${u.tahmini_usd}
-                  {u.uyarilar?.length ? <span title={u.uyarilar.join("
-")}>  {u.uyarilar.length} uyarı</span> : null}
+                  {u.uyarilar?.length ? <span title={u.uyarilar.join("\n")}>  {u.uyarilar.length} uyarı</span> : null}
                 </p>
               ) : null}
               <div className="sahneler">
