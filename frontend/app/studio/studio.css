@@ -384,3 +384,54 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 .soc[id^="connect-"] { scroll-margin-top: 60px; }
 
 .brand-rail .nav-icon{width:19px;height:19px;flex:none;opacity:.8}.brand-rail a.on .nav-icon{opacity:1;color:#ff9b88}
+
+/* Narrow icon rail for brands: icon over a short label, one quiet surface. */
+.brand-rail{background:#121110}
+.brand-rail .avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#2a2725;color:#f3ede8;font:600 13px var(--ts-disp)}
+@media (min-width:761px){
+  .app:has(.brand-rail){grid-template-columns:84px minmax(0,1fr)}
+  .brand-rail{padding:16px 8px;gap:2px;align-items:stretch}
+  .brand-rail .tsmark{justify-content:center;padding:4px 0 22px}
+  .brand-rail .tsmark span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .brand-rail .tsmark img{width:26px;height:26px}
+  .brand-rail a{flex-direction:column;justify-content:center;gap:5px;padding:10px 4px;min-height:60px;border-radius:12px;font-size:11px;font-weight:500;color:#8f8a86;text-align:center;line-height:1.1}
+  .brand-rail a:hover{background:#1f1d1b;color:#e9e4df}
+  .brand-rail a.on{background:#262321;color:#fff}
+  .brand-rail .nav-icon{width:20px;height:20px;opacity:1}
+  .brand-rail a.on .nav-icon{color:#ff8a70}
+  .brand-rail .who{margin-top:10px;padding:12px 0 0;justify-items:center;gap:10px}
+  .brand-rail .who button{background:none;color:#8f8a86;width:36px;height:36px;min-height:0;padding:0;display:grid;place-items:center;border-radius:10px}
+  .brand-rail .who button:hover{background:#1f1d1b;color:#fff}
+}
+
+/* Videos board: everything made or scheduled, grouped by day. */
+.studio main:has(.board){max-width:1480px;padding:24px clamp(18px,2.6vw,40px) 48px}
+.board .home-greeting{margin-bottom:18px}
+.steer{position:relative;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px 6px 6px 14px;margin-bottom:16px;max-width:760px}
+.steer:focus-within{border-color:var(--ink)}
+.steer>svg{width:18px;height:18px;flex:none;color:var(--heat)}
+.steer input{flex:1;border:0;background:none;font:15px var(--ts-sans);color:var(--ink);min-height:40px;outline:none}
+.steer .btn{min-height:40px;padding:8px 16px}
+.steer-msg{position:absolute;left:14px;top:calc(100% + 6px);font-size:13px;color:var(--mute)}
+.board-filters{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:26px 0 8px}
+.board-filters .chip{min-height:34px;padding:5px 13px;font-size:13px;display:inline-flex;align-items:center;gap:7px}
+.board-filters .chip span{font-size:12px;color:var(--mute)}.board-filters .chip.on span{color:inherit;opacity:.7}
+.board-plan{margin-left:auto;font-size:13px;color:var(--mute)}
+.board-day{margin-top:22px}
+.board-day h2{font:600 13px var(--ts-sans);color:var(--mute);margin-bottom:10px}
+.board-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:18px 14px}
+.tile{display:grid;gap:8px;text-decoration:none;color:inherit}
+.tile-frame{position:relative;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:#dc684a}
+.tile-frame video,.tile-frame .proof-art{display:block;width:100%;height:100%;object-fit:cover;transition:transform .25s ease}
+.tile:hover .tile-frame video,.tile:hover .tile-frame .proof-art{transform:scale(1.04)}
+.tile:nth-child(even) .tile-frame{background:#e3c48f}
+.tile:nth-child(even) .proof-art{background:repeating-linear-gradient(124deg,#293c48 0 12px,#acc4b5 13px 23px,#50766f 24px 36px);border-radius:60% 0 45% 12%;transform:rotate(18deg) scale(1.13)}
+.tile-status{position:absolute;top:8px;left:8px;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 9px;border-radius:99px;background:#121110d9;color:#fff}
+.tile-status .spin{width:11px;height:11px;border-width:2px}
+.ts-wait,.ts-review,.ts-ready{background:#fff;color:#a23a1f}
+.ts-live{background:#18864b;color:#fff}
+.ts-failed{background:var(--heat);color:#fff}
+.tile strong{font-size:14px;font-weight:600;line-height:1.25}
+.board-empty{display:grid;justify-items:start;gap:14px;padding:40px 0;color:var(--mute)}
+.board .kpis{margin-top:36px}
+@media(max-width:760px){.board-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.board-plan{margin-left:0;width:100%}}
