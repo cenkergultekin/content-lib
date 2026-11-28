@@ -5,7 +5,14 @@ import { useEffect, useId, useState } from "react";
 import { api, type Me, type Topic } from "./lib";
 
 // ---- shell: left rail, title, test-mode bar --------------------------------------------------
-const BRAND_NAV = [["/studio/home", "Dashboard"], ["/studio/videos", "Videos"], ["/studio/queue", "Posting queue"], ["/studio/trends", "Trends"], ["/studio/ideas", "Ideas"], ["/studio/settings", "Settings"]];
+const BRAND_NAV = [
+  ["/studio/home", "Home"],
+  ["/studio/trends", "Trends"],
+  ["/studio/ideas", "Ideas"],
+  ["/studio/videos", "Videos"],
+  ["/studio/queue", "Posting queue"],
+  ["/studio/settings", "Settings"],
+];
 const ADMIN_NAV = [["/studio/home", "Overview"], ["/studio/trends", "Trend radar"], ["/studio/ideas", "Ideas"], ["/studio/videos", "Videos"], ["/studio/queue", "Posting queue"], ["/studio/brands", "Brands"]];
 
 export function useMe() {
@@ -26,11 +33,11 @@ export function Shell({ title, sub, actions, children, badge }: { title: string 
   return <>
     {test && <div className="testbar">Test mode: no AI or fal calls, scripts and videos are placeholders. Nothing is spent.</div>}
     <div className="app">
-      <nav className="rail" aria-label="Screens">
+      <nav className={me.user.role === "brand" ? "rail brand-rail" : "rail"} aria-label="Screens">
         <div className="tsmark"><img src="/contenthub-icon.svg" alt="" />ContentHub</div>
-        {nav.map(([href, label]) => <Link key={href} href={href} className={path === href ? "on" : ""}>{label}{badge?.[href] ? <b>{badge[href]}</b> : null}</Link>)}
+        {nav.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={path === href ? "on" : ""}>{label}{badge?.[href] ? <b>{badge[href]}</b> : null}</Link>)}
         <div className="who">
-          <span>Signed in as <b>{me.user.role === "admin" ? "Admin" : (me.brand?.name ?? "Brand") + " (brand)"}</b></span>
+          <span><b>{me.user.role === "admin" ? "Admin" : (me.brand?.name ?? "Brand")}</b></span>
           <span>{me.user.email}</span>
           <button onClick={async () => { await api("/logout", {}); location.href = "/studio"; }}>Sign out</button>
         </div>
