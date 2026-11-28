@@ -17,7 +17,7 @@ const Switch = ({ on, onClick, title, note, children }: { on: boolean; onClick: 
 export const STEPS = [
   ["brand", "Your brand", "Tell us about your brand", "This shapes the voice of every video we make for you."],
   ["topics", "What to talk about", "What should your videos talk about?", "We watch these topics and only use the ones rising right now."],
-  ["formats", "Video formats", "Which video formats do you like?", "A format is how the video is made. Pick classics you like; trending ones are added for you."],
+  ["formats", "Video formats", "Which video formats do you like?", "A format is how the video is made. Pick the ones you like, or leave it empty and we use whichever fits the topic."],
   ["inside", "Brand in the video", "How should your brand appear?", "Pick a mascot and the ways your brand can show up inside a video."],
   ["posting", "Posting", "How and how often should we post?", "You can change all of this later in Settings."],
 ] as const;
@@ -81,9 +81,7 @@ function FormatsSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
   return <>
     {groups.map((g) => <div key={g} className="blk" style={{ marginTop: 14 }}><h3>{g}</h3>
       <div className="fmts" style={{ marginTop: 8 }}>{opt.formats.filter((f) => f.group === g).map((f) => <button type="button" key={f.id} className={"opt fmt" + (b.fmts.includes(f.id) ? " on" : "")} aria-pressed={b.fmts.includes(f.id)} onClick={() => set({ fmts: toggle(b.fmts, f.id) })}>
-        <div className="mini" style={{ background: SCENE[g] }} /><div className="tx"><b>{f.name}</b><span>{f.d} · {f.seconds}s</span></div></button>)}</div></div>)}
-    <div className="blk"><Switch on={b.autoFmt} onClick={() => set({ autoFmt: !b.autoFmt })} title="Also jump on trending formats while they're hot"
-      note="Trends like the subway window come and go in a few weeks, so you don't pick them. We catch them while they're rising and drop them when they fade." /></div>
+        <div className="mini" style={{ background: SCENE[g] }} /><div className="tx"><b>{f.name}</b><span>{f.d}</span></div></button>)}</div></div>)}
   </>;
 }
 
@@ -165,7 +163,7 @@ function PostingSec({ b, set }: { b: Brand; set: Set }) {
 export function summary(b: Brand, opt: Options) {
   const fm = b.fmts.map((id) => opt.formats.find((f) => f.id === id)?.name).filter(Boolean);
   return [["Brand", `${b.name || "Not set"}${b.tones.length ? " · " + b.tones.join(", ") : ""}`], ["Audience", b.markets.map((m) => (m === "TR" ? "Turkey" : m)).join(" and ") || "Not set"],
-    ["Topics", b.cats.includes("All") ? "All topics" : b.cats.join(", ") || "Pick at least one"], ["Formats", (fm.join(", ") || "No classics picked") + (b.autoFmt ? ", plus trending ones while hot" : "")],
+    ["Topics", b.cats.includes("All") ? "All topics" : b.cats.join(", ") || "Pick at least one"], ["Formats", fm.join(", ") || "Any format"],
     ["When nothing is trending", b.fallback ? `Classic stories (${b.ctops.length})` : "Skip that day"],
     ["Mascot", b.mascot.kind === "animal" ? ANIMAL_NAMES[b.mascot.animal] : b.mascot.kind === "own" ? "Your own character" : "No mascot"],
     ["Brand styles", Object.keys(b.styles).filter((k) => b.styles[k]).map((k) => STYLE_NAMES[k]).join(", ") || "None"],

@@ -33,8 +33,7 @@ function rows(b: Brand, opt: Options): Row[] {
     { k: "topics", done: b.cats.length > 0, warn: !b.cats.length ? "Pick at least one topic" : undefined, body: <>
       {b.cats.length ? <Chips items={b.cats.includes("All") ? ["All topics"] : b.cats} /> : none}
       <span className="psub">{b.fallback ? `Classic stories on quiet days (${b.ctops.length})` : "Skip quiet days"}</span></> },
-    { k: "formats", done: fm.length > 0 || b.autoFmt, body: fm.length || b.autoFmt
-      ? <Chips items={[...fm, ...(b.autoFmt ? ["Trending formats"] : [])]} max={3} /> : none },
+    { k: "formats", done: true, body: fm.length ? <Chips items={fm} max={3} /> : <span className="psub">Any format that fits the topic</span> },
     { k: "inside", done: styles.length > 0, body: <>
       <span className="pmascot">{b.mascot.kind === "animal" ? <MascotArt className="pm" kind="animal" animal={b.mascot.animal} colors={b.colors} /> : null}
         {b.mascot.kind === "animal" ? ANIMAL_NAMES[b.mascot.animal] : b.mascot.kind === "own" ? "Your own character" : "No mascot"}</span>

@@ -114,6 +114,7 @@ export function formats() {
   return SABLONLAR.map((s) => ({ id: s.id, name: EN[s.id]?.[0] ?? s.etiket, d: EN[s.id]?.[1] ?? s.kalip,
     group: GROUPS[s.grup] ?? s.grup, seconds: s.sure, captions: s.altyazi, people: s.insan }));
 }
+// Later: this list becomes dynamic (long-trending themes get promoted into it). Not built yet.
 export const CLASSIC_TOPICS = ["Betrayal and revenge", "Cheating partner", "Hidden family secret", "Rags to riches",
   "Inheritance fight", "Underdog wins", "Office rivalry", "First date gone wrong"];
 export const ANIMALS = ["falcon", "fox", "penguin", "cat", "octopus", "panda", "cheetah"];
@@ -128,7 +129,7 @@ const id = (p: string) => p + "_" + randomBytes(6).toString("hex");
 function newBrand(name: string): Brand {
   return { id: id("brand"), name, logo: "", colors: ["#121316", "#ffffff", "#ff6a4d"], tones: [], markets: ["US", "TR"],
     cats: [], never: "", fallback: true, ctops: CLASSIC_TOPICS.filter((t) => t !== "Cheating partner"), fmts: [],
-    autoFmt: true, mascot: { kind: "animal", animal: "falcon", desc: "" },
+    autoFmt: false, mascot: { kind: "animal", animal: "falcon", desc: "" },
     styles: { prop: true, punch: true, meta: true, mascot: true }, pmode: "safe", perDay: 2,
     days: DAYS.slice(0, 6), setupDone: false, createdAt: new Date().toISOString() };
 }
