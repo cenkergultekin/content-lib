@@ -5,9 +5,9 @@ endpoint: minimax/h3-max/reference-to-video
 taslak: minimax/h3-max-turbo/reference-to-video
 gorev: klip
 girdi: referans
-fiyat: "0.05 $/sn hesap fiyatı (480P); 768P 0.08 $/sn; 4096 üstü referans token'ı 0.02 $/1000"
+fiyat: "768P 0.08 $/sn (fal Agent, 2026-11-28); 480P 0.05 $/sn; 5. ve sonraki kare referans ~0.02 $ ek"
 sure: "0.92-15 sn, ondalık"
-ses: yok
+ses: yerlesik
 negative_prompt: hayir
 prompt_yapisi: h3-uc-alan
 durum: aday

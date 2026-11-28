@@ -5,9 +5,9 @@ endpoint: minimax/h3-max/image-to-video
 taslak: minimax/h3-max-turbo/image-to-video
 gorev: klip
 girdi: kare
-fiyat: "0.0375 $/sn hesap fiyatı (480P); 768P yayın fiyatı 0.08 $/sn; turbo 0.01875 $/sn"
+fiyat: "480P 0.0375 $/sn (hesap); 768P 0.08 $/sn (fal Agent, 2026-11-28, indirim bitti); 1080P 0.16 $/sn; turbo 480P 0.01875 $/sn"
 sure: "0.92-15 sn, ondalık; çıktı ~0.7 sn uzun gelebilir"
-ses: yok
+ses: yerlesik
 negative_prompt: hayir
 prompt_yapisi: h3-uc-alan
 durum: aday
@@ -21,7 +21,7 @@ fal'ın kendi varsayılan video rotası. Storyboard karesini hareketlendirir.
 
 - Kısa, ondalıklı sahneler (hızlı kurguda 1-2,5 sn). Süre tabanı düşük olduğu için kesilen süre ile üretilen süre aynı kalır.
 - Taslak `taslak` uçtan (turbo) aynı gramerle; son çıktı 768P.
-- Ses üretmez: ses `sonilo-sfx` ile sonradan ya da sesli rota seçilir.
+- Ses klibin içinde gelir (ayar alanı yok; `overall_soundscape` belirler). fal Agent 2026-11-28'de doğruladı.
 
 ## Prompt yapısı
 

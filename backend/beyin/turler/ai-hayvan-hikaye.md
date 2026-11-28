@@ -5,7 +5,7 @@ rota:
   kare: seedream-5-5
   klip: h3-max-reference
   yedek_klip: h3-max-i2v
-  ses: sonilo-sfx
+  ses: yerlesik
 kurallar: [sahne, sureklilik, gercekcilik, kompozit, maliyet]
 durum: denenmedi
 ---
