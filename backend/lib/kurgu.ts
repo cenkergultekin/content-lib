@@ -10,6 +10,23 @@ export function sure(video: string) {
   return Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", video]).toString().trim());
 }
 
+// Model çıktılarının çözünürlüğü, kare hızı ve ses biçimi farklı olabilir.
+export function klipleriBirlestir(girdiler: string[], cikti: string) {
+  const sureler = girdiler.map(sure);
+  const filtreler = girdiler.flatMap((girdi, i) => {
+    const sesVar = execFileSync("ffprobe", ["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=index", "-of", "csv=p=0", girdi]).toString().trim();
+    const ses = sesVar ? `[${i}:a:0]aresample=48000,aformat=channel_layouts=stereo,apad,` : "anullsrc=r=48000:cl=stereo,";
+    return [
+      `[${i}:v:0]scale=720:1280,setsar=1,fps=30,format=yuv420p,setpts=PTS-STARTPTS[v${i}]`,
+      `${ses}atrim=duration=${sureler[i]},asetpts=PTS-STARTPTS[a${i}]`,
+    ];
+  });
+  filtreler.push(girdiler.map((_, i) => `[v${i}][a${i}]`).join("") + `concat=n=${girdiler.length}:v=1:a=1[v][a]`);
+  execFileSync("ffmpeg", ["-v", "error", "-y", ...girdiler.flatMap((girdi) => ["-i", girdi]), "-filter_complex", filtreler.join(";"),
+    "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-crf", "18", "-c:a", "aac", cikti]);
+  return sureler;
+}
+
 // 1080x1920'ye ölçekler, satırları alt üçte bire basar.
 export function altyaziBas(girdi: string, cikti: string, satirlar: Satir[]) {
   const yazi = satirlar

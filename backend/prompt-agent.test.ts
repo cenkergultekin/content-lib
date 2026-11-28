@@ -95,6 +95,33 @@ test("good answer parses into a package with no warnings", async () => {
   assert.match(toMarkdown(p), /Shot 4 · payoff/);
 });
 
+test("a two-part story shares cast and converts global times into clip-local times", async () => {
+  const answer = structuredClone(goodAnswer);
+  answer.shots.push(...answer.shots.map((shot) => ({
+    ...shot, n: shot.n + 4, start_s: shot.start_s + 15, end_s: shot.end_s + 15,
+    video_prompt: shot.video_prompt.replace("Glass boardroom", "Rooftop garden"),
+  })));
+  answer.caption.lines.push({ shot: 5, text: "THE NEXT DAY" });
+  const template = loadTemplate("sera-mirasi");
+  const result = await writePrompts({ label: "x" }, template, null, { parts: 2, llm: fake(answer) });
+  const p = result.package!;
+  assert.match(result.request!.system, /8 shots in 2 consecutive clips/);
+  assert.doesNotMatch(result.request!.user, /this call writes the first clip/);
+  assert.equal(p.format.length_s, 30);
+  assert.equal(p.route.video_model, "omni-flash-1-2-reference");
+  assert.deepEqual(p.clips?.map((clip) => clip.seconds), [15, 15]);
+  assert.match(p.clips![0].prompt, /Shot 1, 0 to 4 seconds\..*Glass boardroom/);
+  assert.match(p.clips![1].prompt, /Shot 1, 0 to 4 seconds\..*Rooftop garden/);
+  assert.match(p.clips![1].prompt, /Banana CEO is the character in Image 1/);
+  assert.equal(p.caption?.lines[1].shot, 5);
+  assert.equal(p.shots[4].start_s, 15);
+  assert.match(toMarkdown(p), /Clip prompt 2/);
+
+  answer.shots[3].end_s = 16;
+  await assert.rejects(writePrompts({ label: "x" }, template, null, { parts: 2, llm: fake(answer) }), /invalid timeline at shot 4/);
+  await assert.rejects(writePrompts({ label: "x" }, template, null, { parts: 5, dryRun: true }), /between 1 and 4/);
+});
+
 test("checks catch broken answers", async () => {
   const bad = structuredClone(goodAnswer);
   bad.shots[3].image_prompt = "a purple tiger peeks in, vertical 9:16"; // mascot look not pasted word for word

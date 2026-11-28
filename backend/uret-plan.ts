@@ -1,18 +1,19 @@
 // npx tsx uret-plan.ts <paket.json> [--karakter "Ad=dosya.png"]... [--storyboard] [--onaylandi] [--sb-son] [--dry-run]
-// Prompt ajanının paketinden video: karakter görselleri (verilmeyenler seedream ile sheet_prompt'tan) -> tek klip çağrısı
+// Prompt ajanının paketinden video: karakter görselleri (verilmeyenler seedream ile sheet_prompt'tan) -> klip çağrıları
 // (paketin rotası: H3 ya da Omni reference) -> altyazı (template altyazılıysa) ya da --sb-son ile yavaş çekim siyah-beyaz son.
 // Adımlar: karakter sayfası -> storyboard (isteğe bağlı, varsayılan kapalı; yalnız onay için, modele gitmez; satire_only konuda zorunlu onay)
 // -> generation. --dry-run para harcamaz, klip girdisini ve tahmini maliyeti yazar.
-// Çıktı ciktilar/uretim/<paket adı>/: karakter-*.png, ham.mp4, sonuc.mp4, maliyet.json
+// Çıktı ciktilar/uretim/<paket adı>/: karakter-*.png, klip-*.mp4 (çok parçalı), ham.mp4, sonuc.mp4, maliyet.json
 import "./lib/env";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { BACKEND_ROOT } from "./config.mjs";
 import type { PromptPackage } from "./lib/prompt-agent";
 import { calis, indir, refUri, klipGirdisi, kullanim } from "./lib/klip";
-import { altyaziBas, sbSon, type Satir } from "./lib/kurgu";
+import { altyaziBas, klipleriBirlestir, sbSon, type Satir } from "./lib/kurgu";
 
 const { values: a, positionals } = parseArgs({
   allowPositionals: true,
@@ -21,20 +22,26 @@ const { values: a, positionals } = parseArgs({
 const paketYolu = positionals[0];
 if (!paketYolu) throw new Error("kullanım: npx tsx uret-plan.ts <paket.json> [--karakter Ad=dosya] [--sb-son] [--dry-run]");
 const p: PromptPackage = JSON.parse(readFileSync(paketYolu, "utf-8"));
-if (p.status !== "ok" || !p.clip?.prompt) throw new Error(`paket üretilemez: status ${p.status}, klip prompt'u ${p.clip?.prompt ? "var" : "yok"}`);
+const klipler = p.clips ?? [p.clip];
+if (p.status !== "ok" || !klipler.length || klipler.some((klip) => !klip?.prompt || !Number.isFinite(klip.seconds) || klip.seconds <= 0)) {
+  throw new Error(`paket üretilemez: status ${p.status}, geçerli klip prompt'u gerekli`);
+}
+const toplamSure = klipler.reduce((toplam, klip) => toplam + klip.seconds, 0);
 
 const K = path.join(BACKEND_ROOT, "ciktilar", "uretim", path.basename(paketYolu, ".json"));
 mkdirSync(K, { recursive: true });
 const verilen = Object.fromEntries((a.karakter ?? []).map((x) => x.split("=") as [string, string]));
 const IMG = p.route.image_endpoint || "bytedance/seedream/v5.5/text-to-image";
-const girdi0 = klipGirdisi(p.route.video_endpoint, p.clip.prompt, p.characters.map(() => "<ref>"), p.clip.seconds);
+const girdiler = (refler: string[]) => klipler.map((klip) => klipGirdisi(p.route.video_endpoint, klip.prompt, refler, klip.seconds));
 
 if (a["dry-run"]) {
   const uretilecek = p.characters.filter((ch) => !verilen[ch.name]).length;
-  console.log(`klip: ${p.route.video_endpoint}, ${p.clip.seconds} sn; karakter görseli: ${p.characters.length} (${uretilecek} üretilecek, ${IMG})`);
+  console.log(`klip: ${p.route.video_endpoint}, ${klipler.length} klip, ${toplamSure} sn; karakter görseli: ${p.characters.length} (${uretilecek} üretilecek, ${IMG})`);
   console.log(`tahmini medya: ~$${p.estimated_media_usd}; altyazı: ${p.caption ? "var" : a["sb-son"] ? "yok, siyah-beyaz son" : "yok"}`);
-  console.log(JSON.stringify({ ...girdi0, prompt: undefined }, null, 1));
-  console.log(`\n${p.clip.prompt}`);
+  for (const { prompt, ...girdi } of girdiler(p.characters.map(() => "<ref>"))) {
+    console.log(JSON.stringify(girdi, null, 1));
+    console.log(`\n${prompt}`);
+  }
   process.exit(0);
 }
 
@@ -72,19 +79,42 @@ if ((a.storyboard || orta) && !a.onaylandi) {
   process.exit(0);
 }
 
-// 3) Generation: tek klip çağrısı, referans yalnız karakter görselleri.
-const r = await calis(p.route.video_endpoint, klipGirdisi(p.route.video_endpoint, p.clip.prompt, refDosya.map(refUri), p.clip.seconds));
-if (!r.video?.url) throw new Error(JSON.stringify(r).slice(0, 400));
-const ham = await indir(r.video.url, path.join(K, "ham.mp4"));
+// Aynı karakter referansları her klibe gider. Tamamlanan çok parçalı klipler yeniden kullanılabilir.
+const ham = path.join(K, "ham.mp4");
+const hamKlipler: string[] = [];
+for (const [i, girdi] of girdiler(refDosya.map(refUri)).entries()) {
+  const kimlik = createHash("sha256").update(JSON.stringify([p.route.video_endpoint, girdi])).digest("hex").slice(0, 16);
+  const dosya = klipler.length === 1 ? ham : path.join(K, `klip-${i + 1}-${kimlik}.mp4`);
+  if (klipler.length === 1 || !existsSync(dosya)) {
+    const r = await calis(p.route.video_endpoint, girdi);
+    if (!r.video?.url) throw new Error(JSON.stringify(r).slice(0, 400));
+    renameSync(await indir(r.video.url, `${dosya}.${randomUUID()}.part`), dosya);
+  }
+  hamKlipler.push(dosya);
+}
+const sureler = klipler.length > 1 ? klipleriBirlestir(hamKlipler, ham) : [toplamSure];
 const sonuc = path.join(K, "sonuc.mp4");
+const geciciSonuc = path.join(K, `sonuc-${randomUUID()}.mp4`);
+
+function kurguZamani(saniye: number) {
+  let planBas = 0;
+  let gercekBas = 0;
+  for (const [i, klip] of klipler.entries()) {
+    if (saniye <= planBas + klip.seconds) return gercekBas + (saniye - planBas) * (sureler[i] / klip.seconds);
+    planBas += klip.seconds;
+    gercekBas += sureler[i];
+  }
+  return gercekBas;
+}
 if (p.caption?.lines?.length) {
   const satirlar: Satir[] = p.caption.lines.map((l) => {
     const s = p.shots.find((x) => x.n === l.shot);
-    return [Number(s?.start_s ?? 0), Number(s?.end_s ?? p.clip.seconds) + (s?.n === p.shots.length ? 0.3 : 0), l.text];
+    return [kurguZamani(Number(s?.start_s ?? 0)), kurguZamani(Number(s?.end_s ?? toplamSure)) + (s?.n === p.shots.length ? 0.3 : 0), l.text];
   });
-  altyaziBas(ham, sonuc, satirlar);
-} else if (a["sb-son"]) sbSon(ham, sonuc, 3);
-else altyaziBas(ham, sonuc, []);
+  altyaziBas(ham, geciciSonuc, satirlar);
+} else if (a["sb-son"]) sbSon(ham, geciciSonuc, 3);
+else altyaziBas(ham, geciciSonuc, []);
+renameSync(geciciSonuc, sonuc);
 
 await new Promise((x) => setTimeout(x, 30000));
 const sonra = await kullanim();

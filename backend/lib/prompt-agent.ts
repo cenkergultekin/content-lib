@@ -35,6 +35,7 @@ export type Template = {
   length_class?: string;
   shots: number;
   length_s: number;
+  max_parts?: number;
   structure: string;
   visual_style: string;
   caption_pattern: string | null;
@@ -109,12 +110,14 @@ export type PromptPackage = {
   public_figure: { name: string; approach: string; stand_in: string } | null;
   post_text: string;
   route: { image_model: string; image_endpoint: string; video_model: string; video_endpoint: string };
-  // Üretim tek çağrı: bütün çekimler tek klip prompt'unda (Shot N, a to b seconds ...). Storyboard karesi şimdilik kullanılmaz.
-  clip: { prompt: string; seconds: number };
+  clip: Clip;
+  clips?: Clip[]; // Çok parçalı pakette sırayla üretilecek klipler.
   estimated_media_usd: number;
   llm: { model: string; usage: Kullanim };
   warnings: string[];
 };
+
+type Clip = { prompt: string; seconds: number };
 
 // ---------- loaders ----------
 
@@ -123,7 +126,7 @@ const AGENT_DIR = path.join(BACKEND_ROOT, "prompt-agent");
 // lib/sablonlar.ts template'i ajanın 4 parçalı biçimine çevrilir (yapı, görünüş, altyazı, ses + çekim sırası).
 // Görünüş karakter tipinden, ses ve altyazı anlatım biçiminden (viral örneklerin çözümlemesi, beyin/analiz).
 const GORUNUS: Record<Sablon["karakter_tipi"], string> = {
-  "stilize-insansi": "Pixar-quality 3D animation: anthropomorphic animals or insects with expressive faces, hair and human clothes, warm cinematic lighting, family-drama staging.",
+  "stilize-insansi": "Pixar-quality 3D animation: anthropomorphic animals or insects with expressive faces and character-specific hair or clothing, warm cinematic lighting, family-drama staging.",
   "gercekci-giydirilmis": "Hyperrealistic footage look: real animal or insect texture and anatomy, wearing tiny human clothes, natural light, looks like a real macro camera.",
   "gercekci-dogal": "Hyperrealistic wildlife documentary look: real animals without clothes, natural light, long lens, looks like real footage.",
   "obje-kafali": "Pixar-quality 3D animation: human-like bodies whose heads are food or household objects, expressive cartoon faces, glossy soap-opera lighting.",
@@ -142,6 +145,7 @@ export function sablondanTemplate(s: Sablon): Template {
     accepts: s.grup === "absürt" || s.grup === "oyun reklamı" ? "object" : "story",
     shots: Math.min(4, s.cekimler.length),
     length_s: s.sure,
+    max_parts: s.parca,
     structure: `${s.kalip} Characters: ${s.karakter}. Story in plain words: ${s.hikaye} Edit logic: ${s.kurgu} Viral examples run ${s.viral_sure}; the full story is ${s.parca} clip(s) of ${s.sure} s, this call writes the first clip from the first beats, in order.`,
     visual_style: look,
     caption_pattern: !s.altyazi
@@ -252,17 +256,20 @@ const MASCOT_ROLES: Record<Template["accepts"], string> = {
   none: "cameo",
 };
 
-export function buildRequest(topic: Topic, template: Template, brand: Brand | null, c: Cozum, forceStyle?: BrandStyle | null) {
+export function buildRequest(topic: Topic, template: Template, brand: Brand | null, c: Cozum, forceStyle?: BrandStyle | null, parts = 1) {
   const durationRule = c.klip.veri.sure;
   const referenceRoute = c.klip.veri.girdi === "referans";
   const styles = brand ? (forceStyle ? [forceStyle] : brandStyles(brand)) : [];
   const mascot = brand?.mascot?.enabled ? brand.mascot : null;
 
+  const length = parts * template.length_s;
+  const boundaries = Array.from({ length: parts }, (_, i) => (i + 1) * template.length_s);
+  const multipart = `Exactly ${template.shots * parts} shots in ${parts} consecutive clips, each with ${template.shots} shots and ${template.length_s} seconds. Use global timestamps from 0 to ${length} and global shot numbers starting at 1. Clip boundaries: ${boundaries.join(", ")} seconds. No shot crosses a clip boundary. Tell one complete story across the clips, use all template beats in order, and resolve the story in the last clip. Split beats into consecutive shots as needed. When a clip ends mid-action, carry the final pose, props and setting into the next clip.`;
   const system = `You are the prompt agent of a viral short-video pipeline. You get ONE TOPIC (what the video is about) and ONE TEMPLATE (how it is made: structure, visual style, caption pattern, sound)${brand ? " and ONE BRAND" : ""}. You write the ready-to-use prompts for image and video models. You do not generate media.
 
 # Hard rules
-- Output format: vertical 9:16, 720p. Exactly ${template.shots} shots inside ONE video model call of ${template.length_s} s (the model's duration rule: "${durationRule}"). Shots are hard cuts inside that single clip: give each shot start_s and end_s, they run back to back from 0 to ${template.length_s}; duration_s = end_s - start_s.${template.beats?.length ? `
-- Follow the template beats in this order, one beat per shot, and put the topic into them: ${template.beats.map((b, i) => `(${i + 1}) ${b}`).join(" ")}` : ""}
+- Output format: vertical 9:16, 720p. ${parts > 1 ? multipart : `Exactly ${template.shots} shots inside ONE video model call of ${template.length_s} s (the model's duration rule: "${durationRule}"). Shots are hard cuts inside that single clip: give each shot start_s and end_s, they run back to back from 0 to ${template.length_s}; duration_s = end_s - start_s.`}${template.beats?.length ? `
+- Follow the template beats in this order${parts === 1 ? ", one beat per shot" : ""}, and put the topic into them: ${template.beats.map((b, i) => `(${i + 1}) ${b}`).join(" ")}` : ""}
 - video_prompt (one per shot, it becomes one "Shot N" paragraph of the clip prompt): first say which characters are in this shot and which are not ("X is not here"); then the place; then ONE action with cause and effect (e.g. "flies backwards in an arc and lands in the pan", never a jump inside the shot); end with "Ends on <pose>". A surprise character "appears for the first time" in its shot and is absent before.
 - image_prompt: a one-sentence storyboard still of the shot. It is NOT rendered for now (no storyboard frames in this pipeline); keep it short.
 - Keep the TEMPLATE's structure, visual style, caption pattern and sound. Put the TOPIC into it. A topic survives a change of format; the template accepts any story.
@@ -301,7 +308,9 @@ Only JSON, no prose:
 ${JSON.stringify(topic, null, 1)}
 
 # TEMPLATE (4 parts)
-${JSON.stringify(template, null, 1)}
+${JSON.stringify(parts > 1
+  ? { ...template, structure: template.structure.replace(/, this call writes the first clip from the first beats, in order\.$/, ".") }
+  : template, null, 1)}
 ${brand ? `\n# BRAND\n${JSON.stringify({ ...brand, styles }, null, 1)}\n` : ""}`;
   return { system, user };
 }
@@ -316,7 +325,7 @@ export function check(pkg: Omit<PromptPackage, "warnings" | "estimated_media_usd
   if (pkg.safety?.tier === "skip") return w;
   if (shots.length !== template.shots) w.push(`expected ${template.shots} shots, got ${shots.length}`);
   const total = shots.reduce((a, s) => a + Number(s.duration_s || 0), 0);
-  if (Math.abs(total - template.length_s) > 1) w.push(`total length ${total}s, template wants ${template.length_s}s (one clip)`);
+  if (Math.abs(total - template.length_s) > 1) w.push(`total length ${total}s, template wants ${template.length_s}s`);
   if (!template.caption_pattern && (pkg.caption || shots.some((s) => s.on_screen_text?.trim()))) w.push("template has no captions but the output has on-screen text");
   if (template.caption_pattern) {
     for (const l of pkg.caption?.lines ?? []) {
@@ -386,12 +395,37 @@ export function clipPrompt(p: { shots: Shot[]; characters: { name: string; look:
   return [bas, ...cekim, ses ? `Sound: ${ses}.` : ""].filter(Boolean).join("\n\n");
 }
 
+function storyClips(shots: Shot[], characters: PromptPackage["characters"], sound: PromptPackage["sound"], template: Template, parts: number): Clip[] {
+  const seconds = template.length_s;
+  if (shots.length !== template.shots * parts) throw new Error("multipart plan has the wrong number of shots");
+
+  return Array.from({ length: parts }, (_, i) => {
+    const first = i * template.shots;
+    const offset = i * seconds;
+    let previousEnd = offset;
+    const local = shots.slice(first, first + template.shots).map((shot, j) => {
+      const start = shot.start_s ?? NaN;
+      const end = shot.end_s ?? NaN;
+      const expectedEnd = offset + seconds;
+      if (shot.n !== first + j + 1 || !Number.isFinite(start) || !Number.isFinite(end) ||
+          Math.abs(start - previousEnd) > 0.001 || end <= start || end > expectedEnd + 0.001 ||
+          (j === template.shots - 1 && Math.abs(end - expectedEnd) > 0.001)) {
+        throw new Error(`invalid timeline at shot ${shot.n} in clip ${i + 1}`);
+      }
+      previousEnd = end;
+      return { ...shot, start_s: +(start - offset).toFixed(3), end_s: +(end - offset).toFixed(3) };
+    });
+    return { seconds, prompt: clipPrompt({ shots: local, characters, sound: { track_hint: sound?.track_hint, sfx: local.map((shot) => shot.sound).filter(Boolean) } }, template) };
+  });
+}
+
 // ---------- run ----------
 
 export type RunOptions = {
   brandStyle?: BrandStyle | null;
   route?: { kare?: string; klip?: string };
   dryRun?: boolean;
+  parts?: number;
   llm?: (system: string, user: string) => Promise<{ metin: string; model: string; kullanim: Kullanim }>;
 };
 
@@ -404,11 +438,20 @@ export function estimateLlmUsd(system: string, user: string) {
 
 export async function writePrompts(topic: Topic, template: Template, brand: Brand | null, opt: RunOptions = {}) {
   const c = coz(template.id, opt.route ?? {});
+  const parts = opt.parts ?? 1;
+  if (!Number.isInteger(parts) || parts < 1 || parts > (template.max_parts ?? 1)) {
+    throw new Error(`parts must be an integer between 1 and ${template.max_parts ?? 1}`);
+  }
+  if (parts > 1 && !/^(minimax\/h3|google\/gemini-omni-flash)/.test(c.klip.veri.endpoint)) {
+    throw new Error("multipart generation requires an H3 or Omni reference route");
+  }
+  const length = template.length_s * parts;
+  const shotCount = template.shots * parts;
   const base = {
     version: 1 as const,
     created_at: new Date().toISOString(),
     input: { topic, template, brand, brand_style_requested: opt.brandStyle ?? null },
-    format: { aspect: "9:16" as const, resolution: "720p" as const, length_s: template.length_s, shots: template.shots },
+    format: { aspect: "9:16" as const, resolution: "720p" as const, length_s: length, shots: shotCount },
     route: { image_model: c.kare.ad, image_endpoint: c.kare.veri.endpoint, video_model: c.klip.ad, video_endpoint: c.klip.veri.endpoint },
   };
   if (topic.tier === "skip") {
@@ -417,10 +460,10 @@ export async function writePrompts(topic: Topic, template: Template, brand: Bran
       request: null,
     };
   }
-  const request = buildRequest(topic, template, brand, c, opt.brandStyle);
+  const request = buildRequest(topic, template, brand, c, opt.brandStyle, parts);
   if (opt.dryRun) return { package: null, request, estimate: estimateLlmUsd(request.system, request.user) };
 
-  const call = opt.llm ?? ((s: string, u: string) => yazDetay(s, u, { model: AGENT_MODEL, effort: AGENT_EFFORT, maxTokens: 8000 }));
+  const call = opt.llm ?? ((s: string, u: string) => yazDetay(s, u, { model: AGENT_MODEL, effort: AGENT_EFFORT, maxTokens: parts === 1 ? 8000 : 8000 + shotCount * 500 }));
   const res = await call(request.system, request.user);
   const out = jsonAl<any>(res.metin, "{", "}");
   const h3 = c.klip.veri.prompt_yapisi === "h3-uc-alan";
@@ -434,23 +477,26 @@ export async function writePrompts(topic: Topic, template: Template, brand: Bran
   if (!out.public_figure) shots.forEach((s) => !s.image_prompt_stand_in?.trim() && delete s.image_prompt_stand_in);
   const body = { ...out, shots };
   const skipped = out.safety?.tier === "skip";
+  const characters = out.characters ?? [];
+  const clips = skipped || parts === 1 ? undefined : storyClips(shots, characters, out.sound, template, parts);
   const pkg: PromptPackage = {
     ...base,
     status: skipped ? "skipped" : "ok",
     safety: out.safety ?? { tier: "unknown", reason: "" },
     fit: out.fit ?? { score: 0, why: "" },
     idea: out.idea ?? { title: "", logline: "", hook: "" },
-    characters: out.characters ?? [],
+    characters,
     shots: skipped ? [] : shots,
     caption: template.caption_pattern ? out.caption ?? null : null,
     sound: out.sound,
     brand: brand ? { ...out.brand, disclosure: brand.disclosure } : null,
     public_figure: out.public_figure ?? null,
     post_text: endWithAiTag(out.post_text ?? ""),
-    clip: skipped ? { prompt: "", seconds: 0 } : { prompt: clipPrompt({ shots, characters: out.characters ?? [], sound: out.sound }, template), seconds: template.length_s },
-    estimated_media_usd: skipped ? 0 : estimateMediaUsd(template.length_s, c, (out.characters ?? []).length),
+    clip: skipped ? { prompt: "", seconds: 0 } : clips?.[0] ?? { prompt: clipPrompt({ shots, characters, sound: out.sound }, template), seconds: template.length_s },
+    ...(clips ? { clips } : {}),
+    estimated_media_usd: skipped ? 0 : estimateMediaUsd(length, c, characters.length),
     llm: { model: res.model, usage: res.kullanim },
-    warnings: check(body, template, brand, c),
+    warnings: check(body, { ...template, length_s: length, shots: shotCount }, brand, c),
   };
   return { package: pkg, request };
 }
@@ -483,7 +529,7 @@ export function toMarkdown(p: PromptPackage) {
     L.push(`- **Video prompt:**\n\n\`\`\`text\n${s.video_prompt}\n\`\`\``);
     L.push(`- **Sound:** ${s.sound}`);
   }
-  if (p.clip?.prompt) L.push(`\n## Clip prompt (${p.clip.seconds} s, ${p.route.video_model})\n\n\`\`\`text\n${p.clip.prompt}\n\`\`\``);
+  for (const [i, clip] of (p.clips ?? [p.clip]).entries()) if (clip?.prompt) L.push(`\n## Clip prompt${p.clips ? " " + (i + 1) : ""} (${clip.seconds} s, ${p.route.video_model})\n\n\`\`\`text\n${clip.prompt}\n\`\`\``);
   L.push(`\n## Sound plan\n- Mode: ${p.sound?.mode}${p.sound?.mute_model_audio ? " (mute the model's audio)" : ""}\n- Track: ${p.sound?.track_hint || "-"}`);
   for (const v of p.sound?.voiceover ?? []) if (v.text) L.push(`- VO shot ${v.shot}: "${v.text}"`);
   if (p.sound?.sfx?.length) L.push(`- SFX: ${p.sound.sfx.join(", ")}`);

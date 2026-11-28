@@ -172,6 +172,17 @@ export const SABLONLAR: Sablon[] = [
     cekimler: ["Yuvada aç aile: 'Dad, I'm hungry'", "Siyah ekranda duygusal kanca repliği", "Baba kask takar, anne endişeyle uğurlar", "Mutfakta lokmayı bulur", "İlaç sıkılır, gözyaşlı panik ve kaçış", "Yuvaya kırıntıyla döner, sarılma", "İnsan ailesinin dolu sofrası (ironi)"],
     varyantlar: [SB_SON, DEVAMI],
   },
+  {
+    id: "sera-mirasi", etiket: "sera mirası", grup: "karakter dramı", klip: OMNI, yedek: H3, hareket: "orta", altyazi: true, sure: 15, parca: 4, insan: false,
+    karakter_tipi: "obje-kafali", anlatim: "seslendirme-diyalog", viral_sure: "70 sn civarı (bölüm başına)",
+    karakter: "Lacivert önlüklü nar bahçıvanı, krem ceketli enginar kuzen ve mor eşarplı mor lahana komşu. Bitki yüzeyleri ve yaprak dokuları belirgin, insanı andıran ifadeler.",
+    ornekler: ["https://www.tiktok.com/@aivideostar4/video/7706063022241959182 (23,7M)", "https://www.tiktok.com/@aivideostar4/video/7706067830642445581 (10,1M)"],
+    kalip: "Bitki karakterleriyle iki bölümlü aile melodramı. Ailenin dışladığı karakter elinde kalan küçük bir ipucunu izler; ilk bölüm bir soruyla biter, ikincisi cevabı gösterir.",
+    hikaye: "Aile serasının anahtarları paylaştırılırken enginar kuzen nar bahçıvanına yalnız paslı bir sulama kovası bırakır. Nar, kovanın dibinde büyükannesinin çizdiği gizli bir vana işaretini fark eder. Gece seraya döndüğünde komşusu mor lahana, kuzenin suyu kestiğini söyler. Nar, vanayı açınca kuruduğu sanılan fide sıraları can suyuna kavuşur. Ertesi sabah komşular ilk kasaları toplamaya gelir. Nar yedek anahtarı komşusuna verir.",
+    kurgu: "Açılışta haksızlığı kısa bir replikle kur. Repliği yüz tepkisine kes, ipucunu yakın planda göster. Bölüm geçişinde vananın açılıp açılmayacağı açık kalır; devam bölümü aynı mekân ve nesneyle açılır. Aşağıda kısa büyük harfli replik altyazısı, konuşulan kelimede sarı vurgu.",
+    cekimler: ["Kuzen kovanın kulpunu bahçıvana doğru iter", "Nar kovanın dibindeki işareti görür", "Komşu seranın kapısında suyun kesildiğini söyler", "Nar vananın kolunu kavrar", "Vana döner ve kuru oluğa su yürür", "Komşular ilk kasaları toplar", "Nar yedek anahtarı komşusuna verir"],
+    varyantlar: [DEVAMI],
+  },
   // Absürt
   {
     id: "minyatur-dunya", etiket: "minyatür dünya", grup: "absürt", klip: H3, yedek: OMNI, hareket: "orta", altyazi: false, sure: 15, parca: 2, insan: false,

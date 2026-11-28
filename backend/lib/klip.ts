@@ -19,7 +19,9 @@ export async function calis(ep: string, input: object): Promise<any> {
 }
 
 export async function indir(url: string, dosya: string) {
-  writeFileSync(dosya, Buffer.from(await (await fetch(url)).arrayBuffer()));
+  const yanit = await fetch(url);
+  if (!yanit.ok) throw new Error(`medya indirilemedi (HTTP ${yanit.status})`);
+  writeFileSync(dosya, Buffer.from(await yanit.arrayBuffer()));
   return dosya;
 }
 
