@@ -29,6 +29,7 @@ export default function Setup() {
     try { await api("/brand", { ...b, setupDone: true }); location.href = "/studio/home"; } catch (e) { setErr((e as Error).message); }
   }
   return <div className="onb">
+    <div className="aura onb-aura" aria-hidden="true"><i className="glow ga" /><i className="aura-grain" /></div>
     <nav className="srail" aria-label="Setup steps"><div className="tsmark"><img src="/contenthub-icon.svg" alt="" />ContentHub</div>
       {STEPS.map((s, i) => <button key={s[0]} className={i === step ? "cur" : i < step ? "done" : ""} onClick={() => setStep(i)}><i />{s[1]}</button>)}</nav>
     <div className="obody"><div className="prog"><i style={{ width: ((step + 1) / STEPS.length) * 100 + "%" }} /></div>
