@@ -1,36 +1,51 @@
-# kesim-sayac
+# Kesim-Sayaç
 
 ## Neden izleniyor
-- 2M: A knife slicing a mango slice into 4 pieces, dropping into a bowl.
-- 1.8M: A knife makes the first clean cut through a model of the Earth sitting on a wooden surface, with counters immediately updating.
-- 5.2M: A knife instantly begins slicing an onion into a massive pile of tiny cubes, creating immediate visual complexity.
-- 8.1M: Immediate visual of a knife slicing through a 3D roasted chicken model, with the chicken disintegrating into cubes.
-- 1.3M: A whole red apple appears floating against a bright blue background.
+- Sayaç mekaniği (cuts/pieces) net bir ilerleme ve "final sayıya ulaşma" merakı yaratıyor, izleyici sonucu görmeden ayrılamıyor.
+- Artan yoğunlukla ilerleyen tekrar (1 kesim → 10.000 kesim) beklenti kurup ödüllendiren bir gerilim-rahatlama döngüsü sağlıyor.
+- Ritmik ses efektleri (metalik "clink", "shwing") görsel aksiyonla senkron çalışarak ASMR benzeri tatmin hissi veriyor.
+- Tanıdık nesnenin (meyve, sebze, gezegen, tavuk) beklenmedik ölçekte parçalanması absürt/satisfying kontrastı yaratıyor.
+- Loop yapısı sayesinde video bitince başa dönüyor, izleyici fark etmeden tekrar izliyor; bu da izlenme süresini şişiriyor.
+
+## Kanca
+- İlk karede nesne zaten sahnede, bıçak anında kesime başlamalı — kurulum yok, direkt aksiyon.
+- Sayaç ekranda 0'dan ya da düşük bir sayıdan görünür olmalı ("1 CUTS, 0 CUBES" gibi) ve ilk kesimle birlikte hemen güncellenmeli.
+- İlk kesim darbesiyle birlikte sert, metalik/perküsif ses efekti aynı anda düşmeli (gecikme olmamalı).
+- Başlıkta genellikle bir karşılaştırma veya hedef sayı belirtilir ("10 Cuts vs 1.000 Cuts", "25.000 Cuts") — bu merakı açık eder.
 
 ## Format
-- Şablon: This is a rhythmic progression video demonstrating escalating quantities of a visual action. The video repeatedly executes a physical task with increasing complexity, syncopated with audio beats, until reaching a final, visually dense saturation point that loops back to the start.
-- Stil: 3D Animation (3), 3D simulation screen recording (1), Animation (1), Faceless 3D simulation, screen recording (1)
-- Tempo: Fast (heavy edits) (9), Fast (3)
-- Döngü: 12/12
+- Süre: kısa, 10-20 saniye bandında, döngüsel (loop=true) kurgulanmış.
+- Tempo: hızlı, kesintisiz; kesim sayısı arttıkça görsel yoğunluk ve kesim hızı da artmalı.
+- Yapı: aşamalı eskalasyon — düşük kesim sayısından başlayıp katlanarak artan bir final noktasına (binlerce/onbinlerce) ulaşır.
+- Sayaç her zaman ekranda sabit konumda, statik metin olarak kesim ve parça sayısını gösterir.
+- Döngü: video sonu başlangıca kusursuz geçiş yapacak şekilde kurgulanır, izleyici fark etmeden tekrar izler.
+
+## Görsel dil
+- 3D/CGI simülasyon veya screen-recording estetiği; gerçekçi değil, dijital/sentetik görünüm tercih edilir.
+- Nesne genelde ahşap kesme tahtası, nötr zemin ya da solid renkli arka plan üzerinde, kamera sabit veya hafif zoom.
+- Işık yumuşak ve stüdyo tarzı, nesnenin dokusunu (meyve eti, kabuk, mineral yapı) net gösterecek şekilde.
+- Parçalanma/küp/fragman efektleri fizik motoruyla gerçekçi dağılma ve biriken yığın oluşturacak şekilde.
+- Yüksek kesim sayılarında ekran parçacıklarla dolar, bu görsel doygunluk "final patlama" hissini pekiştirir.
 
 ## Ses
-- Raw/Ambient (10), Music only (1), Voice + Background Music (1)
+- Ham/ambient mix ağırlıklı; müzik yerine kesim sesleri öne çıkar.
+- Her bıçak darbesi net, perküsif, metalik bir SFX ile senkronludur (clink, shwing, chop).
+- Kesim sıklığı arttıkça ses de hızlanıp katmanlaşır, ritmik bir perküsyon parçası gibi duyulur.
+- Bazı örneklerde hafif elektronik/synth alt müzik eklenir ama SFX her zaman baskındır.
 
-## Üretim
-- Referans: tek prompt (12)
+## Üretim kuralları
+- Sahnede insan veya ürün markası yer almamalı; yalnızca jenerik nesne (meyve, sebze, mineral, gezegen modeli vb.) ve bıçak/alet.
+- Tüm aksiyon 3D simülasyon/CGI estetiğinde üretilmeli, gerçek çekim görünümünden kaçınılmalı.
+- Sayaç overlay'i (cuts/pieces) video boyunca tutarlı pozisyonda ve okunabilir olmalı.
+- Kesim ve ses efekti arasında sıfır gecikme olmalı; senkron en kritik üretim kuralı.
+- Döngü noktası (son kare → ilk kare) görsel olarak kusursuz uyumlu tasarlanmalı.
+- Eskalasyon mantığı korunmalı: video ilerledikçe kesim sayısı ve görsel yoğunluk katlanarak artmalı, asla düşmemeli.
 
-## Örnekler
-- [2M](https://www.instagram.com/reel/DgDP1olAZeu) A 3D simulation video of a knife slicing a fruit into increasing amounts of pieces.
-- [1.8M](https://www.tiktok.com/@hotbitesip/video/7706193180223376662) A 3D simulation shows the Earth being sliced repeatedly by a knife until it disintegrates into millions of small pieces.
-- [5.2M](https://www.instagram.com/reel/Df0EoWFozS_) A 3D simulation video of a knife repeatedly slicing an onion into progressively smaller and more numerous cubes, with an on-screen counter tracking the number of slices and resulting cubes.
-- [8.1M](https://www.instagram.com/reel/DgNBqeOhcda) A 3D simulation video where a whole roasted chicken is repeatedly sliced by a digital knife, with on-screen counters tracking the number of cuts and resulting cubes.
-- [1.3M](https://www.instagram.com/reel/DgHW18nj-qH) A series of fruits and vegetables are repeatedly sliced in mid-air against solid-colored backgrounds, timed to a consistent rhythmic beat.
-- [934.2K](https://www.instagram.com/reel/DfW9eWCR5_c) This is a satisfying CGI animation comparing the result of cutting an Earth model into 10 pieces versus 1,000 pieces using a giant kitchen knife.
-- [50.9M](https://www.instagram.com/reel/DfKtydOo3hP) This is a computer-animated video of an avocado being sliced into smaller and smaller pieces by a knife on a cutting board, with a counter displaying the increasing number of cuts and cubes.
-- [847.6K](https://www.instagram.com/reel/Dfbs1I8T-Oy) A 3D animation showing a pumpkin being sliced into thousands of pieces by a floating knife, with an on-screen counter tracking the 'cuts' and total 'pieces' of the pumpkin.
-- [576.7K](https://www.instagram.com/reel/Dfh7ymYCdPq) A 3D simulation shows a lemon being sliced an increasing number of times (from 1 to 10,000) by glowing, dark-energy katana blades.
-- [1.1M](https://www.tiktok.com/@asmrtherapy.br/video/7704472215147859220) A 3D simulation video shows a melon being sliced repeatedly with an increasing number of cuts until it disintegrates into thousands of small cubes.
-- [711.2K](https://www.instagram.com/reel/DfxzygCTkWa) A 3D simulated video depicting a knife rapidly slicing a digital geode into thousands of small pieces, with an on-screen counter tracking the number of cuts and fragments.
-- [1.2M](https://www.instagram.com/reel/DfIH5SMAfxL) A 3D simulation shows an onion being sliced into progressively larger quantities of pieces, from 1 cut up to 25,000 cuts.
-
-<!-- kuralli 2026-11-28T08:02:52.236Z -->
+## Kaçın
+- Yavaş, sakin giriş veya uzun kurulum sahneleri.
+- Gerçek insan eli, yüz veya marka/ürün görünümü.
+- Sayaç olmadan sadece kesim gösterimi (merak unsuru kaybolur).
+- Senkronsuz veya gecikmeli ses efektleri.
+- Düşük çözünürlüklü/gerçekçi olmayan fizik simülasyonu (parçalanma inandırıcı olmalı).
+- Aşırı uzun video süresi veya loop'u bozan ani kesintiler.
+<!-- claude-sonnet-5 2026-11-28T08:11:11.825Z -->

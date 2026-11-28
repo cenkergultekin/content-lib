@@ -62,7 +62,7 @@ export function oku(k: Kayit): Beyin {
 // Haiku: vidIQ markdown'ını sınıflandırılmış kayda çevirir. gun1 ve oncelik oku() ile hesaplanır.
 export async function siniflandir(hamMetin: string): Promise<Kayit[]> {
   const cevap = await yaz(
-    `vidIQ outlier arama sonucunu JSON dizisine çevir. Alanlar: id (video id ya da reel kısa kodu), url, platform (tiktok|instagram), creator, caption, views (metin, ör. 3.9M), outlier (sayı), tarih, concept, niche, hook_0_3s{visual,text,audio}, format{style,template,is_looped}, effort{time,barrier}, execution{pacing,text_overlays,visual_changes}, audio{audio_mix,sfx_present}, kategori, ref_kaynagi, ref_gerekce.
+    `Viral kısa video arama sonucunu (vidIQ markdown ya da ScrapeCreators JSON) JSON dizisine çevir. Kaynakta concept, hook ya da format yoksa caption, süre ve sayılardan çıkar; views metin olsun (ör. 3.9M), outlier yoksa null. Alanlar: id (video id ya da reel kısa kodu), url, platform (tiktok|instagram), creator, caption, views (metin, ör. 3.9M), outlier (sayı), tarih, concept, niche, hook_0_3s{visual,text,audio}, format{style,template,is_looped}, effort{time,barrier}, execution{pacing,text_overlays,visual_changes}, audio{audio_mix,sfx_present}, kategori, ref_kaynagi, ref_gerekce.
 kategori şunlardan biri: ${TURLER.join(", ")}; hiçbirine uymuyorsa "diger".
 ref_kaynagi: yok (tek prompt yeter), uretilen (karakter sürekliliği, ref'i biz üretiriz), kullanici (ürün ya da yüz birebir kalmalı), cekim (gerçek insan performansı).
 ref_gerekce tek kısa cümle. Yalnız JSON dizisi döndür.`,

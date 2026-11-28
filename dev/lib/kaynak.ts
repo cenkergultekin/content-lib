@@ -61,7 +61,49 @@ export function videoYolu(id: string) {
   return null;
 }
 
-// Çek: vidIQ'nun REST'i yok, MCP sunucusuna JSON-RPC ile gidilir. Yanıt markdown metindir.
+// Çek: ana kaynak vidIQ, anahtarı yoksa yedek ScrapeCreators. İkisi de sınıflandırıcıya metin verir.
+export async function cek(sorgu: string, adet = 15) {
+  return anahtar("VIDIQ_KEY") ? { kaynak: "vidiq", ham: await vidiqAra(sorgu, adet) } : { kaynak: "scrapecreators", ham: await scAra(sorgu, adet) };
+}
+
+// ScrapeCreators TikTok araması: bu ayın en çok beğenilenleri, 300 bin izlenme üstü, gerekli alanlara süzülmüş.
+export async function scAra(sorgu: string, adet = 15): Promise<string> {
+  const key = anahtar("SC_KEY");
+  if (!key) throw new Error("VIDIQ_KEY ve SC_KEY yok");
+  const u = `https://api.scrapecreators.com/v1/tiktok/search/keyword?query=${encodeURIComponent(sorgu)}&sort_by=most-liked&date_posted=this-month`;
+  const r = await fetch(u, { headers: { "x-api-key": key } });
+  if (!r.ok) throw new Error(`ScrapeCreators ${r.status}`);
+  const j = await r.json();
+  type Aweme = {
+    aweme_id: string;
+    desc?: string;
+    create_time?: number;
+    author?: { unique_id?: string; follower_count?: number };
+    statistics?: { play_count?: number; digg_count?: number; share_count?: number };
+    video?: { duration?: number };
+  };
+  const bilinen = new Set(havuz().map((k) => k.id));
+  const l = ((j.search_item_list ?? []) as { aweme_info?: Aweme }[])
+    .map((x) => x.aweme_info)
+    .filter((a): a is Aweme => Boolean(a?.aweme_id) && (a!.statistics?.play_count ?? 0) >= 300000 && !bilinen.has(a!.aweme_id))
+    .slice(0, adet)
+    .map((a) => ({
+      id: a.aweme_id,
+      url: `https://www.tiktok.com/@${a.author?.unique_id}/video/${a.aweme_id}`,
+      platform: "tiktok",
+      creator: a.author?.unique_id,
+      followers: a.author?.follower_count,
+      views: a.statistics?.play_count,
+      likes: a.statistics?.digg_count,
+      shares: a.statistics?.share_count,
+      tarih: a.create_time ? new Date(a.create_time * 1000).toISOString().slice(0, 10) : undefined,
+      sure_sn: a.video?.duration ? Math.round(a.video.duration / 1000) : undefined,
+      caption: a.desc,
+    }));
+  return JSON.stringify(l, null, 1);
+}
+
+// vidIQ'nun REST'i yok, MCP sunucusuna JSON-RPC ile gidilir. Yanıt markdown metindir.
 export async function vidiqAra(sorgu: string, adet = 15): Promise<string> {
   const key = anahtar("VIDIQ_KEY");
   if (!key) throw new Error("VIDIQ_KEY yok");
