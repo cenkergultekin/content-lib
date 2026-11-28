@@ -9,7 +9,7 @@ sure: "metin enum: auto ya da \"4\"-\"30\""
 ses: yerlesik
 negative_prompt: hayir
 prompt_yapisi: serbest-kamera
-durum: aday
+durum: kenarda
 ---
 
 # Seedance 2.5 Flash, görüntüden video

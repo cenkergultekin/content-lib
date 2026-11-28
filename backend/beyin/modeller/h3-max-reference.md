@@ -10,7 +10,7 @@ sure: "0.92-15 sn, ondalık"
 ses: yerlesik
 negative_prompt: hayir
 prompt_yapisi: h3-uc-alan
-durum: aday
+durum: kenarda
 ---
 
 # MiniMax H3 Max, referanstan video
