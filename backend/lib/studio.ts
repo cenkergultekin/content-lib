@@ -14,7 +14,9 @@ export type Role = "admin" | "brand";
 export type User = { id: string; email: string; role: Role; brandId: string | null; hash: string; salt: string };
 // image: the mascot picture (made with fal for this animal, or uploaded for "own"); desc is kept for old data, no longer shown or used.
 export type Mascot = { kind: "animal" | "own" | "none"; animal: string; desc: string;
-  image?: { source: "generated" | "uploaded"; animal?: string; at: string } };
+  image?: { source: "generated" | "uploaded"; animal?: string; at: string };
+  // Mascot card (admin/API only for now): what the mascot means, not only how it looks.
+  card?: { superpower?: string; personality?: string; catchphrase?: string } };
 export type Brand = {
   id: string; name: string; logo: string; colors: string[]; tones: string[]; markets: string[];
   cats: string[]; never: string; fallback: boolean; ctops: string[]; fmts: string[]; autoFmt: boolean;
@@ -230,7 +232,7 @@ export function cleanBrand(old: Brand, p: Record<string, unknown>): Brand {
     ctops: list(p.ctops, CLASSIC_TOPICS),
     fmts: list(p.fmts, fmtIds),
     autoFmt: Boolean(p.autoFmt),
-    mascot: { kind, animal: ANIMALS.includes(m.animal as string) ? (m.animal as string) : old.mascot.animal, desc: old.mascot.desc ?? "", image: old.mascot.image },
+    mascot: { kind, animal: ANIMALS.includes(m.animal as string) ? (m.animal as string) : old.mascot.animal, desc: old.mascot.desc ?? "", image: old.mascot.image, card: old.mascot.card },
     styles: Object.fromEntries(STYLES.map((k) => [k, Boolean((p.styles as Record<string, unknown> | undefined)?.[k])])),
     pmode: ["safe", "medium", "danger"].includes(p.pmode as string) ? (p.pmode as Brand["pmode"]) : old.pmode,
     perDay: Math.min(MAX_PER_DAY, Math.max(1, Math.round(Number(p.perDay) || old.perDay))),

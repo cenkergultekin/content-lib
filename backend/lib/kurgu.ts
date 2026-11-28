@@ -1,6 +1,9 @@
 // Template kurgusu (ffmpeg, ücretsiz): altyazılı template'lerde altyazı, altyazısızlarda varyant olarak yavaş çekim siyah-beyaz son.
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 // Kalın font: CAPTION_FONT ile verilebilir; yoksa işletim sistemine göre ilk bulunan (Windows, macOS, Linux).
 const FONT = (() => {
@@ -66,8 +69,36 @@ function sar(metin: string, en = 26) {
 }
 
 // 1080x1920'ye ölçekler, satırları alt üçte bire basar; uzun satır alt alta kırılır.
+// drawtext yoksa (macOS): her altyazı tools/altyazi.swift ile şeffaf bir PNG'ye çizilir ve ffmpeg overlay ile basılır.
+// Araç bir kez derlenir (ciktilar/.arac/altyazi); swiftc de yoksa video altyazısız yazılır.
+const ARAC_KAYNAK = fileURLToPath(new URL("../tools/altyazi.swift", import.meta.url));
+const ARAC = path.join(path.dirname(ARAC_KAYNAK), "..", "ciktilar", ".arac", "altyazi");
+function pngAraci(): string | null {
+  if (existsSync(ARAC) && statSync(ARAC).mtimeMs >= statSync(ARAC_KAYNAK).mtimeMs) return ARAC;
+  try {
+    mkdirSync(path.dirname(ARAC), { recursive: true });
+    execFileSync("swiftc", ["-O", "-o", ARAC, ARAC_KAYNAK], { stdio: ["ignore", "ignore", "pipe"] });
+    return ARAC;
+  } catch { return null; }
+}
+function pngIleBas(girdi: string, cikti: string, satirlar: Satir[], sessiz: boolean, arac: string) {
+  const klasor = mkdtempSync(path.join(tmpdir(), "altyazi-"));
+  try {
+    const pngler = satirlar.map(([, , t], i) => {
+      const png = path.join(klasor, `${i}.png`);
+      execFileSync(arac, [png, "", ...sar(t)]);
+      return png;
+    });
+    const zincir = satirlar.map(([a, b], i) => `[${i === 0 ? "t" : `o${i - 1}`}][${i + 1}:v]overlay=0:0:enable='between(t,${a},${b})'${i === satirlar.length - 1 ? "" : `[o${i}]`}`);
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-i", girdi, ...pngler.flatMap((p) => ["-i", p]), "-filter_complex",
+      `[0:v]scale=1080:1920,setsar=1[t];${zincir.join(";")}`, "-c:v", "libx264", "-crf", "20", ...(sessiz ? ["-an"] : ["-map", "0:a?", "-c:a", "aac"]), cikti]);
+  } finally { rmSync(klasor, { recursive: true, force: true }); }
+}
+
 export function altyaziBas(girdi: string, cikti: string, satirlar: Satir[], sessiz = false) {
   if (satirlar.length && !CAPTION_FFMPEG) {
+    const arac = pngAraci();
+    if (arac) return pngIleBas(girdi, cikti, satirlar, sessiz, arac);
     console.warn("uyarı: ffmpeg'de drawtext yok, video altyazısız yazıldı (brew install ffmpeg-full)");
     satirlar = [];
   }

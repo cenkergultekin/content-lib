@@ -19,7 +19,7 @@ import { altyaziBas, kesmeler, klipleriBirlestir, muzikEkle, sbSon, sure, type S
 
 const { values: a, positionals } = parseArgs({
   allowPositionals: true,
-  options: { karakter: { type: "string", multiple: true }, "sb-son": { type: "boolean" }, "dry-run": { type: "boolean" }, storyboard: { type: "boolean" }, "maliyet-atla": { type: "boolean" }, onaylandi: { type: "boolean" }, "yalniz-karakter": { type: "boolean" } },
+  options: { karakter: { type: "string", multiple: true }, ses: { type: "string" }, "sb-son": { type: "boolean" }, "dry-run": { type: "boolean" }, storyboard: { type: "boolean" }, "maliyet-atla": { type: "boolean" }, onaylandi: { type: "boolean" }, "yalniz-karakter": { type: "boolean" } },
 });
 const paketYolu = positionals[0];
 if (!paketYolu) throw new Error("kullanım: npx tsx uret-plan.ts <paket.json> [--karakter Ad=dosya] [--sb-son] [--dry-run] [--yalniz-karakter]");
@@ -299,8 +299,19 @@ if (altyazi.length) {
 } else if (a["sb-son"]) sbSon(ham, geciciSonuc, 3, sessiz);
 else altyaziBas(ham, geciciSonuc, [], sessiz);
 writeFileSync(path.join(K, "klip-rotalari.json"), JSON.stringify(gercekRotalar));
+// --ses: şablonun kendi sesi (Studio, sablon-sesleri.json). Konuşmasız videoda model sesinin ve üretilen müziğin yerine geçer;
+// konuşan video kendi sesini korur.
+const konusmali = p.shots.some((s) => (s.dialogue ?? []).length > 0);
+const sablonSesi = a.ses && existsSync(a.ses) && !konusmali ? a.ses : null;
+if (a.ses && !sablonSesi) console.log(konusmali ? "şablon sesi atlandı: videoda konuşma var" : `şablon sesi bulunamadı: ${a.ses}`);
+if (sablonSesi) {
+  const sesli = path.join(K, `sonuc-ses-${randomUUID()}.mp4`);
+  muzikEkle(geciciSonuc, sablonSesi, sesli);
+  renameSync(sesli, geciciSonuc);
+  console.log(`şablon sesi: ${sablonSesi}`);
+}
 // Konuşmasız videolarda (Omni dışı) model sesi yerine hikâyeye uyan enstrümantal müzik.
-if (p.sound?.mode === "template-trend-sound" && p.sound.track_hint) {
+else if (p.sound?.mode === "template-trend-sound" && p.sound.track_hint) {
   const muzik = path.join(K, "muzik.mp3");
   if (!existsSync(muzik)) {
     const r = await calis("fal-ai/elevenlabs/music", { prompt: `${p.sound.track_hint} Instrumental, no vocals.`, music_length_ms: Math.max(3000, Math.ceil(sure(geciciSonuc) * 1000)), force_instrumental: true });
