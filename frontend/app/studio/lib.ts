@@ -1,5 +1,5 @@
 "use client";
-// Client helpers for Trend Studio: API calls, shared types, small pure helpers.
+// Client helpers for ContentHub: API calls, shared types, small pure helpers.
 export type Mascot = { kind: "animal" | "own" | "none"; animal: string; desc: string };
 export type Brand = {
   id: string; name: string; logo: string; colors: string[]; tones: string[]; markets: string[]; cats: string[]; never: string;

@@ -27,7 +27,7 @@ export function Shell({ title, sub, actions, children, badge }: { title: string;
     {test && <div className="testbar">Test mode: no AI or fal calls, scripts and videos are placeholders. Nothing is spent.</div>}
     <div className="app">
       <nav className="rail" aria-label="Screens">
-        <div className="tsmark"><i />Trend Studio</div>
+        <div className="tsmark"><img src="/contenthub-icon.svg" alt="" />ContentHub</div>
         {nav.map(([href, label]) => <Link key={href} href={href} className={path === href ? "on" : ""}>{label}{badge?.[href] ? <b>{badge[href]}</b> : null}</Link>)}
         <div className="who">
           <span>Signed in as <b>{me.user.role === "admin" ? "Admin" : (me.brand?.name ?? "Brand") + " (brand)"}</b></span>

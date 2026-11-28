@@ -16,7 +16,7 @@ export default function Login() {
   }
   return <div className="login2">
     <div className="art" style={{ background: "#121316", color: "#fff", padding: "clamp(24px,5vw,64px)", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 24 }}>
-      <div className="tsmark" style={{ padding: 0 }}><i />Trend Studio</div>
+      <div className="tsmark" style={{ padding: 0 }}><img src="/contenthub-icon.svg" alt="" />ContentHub</div>
       <div><h1 style={{ fontSize: "clamp(30px,4vw,48px)", maxWidth: "14ch" }}>Turn today&apos;s trends into posts by tonight</h1>
         <p style={{ color: "#c7c9cf", maxWidth: "44ch", marginTop: 12 }}>Spot what&apos;s rising, pair it with a viral format, and get ready-to-post videos with your brand woven in.</p></div>
       <span style={{ color: "#8a8d95", fontSize: 13 }}>Made with fal</span>

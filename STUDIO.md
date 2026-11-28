@@ -1,4 +1,4 @@
-# Trend Studio (brand app)
+# ContentHub (brand app)
 
 The brand-facing product, at `http://127.0.0.1:3240/studio` (the root `/` now opens it; Cenker's panel is still at `/admin`).
 

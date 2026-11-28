@@ -14,7 +14,7 @@
 .app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
 .rail{background:var(--rail);color:#e9e9ec;padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
 .tsmark{display:flex;align-items:center;gap:10px;padding:0 8px 20px;font:700 18px var(--ts-disp)}
-.tsmark i{width:26px;height:26px;border-radius:8px;background:conic-gradient(from 200deg,#ff6a4d,#ffb36b,#ff6a4d);display:block}
+.tsmark img{width:28px;height:28px;display:block}
 .rail a{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:10px;color:#b9bcc4;text-decoration:none;min-height:44px}
 .rail a:hover{background:#1d1f24;color:#fff}.rail a.on{background:#fff;color:#121316;font-weight:600}
 .rail a b{margin-left:auto;font:600 11px var(--ts-sans);background:#ff6a4d;color:#fff;border-radius:99px;padding:1px 7px}
