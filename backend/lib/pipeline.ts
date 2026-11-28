@@ -64,11 +64,11 @@ export function recete(b: Beyin): Adim[] | null {
 }
 
 // Fiyat metninden saniye başı ilk sayıyı alır (ör. "0.05 $/sn sesli"); bilinmiyorsa 0.
-function saniyeFiyati(fiyat: string) {
+export function saniyeFiyati(fiyat: string) {
   const m = fiyat.match(/([\d.]+)\s*\$\/sn/);
   return m ? Number(m[1]) : 0;
 }
-function gorselFiyati(fiyat: string) {
+export function gorselFiyati(fiyat: string) {
   const m = fiyat.match(/([\d.]+)\s*\$\/görsel/);
   return m ? Number(m[1]) : 0;
 }

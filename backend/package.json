@@ -11,7 +11,9 @@
     "trends:live": "node trends.mjs --all --live",
     "trends:topic-pilot": "node topic-pilot.mjs",
     "test:trends": "node --test trends.test.mjs",
-    "uret": "node uret.mjs"
+    "uret": "node uret.mjs",
+    "prompt-agent": "tsx prompt-agent.ts",
+    "test:prompt-agent": "tsx --test prompt-agent.test.ts"
   },
   "dependencies": {
     "@fal-ai/client": "1.11.0-alpha.4",
