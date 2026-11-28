@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DAYS, MODES, api, dayLabel, num, type Brand, type Me, type QueueItem, type Stats, type Topic, type Video } from "../lib";
+import { SocialIcon } from "../social-icon";
 import { Shell, TopicRow } from "../ui";
 
 type Dash = { brand: Brand; topics: { available: boolean; generatedAt: string | null; topics: Topic[] };
@@ -51,7 +52,12 @@ function BrandHome({ me }: { me: Me }) {
         {!w.on && !w.posts.length && <span className="note">Off</span>}</div>)}</div></div>
     </div>
 
-    {st && !acc.length && <p style={{marginBlock:16}}><Link href="/studio/settings#social">Connect Instagram or TikTok</Link></p>}
+    {st && <div className="connect-platforms">
+      {(["instagram", "tiktok"] as const).filter(p => !acc.some(a => a.platform === p)).map(p =>
+        <Link key={p} href={`/studio/settings#connect-${p}`} className={`platform-button platform-${p}`}>
+          <SocialIcon platform={p} />Connect {p === "instagram" ? "Instagram" : "TikTok"}
+        </Link>)}
+    </div>}
     {acc.length > 0 && <div className="kpis">
       <Kpi k={st?.insights ? num(st.views) : "–"} l="views" sub={!acc.length ? "" : !st?.insights ? "needs the insights permission" : st.views == null ? "no numbers reported yet" : st.accountViews7d != null ? "last 7 days, all accounts" : "on posts we made"} />
       <Kpi k={st?.insights ? num(st.reach) : "–"} l="accounts reached" sub={!acc.length ? "" : !st?.insights ? "needs the insights permission" : st.reach == null ? "no numbers reported yet" : st.accountReach7d != null ? "last 7 days (Instagram)" : "on posts we made"} />

@@ -1,6 +1,7 @@
 "use client";
 // Settings > Social accounts: connect Instagram and TikTok (official logins), auto-publish, test post, disconnect.
 import { useCallback, useEffect, useState } from "react";
+import { SocialIcon } from "./social-icon";
 import { api, num, type Platform, type PublishJob, type SocialAccount, type Video } from "./lib";
 
 type List = { configured: Record<Platform, boolean>; test: Record<Platform, boolean>; tiktokPrivateOnly: boolean; publicMedia: boolean; accounts: SocialAccount[]; jobs: PublishJob[] };
@@ -50,12 +51,12 @@ export function SocialAccounts({ say }: { say: (m: string) => void }) {
 
   const connectRow = (p: Platform) => {
     const ok = l ? l.configured[p] : false, has = l?.accounts.some((a) => a.platform === p);
-    return <div className="soc" key={"c-" + p}>
-      <div className="av" style={p === "tiktok" ? { background: "#111", color: "#fff" } : undefined}>{p === "tiktok" ? "TT" : "IG"}</div>
+    return <div className="soc" id={`connect-${p}`} key={"c-" + p}>
+      <div className="av" style={p === "tiktok" ? { background: "#111", color: "#fff" } : undefined}><SocialIcon platform={p} /></div>
       <div><b>{NAME[p]}</b><div className="note">{l && !ok ? "Not available on this server yet."
         : p === "tiktok" ? (l?.tiktokPrivateOnly ? "Post videos to your TikTok. For now they're posted as private (only you can see them) until TikTok approves our app." : "Post videos to your TikTok.")
         : "Post Reels to your Instagram (Creator or Business account)."}</div></div>
-      <a className={"btn heat" + (l && !ok ? " soon" : "")} href={`/api/integrations/${p}/connect`} aria-disabled={!ok}>{has ? "Connect another" : `Connect ${NAME[p]}`}</a>
+      <a className={`btn platform-button platform-${p}` + (!ok ? " soon" : "")} href={`/api/integrations/${p}/connect`} aria-disabled={!ok}>{has ? "Connect another" : `Connect ${NAME[p]}`}</a>
     </div>;
   };
   const test = l && (l.test.instagram || l.test.tiktok) ? [l.test.instagram && "Instagram", l.test.tiktok && "TikTok"].filter(Boolean).join(" and ") : "";

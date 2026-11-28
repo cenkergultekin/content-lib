@@ -12,7 +12,8 @@ export default function Settings() {
   useEffect(() => { api<{ brand: Brand }>("/brand").then((r) => setB(r.brand)); api<Options>("/options").then(setOpt); }, []);
   const loaded = Boolean(b && opt);
   useEffect(() => {
-    if (loaded && location.hash === "#mascot") document.getElementById("mascot")?.scrollIntoView();
+    const id = location.hash.slice(1);
+    if (loaded && ["mascot", "connect-instagram", "connect-tiktok"].includes(id)) document.getElementById(id)?.scrollIntoView();
   }, [loaded]);
   const set = (p: Partial<Brand>) => {
     if (!b) return;
