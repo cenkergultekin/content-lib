@@ -3,7 +3,7 @@ tip: tur
 ad: egitici-animasyon
 rota:
   kare: seedream-5-5
-  klip: h3-reference
+  klip: flux-3-max-i2v
   yedek_klip: omni-flash-1-2-reference
   ses: yerlesik
 kurallar:

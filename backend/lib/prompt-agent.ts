@@ -88,7 +88,8 @@ function audioMode(template: Template, endpoint: string, brief: Brief): Exclude<
   if ((choice === "dialogue" || brief.lines?.length) && !omni) throw new Error("Replik için Omni video modeli seç.");
   if (brief.lines?.length && choice !== "auto" && choice !== "dialogue") throw new Error("Replik için Otomatik veya Diyalog seç.");
   if (choice !== "auto") return choice;
-  if (brief.lines?.length) return "dialogue";
+  // Omni konuşturulur: replikleri model söyler, aynı cümleler altyazı olur (Cenker, 2026-11-28).
+  if (brief.lines?.length || omni) return "dialogue";
   if (template.caption_pattern) return "captions";
   if (template.sound.startsWith("Voice-led")) return omni ? "dialogue" : "captions";
   return "silent";
@@ -169,7 +170,7 @@ export function sablondanTemplate(s: Sablon): Template {
     shots: Math.min(4, s.cekimler.length),
     length_s: s.sure,
     max_parts: s.parca,
-    structure: `${s.kalip} Reference cast samples (use their design language, invent a different cast): ${s.karakter}. Reference story in plain words: ${s.hikaye} Edit logic: ${s.kurgu} Viral examples run ${s.viral_sure}; the full story is ${s.parca} clip(s) of ${s.sure} s, this call writes the first clip from the first beats, in order.`,
+    structure: `${s.kalip} Reference cast samples (use their design language, invent a different cast): ${s.karakter}. Reference story in plain words: ${s.hikaye} Edit logic: ${s.kurgu} Viral examples run ${s.viral_sure}; scale this story to the requested total length (see "Scenario length" rule).`,
     visual_style: look,
     caption_pattern: !s.altyazi
       ? null
@@ -304,6 +305,9 @@ export function buildRequest(topic: Topic, template: Template, brand: Brand | nu
 
 # Hard rules
 - Output format: vertical 9:16, 720p. ${parts > 1 ? multipart : `Exactly ${template.shots} shots inside ONE video model call of ${template.length_s} s (the model's duration rule: "${durationRule}"). Shots are hard cuts inside that single clip: give each shot start_s and end_s, they run back to back from 0 to ${template.length_s}; duration_s = end_s - start_s.`}${template.beats?.length ? `
+- Scenario length: the whole story is ${length} seconds and must resolve inside them; never end on "to be continued" or a cliffhanger. ${length <= 15
+    ? "Short form: ONE conflict, hook → turn → payoff, at most two places, at most two speaking characters. Keep the reference's core conflict and payoff type, drop its sub-plots and side characters."
+    : `Long form: stretch the story, do not pad it. Hook, setup, two escalations, twist, payoff; each extra ${template.length_s} s clip adds a new escalation or consequence, not a repeat. More places and lines are fine.`}
 - Follow the template beats in this order${parts === 1 ? ", combine adjacent beats into shots when needed" : ""}, and put the topic into them: ${template.beats.map((b, i) => `(${i + 1}) ${b}`).join(" ")}` : ""}
 - video_prompt (one per shot, it becomes one "Shot N" paragraph of the clip prompt): first say which characters are in this shot and which are not ("X is not here"); then the place; then ONE action with cause and effect (e.g. "flies backwards in an arc and lands in the pan", never a jump inside the shot); end with "Ends on <pose>". A surprise character "appears for the first time" in its shot and is absent before.
 - image_prompt: a one-sentence storyboard still of the shot. It may be rendered for review only; keep it short.
@@ -321,7 +325,9 @@ export function buildRequest(topic: Topic, template: Template, brand: Brand | nu
 - Prompts are in English and follow the exact prompt structure of the model files below.
 - Voiceover/TTS is disabled. All speech instructions must be in shots[].dialogue only; do not put speech or simulated lip movement in video_prompt or sound. No drawn text.
 - Caption: ${audio === "captions" ? `Write short on-screen lines, maximum floor(seconds x 2.5) words per shot. Pattern: ${template.caption_pattern || "short story beats"}. Use the language of the creative direction or topic.` : "NO on-screen text: caption is null, on_screen_text empty."}
-- Sound: ${audio === "dialogue" ? "The video model generates native dialogue. In shots[].dialogue use {speaker,line}, speaker exactly matches a character name present in the shot. Write short natural lines in the user's language, keep silence where it works. If exact lines are supplied, use ALL of them verbatim in given order and do not invent other lines. Put each in a shot with enough time. Lower background sound under speech." : "No generated speech, dialogue, voiceover, or music. Leave shots[].dialogue empty."}
+- Sound: ${audio === "dialogue" ? "The video model generates native dialogue. In shots[].dialogue use {speaker,line}, speaker exactly matches a character name present in the shot. Write short natural lines in the user's language, keep silence where it works. If exact lines are supplied, use ALL of them verbatim in given order and do not invent other lines. Put each in a shot with enough time. Lower background sound under speech. At most one short line (max 6 words) per shot, by a character visible in that shot; shots with a line last at least 3.5 s. The spoken lines are also burned in as subtitles, so every line must carry the story: a viewer reading only the lines understands what happens and why." : "No generated speech, dialogue or voiceover. Leave shots[].dialogue empty. A separate instrumental track is generated: write sound.track_hint as one English sentence (genre, tempo in BPM, instruments, mood arc from hook to payoff) that fits this template and this story's emotion."}
+- Story logic: each shot is caused by the previous one and the payoff answers the hook. A character keeps the same body, head object and props everywhere unless the story changes them on screen.
+- Fast stories must stay readable: shots[].action is ONE sentence with ONE main verb (never "X does A, then B and C"). If the story needs more events than shots, cut events, do not merge them. Every object or person that matters is visible on screen before it is used; nothing important happens off screen or between shots. The viewer must be able to retell the story from the images plus the lines alone: no unexplained magic, no new rule introduced in the last shot. Prefer a simple, concrete cause (he sells the honey, so he can pay) over a clever but unexplained one.
 ${c.klip.ad.startsWith("omni") ? `- Omni safety filter: a girl or child-looking character in danger gets the clip refused (and still billed). Give such characters gender-neutral names, refer to them by name instead of she/her, keep danger cartoonish ("cartoon arc", "plops into"), no hugging or kissing (use high-five). Packaging and products are "plain unbranded", never a real brand.
 ` : ""}- Visual style comes from the TEMPLATE. Where a model file's example says "Live-action, cinematic" or another look, write the template's look instead (e.g. "Glossy 3D animated").${c.klip.veri.prompt_yapisi === "h3-uc-alan" ? `
 - video_prompt is exactly three lines joined with "\n", each starting with its label: "integrated_multimodal_description: ...\noverall_soundscape: ...\nnon_diegetic_music: ...". Never drop the first label.` : ""}
@@ -446,7 +452,7 @@ export function clipPrompt(p: { shots: Shot[]; characters: { name: string; look:
     const b = s.end_s ?? a + Number(s.duration_s || 0);
     t = b;
     const dialogue = s.dialogue?.map(({ speaker, line }) => `${speaker} says exactly ${JSON.stringify(line)}`).join(" Then ");
-    const voice = dialogue ? ` Dialogue in this shot: ${dialogue}. Only the current speaker moves their mouth. Keep background sound low.` : speaking ? " No one speaks in this shot." : "";
+    const voice = dialogue ? ` Dialogue in this shot: ${dialogue}. The speaker starts the line right after this shot begins, on screen, mouth visible, and finishes it before the shot ends; it is spoken once, never in an earlier or later shot. Only the current speaker moves their mouth. Keep background sound low.` : speaking ? " No one speaks in this shot." : "";
     return `Shot ${i + 1}, ${a} to ${b} seconds. ${s.video_prompt.replace(/^Shot \d+[^.]*\.\s*/i, "").trim()}${voice}`;
   });
   const ses = [p.sound?.sfx?.join(", "), p.sound?.track_hint].filter(Boolean).join("; ");
@@ -577,7 +583,9 @@ export async function writePrompts(topic: Topic, template: Template, brand: Bran
       throw new PlanValidationError("Planlayıcı istenen replikleri veya konuşmacıları değiştirdi.");
     }
   }
-  const caption: PromptPackage["caption"] = audio === "captions" ? out.caption ?? null : null;
+  const spoken = shots.flatMap((s) => s.dialogue?.length ? [{ shot: s.n, text: s.dialogue.map((d) => d.line).join(" ") }] : []);
+  const caption: PromptPackage["caption"] = audio === "captions" ? out.caption ?? null
+    : audio === "dialogue" && spoken.length ? { pattern: "spoken line as subtitle", lines: spoken } : null;
   if (!skipped && audio === "captions" && !(Array.isArray(caption?.lines) && caption.lines.some((line) => line.text?.trim()))) {
     throw new PlanValidationError("Planlayıcı altyazı döndürmedi.");
   }
@@ -586,7 +594,8 @@ export async function writePrompts(topic: Topic, template: Template, brand: Bran
     return !frame || typeof text !== "string" || words(text) > Math.floor(frame.duration_s * 2.5);
   })) throw new PlanValidationError("Altyazılar var olan çekimlere ait ve sürelerine uygun olmalı.");
   const sound: PromptPackage["sound"] = {
-    mode: "native-audio", track_hint: "", voiceover: [], sfx: audio === "dialogue" ? out.sound?.sfx ?? [] : [], mute_model_audio: audio !== "dialogue",
+    mode: audio === "dialogue" ? "native-audio" : "template-trend-sound",
+    track_hint: audio === "dialogue" ? "" : String(out.sound?.track_hint ?? "").trim() || template.sound, voiceover: [], sfx: audio === "dialogue" ? out.sound?.sfx ?? [] : [], mute_model_audio: audio !== "dialogue",
   };
   const body = { ...out, shots, sound, caption };
   const clips = skipped || parts === 1 ? undefined : storyClips(shots, characters, sound, template, parts);

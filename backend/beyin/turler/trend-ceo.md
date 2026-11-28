@@ -5,7 +5,7 @@ etiket: trend CEO dizisi
 grup: yeni konsept
 rota:
   kare: seedream-5-5
-  klip: h3-reference
+  klip: flux-3-max-i2v
   yedek_klip: omni-flash-1-2-reference
   ses: yerlesik
 hareket: orta
@@ -32,7 +32,7 @@ durum: sablon
 Günün teknoloji ya da iş haberini, ünlüyü andıran tatlı bir hayvan CEO'nun pembe dizisi olarak anlatır; haberin dönüşü hikayenin dönüşüdür.
 
 - Grup: yeni konsept. Hareket: orta. Süre: 15 sn, 5 çekim. Altyazı: var. Karakter tipi: stilize-insansi. Anlatım: altyazi. Viral örnek uzunluğu: 45 sn hedef. İnsan yok.
-- Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): Gündemdeki ünlüyü andıran tatlı hayvan (birebir değil, imzası: deri ceket, gözlük ya da saç), şirket çalışanı hayvanlar; haysiyete saygılı, komik.. Storyboard karesi yok.
+- Klip: `flux-3-max-i2v`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): Gündemdeki ünlüyü andıran tatlı hayvan (birebir değil, imzası: deri ceket, gözlük ya da saç), şirket çalışanı hayvanlar; haysiyete saygılı, komik.. FLUX her çekimi o çekimin storyboard karesinden başlatır.
 - Viral örnekler: konsept: patron darbesi kalıbı + günün trend konusu (topic ajanından).
 
 ### Senaryo
@@ -63,5 +63,5 @@ Kompozitte ffmpeg drawtext, çekim başına bir satır, çok kısa İngilizce; k
 
 ### Varyantlar
 
-- **devamı var:** Son vuruş yeni bir tehlikeyle donar, 'TO BE CONTINUED' ya da 'Part 2'.
+- **son vuruş:** Son vuruş tuhaflığın beklenmedik sonucunu gösterir; hikâye kapanır, 'to be continued' yok.
 - **marka anı:** Ürün ya da logo sahnede doğal bir nesne olarak

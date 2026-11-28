@@ -1,0 +1,146 @@
+{
+ "id": "Df-RsorgqEH",
+ "tur": "obje-tuhaf-dert",
+ "izlenme": "4.4M",
+ "sure": 64.3,
+ "cekim_sayisi": 20,
+ "ort_cekim_sn": 3.21,
+ "anlatim": {
+  "araclar": [
+   "muzik",
+   "yok"
+  ],
+  "dil": "Konuşma veya okunur altyazı yok; hikaye yalnızca görüntü, yüz ifadeleri ve sahne değişimleriyle anlatılıyor. Karelerde sadece 'FruitSaga' filigranı ve pil simgeleri görülüyor. Ses verilmediği için müzik belirsiz.",
+  "ozet": "Telefon kafalı iki karakterin toksik ilişkisi anlatılıyor: kırmızı ceketli kadın portatif şarj cihazı kafalı erkeği kullanıp aldatıyor ve turuncu telefon kafalı kız arkadaşını terk ediyor, sonra şiddet, hastane, şarjla toparlanma ve mutlu bir finale geçiliyor."
+ },
+ "hikaye": {
+  "oncul": "Turuncu telefon kafalı kız bankta huzurla otururken kırmızı ceketli telefon kafalı kadın yanında kötü niyetli gülümsüyor ve yüz değiştirme numarası yapıyor.",
+  "istek": "Kız sevgi ve güven istiyor; kadın ise başkasının yüzünü ve yerini almak istiyor.",
+  "ihtiyac": "Kırık kalbini onaracak, onu gerçekten besleyen (şarj eden) ilgili bir ilişkiye ihtiyaç duyuyor.",
+  "donus": "Kız kırılıp ağladıktan sonra şarj cihazı kafalı erkek onu şarj ediyor, ekranı canlanıyor ve finalde ikisi mutlu bir evde birlikte duruyor. Aradaki karanlık çekimde ne olduğu belirsiz.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 4.67,
+    "ne_olur": "Bankta kadın, kızın yüzünü askı/vantuzla çekip yüz değiştirme ve sahte kimlik oyununu başlatıyor."
+   },
+   {
+    "ad": "baski",
+    "bas": 4.67,
+    "son": 10.57,
+    "ne_olur": "Kız uçurum kenarında baygın yatıyor, kadın üstünde zaferle gülüyor."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 10.57,
+    "son": 15.3,
+    "ne_olur": "Kadın şarj cihazı kafalı erkekle lüks mağazada alışveriş yapıyor; erkek kartı veriyor, onu kullanıyor."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 15.3,
+    "son": 28.3,
+    "ne_olur": "Kırık ekranlı kız ağlıyor, ardından yerde sürünüp yalvarıyor; kadın ve erkek arkada yürüyüp gidiyor."
+   },
+   {
+    "ad": "donus",
+    "bas": 28.3,
+    "son": 40.4,
+    "ne_olur": "Kadının yüzü yeniden belirip otoparkta beyzbol sopasıyla erkeğe saldırıya dönüşüyor; erkek yere düşüyor."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 40.4,
+    "son": 47.2,
+    "ne_olur": "Kadın arabayla kaçarken gülüyor; sonra kız hastanede yaralı erkeğin başında bekliyor."
+   },
+   {
+    "ad": "odul",
+    "bas": 47.2,
+    "son": 53.67,
+    "ne_olur": "Düşük pilli kız ağlarken erkek şarj kablosuyla geliyor, pil dolup kız gülümsüyor."
+   },
+   {
+    "ad": "kapanis",
+    "bas": 53.67,
+    "son": 64.25,
+    "ne_olur": "Karanlık, gülen kırık ekranlı yüz geçişinin ardından kız ve erkek sıcak bir evde mutlu dans eder gibi duruyor."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "anlati",
+  "aciklama": "Zamana yayılan melodramatik anlatı: ihanet, aşağılanma, şiddet, bakım ve barışma sırasıyla ilerliyor. Her mekân (bank, uçurum, mağaza, otopark, hastane, park, ev) yeni bir duygu aşamasını taşıyor.",
+  "basamaklar": [
+   "Bankta yüz değiştirme",
+   "Uçurumda terk",
+   "Mağazada sömürü",
+   "Kırık ekranla yalvarma",
+   "Otoparkta saldırı",
+   "Hastanede bakım",
+   "Şarjla iyileşme",
+   "Mutlu final"
+  ]
+ },
+ "kesmeler": [
+  {
+   "zaman": 2.13,
+   "tur": "acilim",
+   "neden": "Vantuz yakın çekimi, yüz değiştirmenin fiziksel yöntemini gösterir."
+  },
+  {
+   "zaman": 4.67,
+   "tur": "zaman_atlama",
+   "neden": "Bankta yüz değişiminden uçurumdaki sonuca atlanır."
+  },
+  {
+   "zaman": 10.57,
+   "tur": "zaman_atlama",
+   "neden": "Uçurumdan lüks mağazaya geçişle kadının yeni kurbanı tanıtılır."
+  },
+  {
+   "zaman": 15.3,
+   "tur": "tepki",
+   "neden": "Kırık ekranlı kızın ağlayan yüzüne yaklaşarak acı vurgulanır."
+  },
+  {
+   "zaman": 28.3,
+   "tur": "sert",
+   "neden": "Pikselli sahte yüz kısa süre belirir ve çatışmaya geçişi hazırlar."
+  },
+  {
+   "zaman": 38.8,
+   "tur": "hizlanan_montaj",
+   "neden": "Sopa darbesi, düşüş ve erkeğin acılı yüzü hızlı kesmelerle verilir."
+  },
+  {
+   "zaman": 44.07,
+   "tur": "zaman_atlama",
+   "neden": "Kaçıştan hastane sahnesine geçilir."
+  },
+  {
+   "zaman": 47.2,
+   "tur": "eslesme",
+   "neden": "Kızın düşük pilli yüzünden şarj kablosu ve pil dolumuna doğru yakın planlar eşleştirilir."
+  },
+  {
+   "zaman": 62.47,
+   "tur": "sert",
+   "neden": "Karanlık çekimden aydınlık, mutlu eve sert geçiş duygusal rahatlama sağlar."
+  }
+ ],
+ "ekran_yazisi": [
+  "FruitSaga (filigran)",
+  "SARSUMIG (telefon ekranında)",
+  "pil simgesi: kırmızı düşük pil",
+  "pil simgesi: dolmaya başlayan pil"
+ ],
+ "performans": {
+  "hareket": "Abartılı çizgi film oyunculuğu: kadın kollarını beline koyup üstten bakıyor, alışveriş poşetlerini sallıyor, beyzbol sopasını havaya kaldırıyor. Kız yerde sürünerek ve ağlayarak yalvarıyor; erkek ellerini kaldırıp korkuyor, sonra yere savruluyor.",
+  "tepki": "Her ekran yüz yeni duyguyu taşıyor: bankta yüzde sinsi gülüş, uçurum sahnesinde zafer sırıtışı, kızda gözyaşlı yalvarış, erkekte şok ve acı, kadında arabada kahkaha. Tepki çekimleri olaydan hemen sonra gelir ve kesme ritmini belirler.",
+  "komedi": "Telefon, şarj cihazı ve pil simgeleri ilişki dramının metaforu olarak kullanılıyor: yüz değiştirme, kırık ekran, şarjla iyileşme. Komedi ölçeği abartılı melodram ve nesnelerin insan ilişkilerinin sembolü olmasından geliyor.",
+  "altyazi_ve_konusma": "Karede okunur replik yok; anlatım tamamen yüz mimikleri ve pil simgeleri üzerinden ilerliyor."
+ },
+ "tekrar_eden_kalip": "Nesne kafalı karakterlerle (telefon, şarj cihazı) bir toksik ilişki dizisi kur: önce bir karakter ihanetini ve sömürüsünü açık eder, ardından kurban kırık ve ağlayan halini abartılı yakın planla gösterir. Sonra şiddet veya intikam çatışması gelir; ana duygu her mekân değişiminde bir basamak yükselir. Nesnenin özelliğini (pil, kırık ekran, şarj kablosu) duygu metaforu yap; final için bakımla iyileşme ve sıcak bir mutlu karşılaşma kullan. Konuşma olmadan yalnız yüz ifadeleri, güçlü renk ışıkları ve hızlı mekân geçişleriyle 60 saniyelik bir melodram anlat."
+}

@@ -1,13 +1,13 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { appendFileSync, createReadStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { BACKEND_ROOT } from "../config.mjs";
 import { formatDna, researchStory } from "./ajan-baglam";
 import { coz } from "./beyinler";
-import { havuz } from "./kaynak";
+import { havuz, videoYolu } from "./kaynak";
 import { estimateTextCost, type ModelUsage } from "./llm";
 import {
   loadTemplate, loadTopic, PlanValidationError, toMarkdown, writePrompts,
@@ -16,10 +16,10 @@ import {
 
 const accessModes = ["safe", "medium", "full"] as const;
 type Access = (typeof accessModes)[number];
-type Phase = "research" | "planning" | "plan" | "preview" | "review" | "rendering" | "done" | "skipped" | "failed";
+type Phase = "research" | "planning" | "plan" | "preview" | "review" | "rendering" | "done" | "skipped" | "failed" | "rejected";
 type TextCall = { stage: "dna" | "research" | "plan"; model: string; input?: number; output?: number; reportedUsd?: number; estimatedUsd?: number; searches?: number };
-type Job = { id: string; mode: Access; phase: Phase; error?: string; textCalls?: TextCall[] };
-type Input = { tur: string; topic: string; direction: string; reference?: string; mode: Access; parts: number; audio: AudioMode; model: "template" | "omni" | "flux"; research: boolean; lines: Dialogue[] };
+type Job = { id: string; mode: Access; phase: Phase; error?: string; textCalls?: TextCall[]; tur?: string; reference?: string; created?: string; retryOf?: string };
+type Input = { tur: string; topic: string; direction: string; reference?: string; mode: Access; parts: number; audio: AudioMode; model: "template" | "omni" | "flux"; research: boolean; lines: Dialogue[]; retryOf?: string };
 const audioModes = ["auto", "dialogue", "captions", "silent"] as const;
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
@@ -42,7 +42,7 @@ function parseInput(value: Partial<Input>): Input {
   const topic = field(value.topic, 2000);
   const direction = field(value.direction, 4000);
   const reference = field(value.reference, 80) || undefined;
-  if (!topic && !direction && !reference) throw new Error("Bir konu, hikâye tarifi veya örnek video seç.");
+  // Konu ya da referans verilmezse ajan tarzın en çok izlenen örneğini referans alır.
   if (value.lines !== undefined && (!Array.isArray(value.lines) || value.lines.length > 20)) throw new Error("Replik listesi geçersiz.");
   const lines = (value.lines ?? []).map((line) => {
     const speaker = field(line?.speaker, 80);
@@ -55,6 +55,7 @@ function parseInput(value: Partial<Input>): Input {
   if (value.research !== undefined && typeof value.research !== "boolean") throw new Error("Web araması seçimi geçersiz.");
   return {
     tur, topic, direction, reference, parts, lines, research: value.research ?? false,
+    retryOf: typeof value.retryOf === "string" && uuid.test(value.retryOf) ? value.retryOf : undefined,
     mode: oneOf(value.mode, accessModes, "safe"),
     audio: oneOf(value.audio, audioModes, "auto"),
     model: oneOf(value.model, ["template", "omni", "flux"], "template"),
@@ -121,6 +122,7 @@ export function createAgentRoute(options: {
   const statusPath = (id: string) => path.join(path.dirname(packet(id)), "status.json");
   const storyboard = (id: string) => path.join(folder(id), "storyboard.jpg");
   const video = (id: string) => path.join(folder(id), "sonuc.mp4");
+  const frame = (id: string, n: number) => path.join(folder(id), `storyboard-${n}.png`);
   const update = (job: Job, phase: Phase, error?: string) => {
     job.phase = phase;
     job.error = error;
@@ -152,6 +154,7 @@ export function createAgentRoute(options: {
       reason: plan?.safety.reason,
       research: plan?.input.topic.research,
       storyboard: existsSync(storyboard(job.id)) ? url("storyboard") : undefined,
+      frames: plan?.status === "ok" ? plan.shots.map(({ n }) => existsSync(frame(job.id, n)) ? `${url("frame")}&n=${n}` : null) : [],
       video: job.phase === "done" ? url("video") : undefined,
       package: plan ? url("plan") : undefined,
     };
@@ -174,9 +177,39 @@ export function createAgentRoute(options: {
     update(job, stage === "preview" ? "review" : "done");
   }
 
+  // İşin dosyalardan okunan adımları: hangi aşama bitti, hangisi sürüyor.
+  function steps(job: Job) {
+    const dir = folder(job.id);
+    const files = existsSync(dir) ? readdirSync(dir) : [];
+    const has = (re: RegExp) => files.filter((f) => re.test(f)).length;
+    const calls = job.textCalls ?? [];
+    const plan: PromptPackage | undefined = existsSync(packet(job.id)) ? JSON.parse(readFileSync(packet(job.id), "utf-8")) : undefined;
+    const characters = plan?.status === "ok" ? plan.characters.length : 0;
+    const shots = plan?.status === "ok" ? plan.shots.length : 0;
+    const log = path.join(path.dirname(packet(job.id)), "uretim.log");
+    const switched = existsSync(log) ? readFileSync(log, "utf-8").split("\n").filter((l) => l.includes(" → ")).map((l) => l.trim()) : [];
+    return [
+      { key: "dna", done: calls.some((c) => c.stage === "dna") },
+      ...(calls.some((c) => c.stage === "research") || job.phase === "research" ? [{ key: "research", done: calls.some((c) => c.stage === "research") }] : []),
+      { key: "plan", done: Boolean(plan) },
+      { key: "character", done: characters > 0 && has(/^karakter-\d+-sheet\.png$/) >= characters, count: `${has(/^karakter-\d+-sheet\.png$/)}/${characters || "?"}` },
+      { key: "storyboard", done: existsSync(storyboard(job.id)), count: `${has(/^storyboard-\d+\.png$/)}/${shots || "?"}` },
+      { key: "video", done: existsSync(video(job.id)), count: `${has(/^klip-[a-f0-9]+\.mp4$/)} klip`, switched },
+    ];
+  }
+
   const missing = () => Response.json({ hata: "Ajan işi bulunamadı." }, { status: 404 });
   return async function route(req: Request) {
     const params = new URL(req.url).searchParams;
+    if (req.method === "GET" && params.has("liste")) {
+      const dir = path.join(root, "ajan");
+      const jobs = (existsSync(dir) ? readdirSync(dir) : []).filter((id) => uuid.test(id) && existsSync(statusPath(id)))
+        .map((id) => JSON.parse(readFileSync(statusPath(id), "utf-8")) as Job)
+        .filter((job) => job.tur)
+        .sort((a, b) => (b.created ?? "").localeCompare(a.created ?? ""))
+        .slice(0, 40);
+      return Response.json(jobs.map((job) => ({ ...present(job), steps: steps(job), active: active.has(job.id) })));
+    }
     const id = params.get("id");
     if (id !== null) {
       if (!uuid.test(id) || !existsSync(statusPath(id))) return missing();
@@ -190,11 +223,18 @@ export function createAgentRoute(options: {
         if (job.phase !== "review" || active.has(id) || !existsSync(storyboard(id))) {
           return Response.json({ hata: "Onay bekleyen storyboard yok." }, { status: 409 });
         }
+        const body = await req.json().catch(() => ({}));
+        if (body?.action === "reject") {
+          update(job, "rejected");
+          return Response.json(present(job));
+        }
         void run(job, () => media(job, "render"));
         return Response.json(present(job), { status: 202 });
       }
       const asset = params.get("asset");
       if (asset === "storyboard" && existsSync(storyboard(id))) return mediaResponse(req, storyboard(id), "image/jpeg");
+      const n = Number(params.get("n"));
+      if (asset === "frame" && Number.isInteger(n) && n > 0 && existsSync(frame(id, n))) return mediaResponse(req, frame(id, n), "image/png");
       if (asset === "video" && job.phase === "done" && existsSync(video(id))) return mediaResponse(req, video(id), "video/mp4");
       if (asset === "plan" && existsSync(packet(id))) return new Response(readFileSync(packet(id), "utf-8"), { headers: { "Content-Type": "application/json; charset=utf-8" } });
       if (asset) return missing();
@@ -209,7 +249,7 @@ export function createAgentRoute(options: {
         const omni = endpoint.startsWith("google/gemini-omni-flash/");
         return Response.json({
           omni, seconds: template.length_s, maxParts: template.max_parts ?? 1,
-          multipart: omni || endpoint.startsWith("minimax/h3"),
+          multipart: omni || endpoint.startsWith("minimax/h3") || endpoint === "blackforestlabs/flux-3-max/image-to-video",
           omniAvailable: template.length_s >= 3 && template.length_s <= 15,
           fluxAvailable: template.length_s >= 5 && template.length_s <= 20,
         });
@@ -221,7 +261,8 @@ export function createAgentRoute(options: {
     try {
       input = parseInput(await req.json());
       template = loadTemplate(input.tur);
-      reference = input.reference ? havuz().find((item) => item.id === input.reference && item.kategori === input.tur) : undefined;
+      reference = input.reference ? havuz().find((item) => item.id === input.reference && item.kategori === input.tur)
+        : !input.topic && !input.direction ? enIyiOrnek(input.tur) : undefined;
       if (input.reference && !reference) throw new Error("Örnek video seçili tarza ait olmalı.");
       topic = loadTopic(input.topic || input.direction || `${template.name} tarzında yeni bir hikâye`);
       if (reference) topic = { ...topic, reference_style: { idea: reference.concept, hook: reference.hook_0_3s, format: reference.format, edit: reference.execution, audio: reference.audio } };
@@ -237,7 +278,7 @@ export function createAgentRoute(options: {
     } catch (error) {
       return Response.json({ hata: error instanceof Error ? error.message : "İstek okunamadı." }, { status: 400 });
     }
-    const job: Job = { id: randomUUID(), phase: "planning", mode: input.mode };
+    const job: Job = { id: randomUUID(), phase: "planning", mode: input.mode, tur: input.tur, reference: input.reference, created: new Date().toISOString(), retryOf: input.retryOf };
     mkdirSync(path.dirname(packet(job.id)), { recursive: true });
     update(job, "planning");
     void run(job, async () => {
@@ -270,4 +311,11 @@ export function createAgentRoute(options: {
     });
     return Response.json(present(job), { status: 202 });
   };
+}
+
+// Tarzın referans örneği: çözümlemesi olan ve yerelde videosu bulunanlar önce, sonra izlenmeye göre.
+const sayi = (v: unknown) => { const m = String(v ?? "").match(/([\d.]+)\s*([KMB])?/i); return m ? Number(m[1]) * ({ K: 1e3, M: 1e6, B: 1e9 }[m[2]?.toUpperCase() as "K"] ?? 1) : 0; };
+function enIyiOrnek(tur: string) {
+  return havuz().filter((item) => item.kategori === tur && videoYolu(item.id))
+    .sort((a, b) => Number(existsSync(path.join(BACKEND_ROOT, "beyin", "analiz", `${b.id}.json`))) - Number(existsSync(path.join(BACKEND_ROOT, "beyin", "analiz", `${a.id}.json`))) || sayi(b.views) - sayi(a.views))[0];
 }

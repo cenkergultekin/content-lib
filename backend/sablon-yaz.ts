@@ -26,7 +26,7 @@ function bolum(s: Sablon) {
 ${s.kalip}
 
 - Grup: ${s.grup}. Hareket: ${s.hareket}. Süre: ${s.sure} sn, ${z.length} çekim. Altyazı: ${s.altyazi ? "var" : "yok"}. Karakter tipi: ${s.karakter_tipi}. Anlatım: ${s.anlatim}. Viral örnek uzunluğu: ${s.viral_sure}.${s.insan ? " İnsan karakter var (3D çizgi film)." : " İnsan yok."}
-- Klip: \`${s.klip}\`, yedek \`${s.yedek}\`. Karakter görseli seedream 5.5 (0,05 $): ${s.karakter}. Storyboard karesi yok.
+- Klip: \`${s.klip}\`, yedek \`${s.yedek}\`. Karakter görseli seedream 5.5 (0,05 $): ${s.karakter}. ${omni ? "Storyboard karesi yok." : "FLUX her çekimi o çekimin storyboard karesinden başlatır."}
 - Viral örnekler: ${s.ornekler.join(", ")}.
 
 ### Senaryo

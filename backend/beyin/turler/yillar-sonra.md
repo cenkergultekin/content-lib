@@ -6,7 +6,7 @@ grup: yeni konsept
 rota:
   kare: seedream-5-5
   klip: omni-flash-1-2-reference
-  yedek_klip: h3-reference
+  yedek_klip: flux-3-max-i2v
   ses: yerlesik
 hareket: orta
 altyazi: true
@@ -32,7 +32,7 @@ durum: sablon
 Zorbalanan küçük yıllar sonra başarılı olur; zorbalar ondan iş ister; tek bakışla rol değişimi.
 
 - Grup: yeni konsept. Hareket: orta. Süre: 15 sn, 5 çekim. Altyazı: var. Karakter tipi: stilize-insansi. Anlatım: altyazi. Viral örnek uzunluğu: 45 sn hedef. İnsan yok.
-- Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): Okulda alay edilen gözlüklü ördek yavrusu, büyüyünce zarif CEO kuğu; zorbalar havalı kaz çetesi, büyüyünce iş arayan kazlar.. Storyboard karesi yok.
+- Klip: `omni-flash-1-2-reference`, yedek `flux-3-max-i2v`. Karakter görseli seedream 5.5 (0,05 $): Okulda alay edilen gözlüklü ördek yavrusu, büyüyünce zarif CEO kuğu; zorbalar havalı kaz çetesi, büyüyünce iş arayan kazlar.. Storyboard karesi yok.
 - Viral örnekler: konsept: pembe dizi rol değişimi ve çirkin ördek yavrusu.
 
 ### Senaryo
@@ -65,5 +65,5 @@ Kompozitte ffmpeg drawtext, çekim başına bir satır, çok kısa İngilizce; k
 
 ### Varyantlar
 
-- **devamı var:** Son vuruş yeni bir tehlikeyle donar, 'TO BE CONTINUED' ya da 'Part 2'.
+- **son vuruş:** Son vuruş tuhaflığın beklenmedik sonucunu gösterir; hikâye kapanır, 'to be continued' yok.
 - **yavaş çekim siyah-beyaz son:** Son çekim 2-3 sn yavaş çekime iner, siyah-beyaza döner, ses kısılır; yazı yok (lib/kurgu.ts sbSon).

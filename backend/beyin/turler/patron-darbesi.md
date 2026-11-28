@@ -5,7 +5,7 @@ etiket: patron darbesi
 grup: karakter dramı
 rota:
   kare: seedream-5-5
-  klip: h3-reference
+  klip: flux-3-max-i2v
   yedek_klip: omni-flash-1-2-reference
   ses: yerlesik
 hareket: orta
@@ -32,7 +32,7 @@ viral_sure: ~108 sn
 Kibirli zengin patron ile sokaktan gelen genç; altın piramitli şirkette güç el değiştirir, patron her şeyini kaybedip ağlar.
 
 - Grup: karakter dramı. Hareket: orta. Süre: 15 sn, 7 çekim. Altyazı: var. Karakter tipi: stilize-insansi. Anlatım: seslendirme-diyalog. Viral örnek uzunluğu: ~108 sn. İnsan yok.
-- Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): Kibirli patron: güneş gözlüklü, altın zincirli, 'RICH AF' tişörtlü böcek, pembe flamingo şamandıra. Genç güvercin: altın bandana, 'LILSAX' tişörtü, zincirler. Ofis hayvanları: su aygırı, kunduz, fil, mirket ekibi, bulldog polis.. Storyboard karesi yok.
+- Klip: `flux-3-max-i2v`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): Kibirli patron: güneş gözlüklü, altın zincirli, 'RICH AF' tişörtlü böcek, pembe flamingo şamandıra. Genç güvercin: altın bandana, 'LILSAX' tişörtü, zincirler. Ofis hayvanları: su aygırı, kunduz, fil, mirket ekibi, bulldog polis.. FLUX her çekimi o çekimin storyboard karesinden başlatır.
 - Viral örnekler: DgMdfsfBleT 644.5K, Df-Ppr1hToM 2.1M.
 
 ### Senaryo
@@ -67,5 +67,5 @@ Kompozitte ffmpeg drawtext, çekim başına bir satır, çok kısa İngilizce; k
 
 ### Varyantlar
 
-- **devamı var:** Son vuruş yeni bir tehlikeyle donar, 'TO BE CONTINUED' ya da 'Part 2'.
+- **son vuruş:** Son vuruş tuhaflığın beklenmedik sonucunu gösterir; hikâye kapanır, 'to be continued' yok.
 - **yavaş çekim siyah-beyaz son:** Son çekim 2-3 sn yavaş çekime iner, siyah-beyaza döner, ses kısılır; yazı yok (lib/kurgu.ts sbSon).

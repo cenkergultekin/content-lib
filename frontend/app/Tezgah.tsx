@@ -2,6 +2,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import type { Satir, Uretim } from "@/lib/types";
+import { TUR_ADI, turAdi } from "@/lib/turAdi";
 
 
 const Studyo = dynamic(() => import("./Studyo"), { ssr: false });
@@ -11,28 +12,8 @@ import Logo from "./Logo";
 
 
 // 20 template (backend/lib/sablonlar.ts); kesim, fizik ve ASMR pres kodla üretildiği için listede yok.
-const TUR: Record<string, string> = {
-  "ai-hayvan-hikaye": "kedi hikayesi",
-  "hayvan-pembe-dizi": "hayvan pembe dizi",
-  "hayvan-spor": "hayvan spor",
-  "vahsi-yasam": "vahşi yaşam",
-  "guvercin-cantina": "güvercin cantina",
-  "ai-karakter-drama": "yemek melodramı",
-  "yemek-intikam": "yemek intikam",
-  "obje-tuhaf-dert": "obje tuhaf dert",
-  "imparatorluk-montaji": "çöpten imparatorluk",
-  "patron-darbesi": "patron darbesi",
-  "hamam-baskin": "hamam böceği",
-  "sera-mirasi": "sera mirası",
-  "minyatur-dunya": "minyatür",
-  "hibrit-yaratik": "hibrit yaratık",
-  "oyun-strateji": "strateji reklamı",
-  "sahte-zengin": "sahte zengin",
-  "ebeveyn-fedakarlik": "ebeveyn fedakarlığı",
-  "yillar-sonra": "yıllar sonra",
-  "trend-ceo": "trend CEO",
-};
-const tur = (k: string) => TUR[k] ?? k.replace(/-/g, " ");
+const TUR = TUR_ADI;
+const tur = turAdi;
 const MODEL = (m: string) => m.split("/").filter((p) => !/^(fal-ai|bytedance|text-to-image|image-to-video|edit)$/.test(p)).join(" ");
 const ilkCumle = (s?: string) => (s ?? "").split(/[.;]/)[0];
 

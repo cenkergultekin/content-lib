@@ -3,7 +3,7 @@ tip: tur
 ad: minyatur-dunya
 rota:
   kare: seedream-5-5
-  klip: h3-reference
+  klip: flux-3-max-i2v
   yedek_klip: omni-flash-1-2-reference
   ses: yerlesik
 kurallar:
@@ -34,7 +34,7 @@ Gövde henüz yazılmadı: `POST /api/beyin/minyatur-dunya` türün viral örnek
 Arka arkaya üç minik felaket, her birini dev bir el ev eşyasıyla çözer, sakinler sevinir.
 
 - Grup: absürt. Hareket: orta. Süre: 15 sn, 5 çekim. Altyazı: yok. Karakter tipi: gercekci-giydirilmis. Anlatım: sessiz. Viral örnek uzunluğu: ~30 sn. İnsan yok.
-- Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): Minik sakinler (hayvan ya da sebze figürleri) ve dev bir pençe ya da el; ev eşyası araçlar (silikon tabancası, kulak çubuğu, sünger).. Storyboard karesi yok.
+- Klip: `flux-3-max-i2v`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): Minik sakinler (hayvan ya da sebze figürleri) ve dev bir pençe ya da el; ev eşyası araçlar (silikon tabancası, kulak çubuğu, sünger).. FLUX her çekimi o çekimin storyboard karesinden başlatır.
 - Viral örnekler: DfcDhzjMZOd 11.7M, Dfk924SMgAQ 5M, DfPC6CJMps_ 1.5M.
 
 ### Senaryo

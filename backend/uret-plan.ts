@@ -15,7 +15,7 @@ import { BACKEND_ROOT } from "./config.mjs";
 import { clipPrompt, type PromptPackage, type Shot } from "./lib/prompt-agent";
 import { FLUX_VIDEO, OMNI_VIDEO, ModelUnavailable, calis, fluxGirdisi, indir, refUri, klipGirdisi, kullanim } from "./lib/klip";
 import { karakterKareleri, karakterOnGirdisi, karakterPartileri, karakterSheetGirdisi, seedreamEdit } from "./lib/karakter";
-import { altyaziBas, klipleriBirlestir, sbSon, sure, type Satir } from "./lib/kurgu";
+import { altyaziBas, kesmeler, klipleriBirlestir, muzikEkle, sbSon, sure, type Satir } from "./lib/kurgu";
 
 const { values: a, positionals } = parseArgs({
   allowPositionals: true,
@@ -139,6 +139,36 @@ async function render(endpoint: string, input: ReturnType<typeof klipGirdisi> | 
   return dosya;
 }
 
+// Videonun sesini whisper ile kelime kelime zamanlar; plandaki repliklerin kelimeleri bu zamanlara sırayla oturur
+// (kelime sayısı çok farklıysa duyulan metin yazılır). Parça: en çok 4 kelime, 0,6 sn sessizlik ya da noktalama yeni parça açar.
+async function konusmaAltyazisi(video: string, replikler: string[]): Promise<Satir[]> {
+  const kayit = path.join(K, "altyazi-kelime.json");
+  let kelimeler: { timestamp: [number, number]; text: string }[];
+  if (existsSync(kayit)) kelimeler = JSON.parse(readFileSync(kayit, "utf-8"));
+  else {
+    const mp3 = execFileSync("ffmpeg", ["-v", "error", "-i", video, "-vn", "-ac", "1", "-ar", "16000", "-b:a", "48k", "-f", "mp3", "pipe:1"]);
+    const r = await calis("fal-ai/whisper", { audio_url: `data:audio/mpeg;base64,${mp3.toString("base64")}`, chunk_level: "word", task: "transcribe" });
+    kelimeler = (r.chunks ?? []).filter((c: { timestamp: number[] }) => Number.isFinite(c.timestamp?.[0]) && Number.isFinite(c.timestamp?.[1]));
+    if (!kelimeler.length) throw new Error("konuşma bulunamadı");
+    writeFileSync(kayit, JSON.stringify(kelimeler));
+  }
+  const plan = replikler.join(" ").split(/\s+/).filter(Boolean);
+  const yakin = plan.length === kelimeler.length;
+  const metin = kelimeler.map((k, i) => yakin ? (i === kelimeler.length - 1 ? plan.slice(i).join(" ") : plan[i] ?? "") : k.text.trim());
+  const satirlar: Satir[] = [];
+  let bas = 0, son = 0, parca: string[] = [];
+  const kapat = () => { if (parca.length) satirlar.push([bas, son + 0.2, parca.join(" ")]); parca = []; };
+  kelimeler.forEach((k, i) => {
+    if (!metin[i]) return;
+    if (parca.length && (parca.length >= 4 || k.timestamp[0] - son > 0.6 || /[.!?…]$/.test(parca.at(-1)!))) kapat();
+    if (!parca.length) bas = k.timestamp[0];
+    parca.push(metin[i]);
+    son = k.timestamp[1];
+  });
+  kapat();
+  return satirlar;
+}
+
 let global = 0;
 for (const [i, klip] of klipler.entries()) {
   const offset = global;
@@ -197,14 +227,38 @@ const altyazi = p.caption?.lines?.length ? p.caption.lines : p.shots
   .map((s) => ({ shot: s.n, text: s.dialogue!.map((line) => line.line).join(" / ") }));
 const sessiz = p.sound?.mute_model_audio || gercekRotalar.every((endpoint) => endpoint === FLUX_VIDEO);
 if (altyazi.length) {
-  const satirlar: Satir[] = altyazi.map((l) => {
+  // Plandaki çekim sınırı, 1,5 sn içindeki gerçek kesmeye oturur; altyazı bir sonraki sahneye taşmaz.
+  const cuts = kesmeler(ham);
+  const oturt = (t: number) => {
+    const yakin = cuts.reduce((en, c) => Math.abs(c - t) < Math.abs(en - t) ? c : en, Infinity);
+    return Math.abs(yakin - t) <= 1.5 ? yakin : t;
+  };
+  const sinir = (t: number) => t <= 0.01 ? 0 : oturt(kurguZamani(t));
+  const plandan: Satir[] = altyazi.map((l) => {
     const s = p.shots.find((x) => x.n === l.shot);
-    return [kurguZamani(Number(s?.start_s ?? 0)), kurguZamani(Number(s?.end_s ?? toplamSure)) + (s?.n === p.shots.length ? 0.3 : 0), l.text];
+    const son = s?.n === p.shots.length ? kurguZamani(toplamSure) + 0.3 : sinir(Number(s?.end_s ?? toplamSure));
+    return [sinir(Number(s?.start_s ?? 0)), son, l.text];
   });
+  // Konuşan videoda altyazı, sesin kelime zamanlarından: yalnız söylendiği anda görünür.
+  const satirlar = !sessiz && gercekRotalar.some((e) => e !== FLUX_VIDEO)
+    ? await konusmaAltyazisi(ham, altyazi.map((l) => l.text)).catch((e) => (console.log(`Konuşma zamanlaması alınamadı, plan zamanı kullanılıyor: ${e.message}`), plandan))
+    : plandan;
   altyaziBas(ham, geciciSonuc, satirlar, sessiz);
 } else if (a["sb-son"]) sbSon(ham, geciciSonuc, 3, sessiz);
 else altyaziBas(ham, geciciSonuc, [], sessiz);
 writeFileSync(path.join(K, "klip-rotalari.json"), JSON.stringify(gercekRotalar));
+// Konuşmasız videolarda (Omni dışı) model sesi yerine hikâyeye uyan enstrümantal müzik.
+if (p.sound?.mode === "template-trend-sound" && p.sound.track_hint) {
+  const muzik = path.join(K, "muzik.mp3");
+  if (!existsSync(muzik)) {
+    const r = await calis("fal-ai/elevenlabs/music", { prompt: `${p.sound.track_hint} Instrumental, no vocals.`, music_length_ms: Math.max(3000, Math.ceil(sure(geciciSonuc) * 1000)), force_instrumental: true });
+    if (!r.audio?.url) throw new Error("Müzik dosyası dönmedi.");
+    renameSync(await indir(r.audio.url, `${muzik}.${randomUUID()}.part`), muzik);
+  }
+  const muzikli = path.join(K, `sonuc-muzik-${randomUUID()}.mp4`);
+  muzikEkle(geciciSonuc, muzik, muzikli);
+  renameSync(muzikli, geciciSonuc);
+}
 renameSync(geciciSonuc, sonuc);
 
 if (a["maliyet-atla"]) process.exit(0);

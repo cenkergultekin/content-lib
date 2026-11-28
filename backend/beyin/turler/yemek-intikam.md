@@ -6,7 +6,7 @@ grup: karakter dramı
 rota:
   kare: seedream-5-5
   klip: omni-flash-1-2-reference
-  yedek_klip: h3-reference
+  yedek_klip: flux-3-max-i2v
   ses: yerlesik
 hareket: yogun
 altyazi: true
@@ -32,7 +32,7 @@ viral_sure: 75-130 sn
 Herkesin canavar sandığı karakter aslında iyidir; gerçek kötü en masum görünen çıkar.
 
 - Grup: karakter dramı. Hareket: yogun. Süre: 15 sn, 7 çekim. Altyazı: var. Karakter tipi: obje-kafali. Anlatım: seslendirme-diyalog. Viral örnek uzunluğu: 75-130 sn. İnsan yok.
-- Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): Meyve ve sebze kafalı insansı karakterler; görünüşü korkutucu ama iyi kalpli kahraman (kirli muz adam), yargılayan kalabalık (elma, şeftali kadınlar), sırrı olan kadın (çilek).. Storyboard karesi yok.
+- Klip: `omni-flash-1-2-reference`, yedek `flux-3-max-i2v`. Karakter görseli seedream 5.5 (0,05 $): Meyve ve sebze kafalı insansı karakterler; görünüşü korkutucu ama iyi kalpli kahraman (kirli muz adam), yargılayan kalabalık (elma, şeftali kadınlar), sırrı olan kadın (çilek).. Storyboard karesi yok.
 - Viral örnekler: 7705910682461506822 2.5M, 7695740578675363102 1.4M, DetCB8mMFf3 1.6M.
 
 ### Senaryo
@@ -69,5 +69,5 @@ Kompozitte ffmpeg drawtext, çekim başına bir satır, çok kısa İngilizce; k
 
 ### Varyantlar
 
-- **devamı var:** Son vuruş yeni bir tehlikeyle donar, 'TO BE CONTINUED' ya da 'Part 2'.
+- **son vuruş:** Son vuruş tuhaflığın beklenmedik sonucunu gösterir; hikâye kapanır, 'to be continued' yok.
 - **yavaş çekim siyah-beyaz son:** Son çekim 2-3 sn yavaş çekime iner, siyah-beyaza döner, ses kısılır; yazı yok (lib/kurgu.ts sbSon).

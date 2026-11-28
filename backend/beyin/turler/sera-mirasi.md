@@ -6,7 +6,7 @@ grup: karakter dramı
 rota:
   kare: seedream-5-5
   klip: omni-flash-1-2-reference
-  yedek_klip: h3-reference
+  yedek_klip: flux-3-max-i2v
   ses: yerlesik
 hareket: orta
 altyazi: true
@@ -32,7 +32,7 @@ durum: sablon
 Bitki karakterleriyle iki bölümlü aile melodramı. Ailenin dışladığı karakter elinde kalan küçük bir ipucunu izler; ilk bölüm bir soruyla biter, ikincisi cevabı gösterir.
 
 - Grup: karakter dramı. Hareket: orta. Süre: 15 sn, 7 çekim. Altyazı: var. Karakter tipi: obje-kafali. Anlatım: seslendirme-diyalog. Viral örnek uzunluğu: 70 sn civarı (bölüm başına). İnsan yok.
-- Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): Lacivert önlüklü nar bahçıvanı, krem ceketli enginar kuzen ve mor eşarplı mor lahana komşu. Bitki yüzeyleri ve yaprak dokuları belirgin, insanı andıran ifadeler.. Storyboard karesi yok.
+- Klip: `omni-flash-1-2-reference`, yedek `flux-3-max-i2v`. Karakter görseli seedream 5.5 (0,05 $): Lacivert önlüklü nar bahçıvanı, krem ceketli enginar kuzen ve mor eşarplı mor lahana komşu. Bitki yüzeyleri ve yaprak dokuları belirgin, insanı andıran ifadeler.. Storyboard karesi yok.
 - Viral örnekler: https://www.tiktok.com/@aivideostar4/video/7706063022241959182 (23,7M), https://www.tiktok.com/@aivideostar4/video/7706067830642445581 (10,1M).
 
 ### Senaryo
@@ -69,4 +69,4 @@ Kompozitte ffmpeg drawtext, çekim başına bir satır, çok kısa İngilizce; k
 
 ### Varyantlar
 
-- **devamı var:** Son vuruş yeni bir tehlikeyle donar, 'TO BE CONTINUED' ya da 'Part 2'.
+- **son vuruş:** Son vuruş tuhaflığın beklenmedik sonucunu gösterir; hikâye kapanır, 'to be continued' yok.

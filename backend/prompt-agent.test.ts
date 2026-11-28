@@ -83,7 +83,7 @@ test("skip-tier topic stops before any LLM call", async () => {
 });
 
 test("good answer parses into a package with no warnings", async () => {
-  const r = await writePrompts({ label: "Jensen Huang steps down" }, loadTemplate("ai-karakter-drama"), loadBrand("fal-mascot"), { llm: fake(goodAnswer) });
+  const r = await writePrompts({ label: "Jensen Huang steps down" }, loadTemplate("ai-karakter-drama"), loadBrand("fal-mascot"), { brief: { audio: "silent" }, llm: fake(goodAnswer) });
   const p = r.package!;
   assert.equal(p.status, "ok");
   assert.equal(p.shots.length, 4);
@@ -103,7 +103,7 @@ test("a two-part story shares cast and converts global times into clip-local tim
   })));
   answer.caption.lines.push({ shot: 5, text: "THE NEXT DAY" });
   const template = loadTemplate("sera-mirasi");
-  const result = await writePrompts({ label: "x" }, template, null, { parts: 2, llm: fake(answer) });
+  const result = await writePrompts({ label: "x" }, template, null, { parts: 2, brief: { audio: "captions" }, llm: fake(answer) });
   const p = result.package!;
   assert.match(result.request!.system, /8 shots in 2 consecutive clips/);
   assert.doesNotMatch(result.request!.user, /this call writes the first clip/);
@@ -118,7 +118,7 @@ test("a two-part story shares cast and converts global times into clip-local tim
   assert.match(toMarkdown(p), /Clip prompt 2/);
 
   answer.shots[3].end_s = 16;
-  await assert.rejects(writePrompts({ label: "x" }, template, null, { parts: 2, llm: fake(answer) }), /invalid timeline at shot 4/);
+  await assert.rejects(writePrompts({ label: "x" }, template, null, { parts: 2, brief: { audio: "silent" }, llm: fake(answer) }), /invalid timeline at shot 4/);
   await assert.rejects(writePrompts({ label: "x" }, template, null, { parts: 5, dryRun: true }), /between 1 and 4/);
 });
 
@@ -127,7 +127,7 @@ test("checks catch broken answers", async () => {
   bad.shots[3].image_prompt = "a purple tiger peeks in, vertical 9:16"; // mascot look not pasted word for word
   bad.shots[1].image_prompt += ", the banana turns into a grape"; // transition verb
   bad.shots.pop(); // 3 shots instead of 4
-  const r = await writePrompts({ label: "x" }, loadTemplate("ai-karakter-drama"), loadBrand("fal-mascot"), { llm: fake(bad) });
+  const r = await writePrompts({ label: "x" }, loadTemplate("ai-karakter-drama"), loadBrand("fal-mascot"), { brief: { audio: "silent" }, llm: fake(bad) });
   const w = r.package!.warnings.join("\n");
   assert.match(w, /expected 4 shots/);
   assert.match(w, /no shot has the mascot|look_locked/);
@@ -156,6 +156,6 @@ test("brand moment missing from the image prompt is flagged", async () => {
   a.brand = { style: "prop", how: "fal sticker on a laptop" };
   a.shots.forEach((s: any) => { s.mascot_in_shot = false; s.brand_moment = ""; });
   a.shots[1].brand_moment = "fal sticker on the laptop";
-  const r = await writePrompts({ label: "x" }, loadTemplate("ai-karakter-drama"), loadBrand("fal"), { llm: fake(a) });
+  const r = await writePrompts({ label: "x" }, loadTemplate("ai-karakter-drama"), loadBrand("fal"), { brief: { audio: "silent" }, llm: fake(a) });
   assert.ok(r.package!.warnings.some((w) => /shot 2: brand moment is not in the image prompt/.test(w)));
 });

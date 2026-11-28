@@ -1,0 +1,95 @@
+{
+ "id": "7712084486938250527",
+ "tur": "ai-hayvan-hikaye",
+ "izlenme": "2.9M",
+ "sure": 466,
+ "cekim_sayisi": 66,
+ "ort_cekim_sn": 7.06,
+ "anlatim": {
+  "araclar": [
+   "muzik",
+   "ekran_yazisi"
+  ],
+  "dil": "Konuşma yok gibi görünüyor, ses doğrulanamadı; kareler yalnızca görsel anlatıyor. Replik veya altyazı okunmuyor.",
+  "ozet": "Pembe puantiyeli bluz giyen şişman bir chihuahua anne yemek yapıyor, küçük turuncu şortlu chihuahua ona yardım ediyor ya da yemeğe ortak oluyor. Bu sahneler yaklaşık 8 dakika boyunca yeni yemek ve mekanlarla tekrarlanıyor."
+ },
+ "hikaye": {
+  "oncul": "Büyük, hamile gibi görünen anne köpek ile küçük turuncu şortlu köpek aynı evde yaşıyor, yemek hazırlıyorlar. Gri bir bulldog ve başka köpekler de arada görünüyor.",
+  "istek": "Küçük köpek yemeğe katılmak, yardım etmek veya yemekten pay almak istiyor (kareler bunu gösteriyor, kesin değil).",
+  "ihtiyac": "Belirsiz. Kareler derin bir ihtiyaç göstermiyor; yemek ve aile birlikteliği temel motivasyon gibi.",
+  "donus": "Belirgin bir dönüş yok. Her sahne yemeğin hazırlanıp birlikte yenmesiyle bitiyor gibi görünüyor, bölümlerin içi kareden doğrulanamadı.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 7.8,
+    "ne_olur": "Hamile görünümlü köpek ile küçük köpek yan yana duruyor. Bu tuhaf görüntü ilgi çekiyor."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 7.8,
+    "son": 120,
+    "ne_olur": "Et doğrama, sosis bağlama, ızgara, yengeç yeme, çiçek verme gibi mutfak ve günlük sahneler art arda sıralanıyor."
+   },
+   {
+    "ad": "basamak",
+    "bas": 120,
+    "son": 440,
+    "ne_olur": "Market, karpuz, patates, mısır, hamur ve tatlı gibi yeni yemek ve mekan sahneleri ekleniyor. Gri bulldog gibi yeni karakterler giriyor."
+   },
+   {
+    "ad": "odul",
+    "bas": 440,
+    "son": 466,
+    "ne_olur": "Hazırlanan yemek masada birlikte yeniliyor. Son karede bulldog ve küçük köpek aynı kaptan yiyor, arkada şezlongda bir köpek var."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "liste",
+  "aciklama": "Aynı karakterler farklı yemek ve mekan mini sahnelerinde tekrar ediyor. Her sahne kendi içinde kapanıyor, büyük bir hikaye yayı yok.",
+  "basamaklar": [
+   "et ve sosis hazırlama",
+   "ızgara ve yengeç",
+   "çiçek ve yürüyüş",
+   "market",
+   "karpuz ve tatlı",
+   "patates ve mısır",
+   "mantı ve hamur",
+   "yemeği birlikte yeme"
+  ]
+ },
+ "kesmeler": [
+  {
+   "zaman": 7.8,
+   "tur": "ayni_kadraj_yeni_durum",
+   "neden": "Sahne ve yemek değişiyor, aynı karakterler devam ediyor."
+  },
+  {
+   "zaman": 120.77,
+   "tur": "sert",
+   "neden": "Mutfak/dış mekandan markete geçiliyor, yeni bir mini sahne başlıyor."
+  },
+  {
+   "zaman": 214.57,
+   "tur": "ziplama",
+   "neden": "Köpekler koşarak dışarı çıkıyor, kısa ve hızlı bir geçiş."
+  },
+  {
+   "zaman": 451.83,
+   "tur": "hizlanan_montaj",
+   "neden": "Sonda çekimler 1 saniyenin altına iniyor, yemeğin malzemeleri ve finali hızlı gösteriliyor."
+  }
+ ],
+ "ekran_yazisi": [
+  "Karede okunabilen sabit bir yazı yok",
+  "Alt köşede Çince logo/filigran benzeri bir işaret var (okunamıyor)"
+ ],
+ "performans": {
+  "hareket": "Köpekler iki ayak üstünde duruyor, eller yemek ve araçlarla (bıçak, kepçe, çubuk) oynuyor. Küçük köpek ayakta, yardımcı ya da iştahlı pozlarda.",
+  "tepki": "Anne köpek çoğu karede sakin, ciddi veya yarı kapalı gözlü. Küçük köpek yemeğe bakıyor, bir karede gözleri kapalı gülümsüyor. Bulldog yemeye odaklanıyor.",
+  "komedi": "Köpeklerin insan gibi giyinip yemek yapması, pembe bluzlu hamile görünümlü köpek ve küçük köpeğin boyut zıtlığı komedi kaynağı.",
+  "altyazi_ve_konusma": "Karelerde altyazı veya replik görünmüyor. Ses yok sayıldığı için konuşma iddiası yok."
+ },
+ "tekrar_eden_kalip": "Birkaç sabit köpek karakteri seç: büyük anne köpek, küçük yardımcı köpek ve zaman zaman bir bulldog. Onlara insan kıyafeti giydir ve gerçek yemek malzemeleriyle (et, mısır, karpuz, mantı) farklı mekanlarda kısa sahneler üret. Her sahnede önce hazırlık, sonra birlikte yeme olsun. Anne köpek ciddi/sakin, küçük köpek istekli ve sevimli kalsın. Böylece aynı kalıpla yeni yemek ve mekanlar ekleyerek video uzatılabilir."
+}

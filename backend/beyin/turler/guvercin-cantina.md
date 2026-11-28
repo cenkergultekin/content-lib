@@ -5,7 +5,7 @@ etiket: güvercin cantina
 grup: hayvan hikayesi
 rota:
   kare: seedream-5-5
-  klip: h3-reference
+  klip: flux-3-max-i2v
   yedek_klip: omni-flash-1-2-reference
   ses: yerlesik
 hareket: orta
@@ -32,7 +32,7 @@ durum: sablon
 Çöplükte saçma bir bolluk, ondan iş kurma, para yağmuru, kötüler gelir, çöpe geri dönüş.
 
 - Grup: hayvan hikayesi. Hareket: orta. Süre: 15 sn, 8 çekim. Altyazı: var. Karakter tipi: stilize-insansi. Anlatım: sessiz. Viral örnek uzunluğu: ~73 sn. İnsan yok.
-- Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): İki iri Pixar güvercin: biri kirli fanila ve şortlu, öteki parlak siyah kostümlü; sonra takım elbise. Kötüler takım elbiseli beyaz başlı kartallar.. Storyboard karesi yok.
+- Klip: `flux-3-max-i2v`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): İki iri Pixar güvercin: biri kirli fanila ve şortlu, öteki parlak siyah kostümlü; sonra takım elbise. Kötüler takım elbiseli beyaz başlı kartallar.. FLUX her çekimi o çekimin storyboard karesinden başlatır.
 - Viral örnekler: 7682334344362396950 1.4M, DgMdfsfBleT 644.5K.
 
 ### Senaryo
@@ -69,5 +69,5 @@ Kompozitte ffmpeg drawtext, çekim başına bir satır, çok kısa İngilizce; k
 
 ### Varyantlar
 
-- **devamı var:** Son vuruş yeni bir tehlikeyle donar, 'TO BE CONTINUED' ya da 'Part 2'.
+- **son vuruş:** Son vuruş tuhaflığın beklenmedik sonucunu gösterir; hikâye kapanır, 'to be continued' yok.
 - **patron darbesi:** Son vuruşta çırak kartal patronu koltuktan atar

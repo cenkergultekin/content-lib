@@ -5,7 +5,7 @@ etiket: çöpten imparatorluk
 grup: karakter dramı
 rota:
   kare: seedream-5-5
-  klip: h3-reference
+  klip: flux-3-max-i2v
   yedek_klip: omni-flash-1-2-reference
   ses: yerlesik
 hareket: orta
@@ -32,7 +32,7 @@ viral_sure: ~62 sn
 Çöpten saçma bir ürün, sahte iş, hızla yükselen servet ve lüks, sonunda polis ve kaçış.
 
 - Grup: karakter dramı. Hareket: orta. Süre: 15 sn, 7 çekim. Altyazı: yok. Karakter tipi: obje-kafali. Anlatım: sessiz. Viral örnek uzunluğu: ~62 sn. İnsan yok.
-- Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): Tek yaramaz kahraman: odun kütüğü kafalı turuncu karakter (tung tung sahur tipi), önce yırtık kıyafet, sonra mor takım elbise.. Storyboard karesi yok.
+- Klip: `flux-3-max-i2v`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): Tek yaramaz kahraman: odun kütüğü kafalı turuncu karakter (tung tung sahur tipi), önce yırtık kıyafet, sonra mor takım elbise.. FLUX her çekimi o çekimin storyboard karesinden başlatır.
 - Viral örnekler: De7WfPqCQqv 3.4M, 7702118046659349782 3M.
 
 ### Senaryo

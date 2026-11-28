@@ -27,6 +27,8 @@ npm run dev:frontend
 - **Medium** Seedream 5.5 ile karakter sheet’leri ve storyboard kareleri üretir. Akış video onayında bekler.
 - **Full Access** aynı adımlardan otomatik videoya ilerler. `satire_only` sınıfında storyboard onayı gerekir.
 
-Omni 1.2 için diyalog seçip `Karakter: Replik` biçiminde satır girilebilir. Diğer video modellerinde anlatım altyazılı veya sessizdir. Omni ve FLUX 3 Max, klip süresi uygunsa birbirinin yedeğidir. FLUX, storyboard karelerini çekimlerin ilk karesi olarak alır. Omni'den FLUX'a geçen klipte replikler altyazıya dönüşür. H3 reference için yedek H3 Max reference. Yedekler sağlayıcının teknik erişim hatasında devreye girer.
+Üretim ekranı `/admin/ajan`: tarzı seç, Safe / Medium / Full seç, Generate. Storyboard kareleri üretildikçe ızgaraya düşer; Medium'da Approve / Reject, sonra video. Referans örneği ajan seçer.
+
+Video modeli iki tane: Omni Flash 1.2 reference (konuşmalı tarzlar) ve FLUX 3 Max image-to-video (diğerleri, her çekim kendi storyboard karesinden başlar). H3 kullanılmıyor. Omni'de karakterler replikleri söyler; altyazı whisper kelime zamanlarıyla yalnız söylendiği anda görünür. FLUX videolarında model sesi yerine hikâyeye uyan enstrümantal müzik (`fal-ai/elevenlabs/music`) eklenir. Senaryo süreye göre ölçeklenir: 15 sn tek çatışma, 30 sn ve üstü tırmanış ve twist; "to be continued" yok. Omni 422, içerik filtresi ya da herhangi bir hata verirse klip FLUX ile üretilir; FLUX erişim hatasında Omni'ye geçer. Üretim çıktısı ve model geçişleri iş klasöründe `uretim.log`.
 
 İş durumları ve plan paketleri `backend/ciktilar/ajan/`, storyboard ve klipler `backend/ciktilar/uretim/` altında yerel tutulur. Geliştirme testi `npm --prefix backend run test:ajan`.
