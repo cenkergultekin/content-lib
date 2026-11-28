@@ -533,3 +533,5 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 .demo-bar-pixels{width:58%}
 .demo-bar-label{display:inline-flex;align-items:center;gap:10px;font-size:17px;font-weight:600}
 .demo-bar-label svg{width:20px;height:20px;color:#9ff3ff}
+.demo-bar{justify-content:center}
+.demo-bar-label{gap:0}
