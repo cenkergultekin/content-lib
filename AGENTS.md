@@ -6,6 +6,7 @@ Kasa: `C:/Users/gulte/Documents/Obsidian Vault`. Akış `beceriler/hackathon/SKI
 - `creative/`: creative track. fal SDK `@fal-ai/client@1.11.0-alpha.4` (agent metotları yalnız bu alpha'da; alpha.6 ve 1.11.0'da yok), fal MCP `creative/.mcp.json`.
   - `npm run uret -- "prompt"`: doğrudan model, varsayılan Z-Image Turbo.
   - `node --env-file=.env ajan.mjs "istek"`: fal Agent, `cenker-modeller` skill'i açık.
+  - `node --env-file=.env vidiq.mjs "konu" [tiktok|instagram|ikisi] [adet]`: vidIQ outlier araması (MCP üstünden, REST yok), ham yanıt `ciktilar/vidiq/`; `vidiq.mjs bakiye` kredi. Arama 5 kredi, ücretsiz plan ayda 150.
   - `skill/cenker-modeller/SKILL.md`: Cenker'in model yargıları; değişince `node --env-file=.env ajan-skill-yukle.mjs`. Kaynağı kasadaki `bilgi/teknik/fal-modeller.md`, fal önerisinin üstündedir.
 
-Anahtar `creative/.env` içinde `FAL_KEY` (AGENT yetkili); okunup ekrana basılmaz, commit edilmez. Çıktılar `creative/ciktilar/` içinde kalır, git'e girmez.
+Anahtarlar `creative/.env` içinde: `FAL_KEY` (AGENT yetkili), `VIDIQ_KEY` (salt okunur MCP anahtarı); okunup ekrana basılmaz, commit edilmez. Çıktılar `creative/ciktilar/` içinde kalır, git'e girmez.
