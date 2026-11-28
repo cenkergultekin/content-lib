@@ -435,3 +435,28 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 .board-empty{display:grid;justify-items:start;gap:14px;padding:40px 0;color:var(--mute)}
 .board .kpis{margin-top:36px}
 @media(max-width:760px){.board-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.board-plan{margin-left:0;width:100%}}
+
+/* Sign-in: a wall of real videos flowing upward, form on the right. */
+.entry{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(360px,.85fr);background:var(--bg)}
+.reel-wall{position:relative;overflow:hidden;background:#121110;height:100vh;position:sticky;top:0}
+.reel-cols{position:absolute;inset:-4% -2%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;transform:rotate(-4deg) scale(1.06)}
+.reel-col{display:flex;flex-direction:column;gap:12px;animation:reel-up 60s linear infinite;will-change:transform}
+.reel-col.rc1{animation-duration:48s;margin-top:-18%}
+.reel-col.rc2{animation-duration:70s;margin-top:-6%}
+.reel-col video{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:14px;background:#1f1d1b}
+@keyframes reel-up{to{transform:translateY(-50%)}}
+.reel-copy{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(24px,4vw,56px);color:#fff;
+  background:linear-gradient(180deg,#121110b0 0%,#12111000 22%,#12111000 46%,#121110e6 82%,#121110 100%)}
+.reel-copy .tsmark{padding:0;font-size:18px}
+.reel-copy h1{font-size:clamp(34px,4.4vw,60px);letter-spacing:-.03em;max-width:13ch;line-height:1.02}
+.reel-copy p{color:#d9d4cf;max-width:40ch;margin-top:14px;font-size:16px}
+.entry-form{display:flex;flex-direction:column;justify-content:center;gap:14px;width:100%;max-width:400px;margin:auto;padding:40px 28px}
+.entry-form h2{font-size:30px;letter-spacing:-.02em;margin-bottom:8px}
+.entry-form .btn{min-height:48px}
+.entry-swap{font-size:14px;color:var(--mute);text-align:center}
+.entry-swap button,.entry-admin{background:none;border:0;padding:4px 2px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.entry-demo{display:grid;gap:8px;justify-items:center;margin-top:18px;padding-top:22px;border-top:1px solid var(--line)}
+.entry-demo .btn{width:100%}
+.entry-admin{font-size:13px;color:var(--mute);font-weight:500}
+@media(prefers-reduced-motion:reduce){.reel-col{animation:none}}
+@media(max-width:860px){.entry{grid-template-columns:1fr}.studio .reel-copy .tsmark{display:flex}.reel-wall{position:relative;height:44vh}.reel-cols{grid-template-columns:repeat(3,minmax(0,1fr))}.reel-copy h1{font-size:32px}.reel-copy p{display:none}}
