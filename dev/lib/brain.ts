@@ -1,7 +1,7 @@
 // Sınıflandır: viral kaydı "neden izleniyor, biz üretebilir miyiz" sorusuna indirir.
 // Ham vidIQ metnini Haiku kayda çevirir ve sınıflandırır; mevcut kayıtlar kurallı okunur.
 import type { Kayit } from "./kaynak";
-import { yaz, jsonAl, MODEL } from "./llm";
+import { yaz, jsonAl } from "./llm";
 
 const INSAN = /\b(person|man|woman|men|women|girl|boy|guy|creator|people|human|influencer|couple|mother|father|child|kid|host|he|she|her|his)\b/i;
 
@@ -59,7 +59,7 @@ export function oku(k: Kayit): Beyin {
   };
 }
 
-// Haiku: vidIQ markdown'ını sınıflandırılmış kayda çevirir. gun1 ve oncelik oku() ile hesaplanır.
+// LLM: ham arama sonucunu sınıflandırılmış kayda çevirir. gun1 ve oncelik oku() ile hesaplanır.
 export async function siniflandir(hamMetin: string): Promise<Kayit[]> {
   const cevap = await yaz(
     `Viral kısa video arama sonucunu (vidIQ markdown ya da ScrapeCreators JSON) JSON dizisine çevir. Kaynakta concept, hook ya da format yoksa caption, süre ve sayılardan çıkar; views metin olsun (ör. 3.9M), outlier yoksa null. Alanlar: id (video id ya da reel kısa kodu), url, platform (tiktok|instagram), creator, caption, views (metin, ör. 3.9M), outlier (sayı), tarih, concept, niche, hook_0_3s{visual,text,audio}, format{style,template,is_looped}, effort{time,barrier}, execution{pacing,text_overlays,visual_changes}, audio{audio_mix,sfx_present}, kategori, ref_kaynagi, ref_gerekce.
@@ -67,10 +67,8 @@ kategori şunlardan biri: ${TURLER.join(", ")}; hiçbirine uymuyorsa "diger".
 ref_kaynagi: yok (tek prompt yeter), uretilen (karakter sürekliliği, ref'i biz üretiriz), kullanici (ürün ya da yüz birebir kalmalı), cekim (gerçek insan performansı).
 ref_gerekce tek kısa cümle. Yalnız JSON dizisi döndür.`,
     hamMetin,
-    MODEL.hizli,
     16000,
   );
-  if (cevap === null) throw new Error("ANTHROPIC_API_KEY yok");
   return jsonAl<Kayit[]>(cevap).map((k) => {
     const b = oku({ ...k, insan: undefined, gun1: undefined, oncelik: undefined });
     return { ...k, gun1: b.gun1, oncelik: b.oncelik };

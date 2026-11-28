@@ -5,9 +5,9 @@ import type { Beyin } from "@/lib/brain";
 import type { Adim } from "@/lib/pipeline";
 import type { Uretim } from "@/lib/uretim";
 
-const ASAMA: Record<Uretim["asama"], string> = { gorsel: "kare", video: "klip", bitti: "hazır", hata: "hata", kuru: "prompt" };
 
 const Studyo = dynamic(() => import("./Studyo"), { ssr: false });
+import Bakiye from "./Bakiye";
 
 type Satir = Beyin & { video: boolean; recete: Adim[] | null };
 
@@ -101,7 +101,7 @@ export default function Tezgah({ satirlar }: { satirlar: Satir[] }) {
       const l: Uretim[] = await (await fetch(`/api/uret?tur=${secTur}`)).json();
       if (dur) return;
       setUretimler(l);
-      if (l.some((u) => u.asama === "gorsel" || u.asama === "video")) setTimeout(getir, 5000);
+      if (l.some((u) => u.asama === "kareler")) setTimeout(getir, 4000);
     };
     getir();
     return () => {
@@ -125,6 +125,7 @@ export default function Tezgah({ satirlar }: { satirlar: Satir[] }) {
           </button>
         ) : null}
         <span className="marka">content brain</span>
+        <Bakiye />
       </header>
 
       {!t && (
@@ -154,22 +155,29 @@ export default function Tezgah({ satirlar }: { satirlar: Satir[] }) {
               üret
             </button>
           </div>
-          {uretimler.length > 0 && (
-            <div className="baskilar uretimler" aria-label="generation">
-              {uretimler.map((u) => (
-                <div key={u.id} className="baski" style={{ background: renk[1] }} title={u.promptlar.video}>
-                  {u.video ? (
-                    <video src={u.video} muted loop playsInline autoPlay />
-                  ) : u.gorsel ? (
-                    <img src={u.gorsel} alt="" />
-                  ) : (
-                    <span className="bos-baski" style={{ maskImage: SEKIL[t.i % SEKIL.length], WebkitMaskImage: SEKIL[t.i % SEKIL.length], background: renk[0] }} />
-                  )}
-                  <span className="etiket">{ASAMA[u.asama]}</span>
-                </div>
-              ))}
-            </div>
-          )}
+          {bekle && <p className="yaziliyor">storyboard yazılıyor</p>}
+          {uretimler.map((u) => (
+            <article key={u.id} className="storyboard" aria-label={u.baslik}>
+              <h2>{u.baslik}</h2>
+              <div className="sahneler">
+                {u.sahneler.map((sh, i) => (
+                  <figure key={i} className="sahne" title={`${sh.ne_olur}
+${sh.kamera}
+${sh.ses}`}>
+                    <div className="baski" style={{ background: renk[1] }}>
+                      {sh.gorsel ? (
+                        <img src={sh.gorsel} alt={sh.ne_olur} />
+                      ) : (
+                        <span className="bos-baski bekliyor" style={{ maskImage: SEKIL[t.i % SEKIL.length], WebkitMaskImage: SEKIL[t.i % SEKIL.length], background: renk[0] }} />
+                      )}
+                      <span className="etiket">{sh.sure} sn</span>
+                    </div>
+                    {sh.ekran_yazisi ? <figcaption>{sh.ekran_yazisi}</figcaption> : null}
+                  </figure>
+                ))}
+              </div>
+            </article>
+          ))}
           <div className="baskilar">
             {t.l.map((x) => (
               <button key={x.kayit.id} className="baski" onClick={() => setSecId(x.kayit.id)} style={{ background: renk[0] }}>

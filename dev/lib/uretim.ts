@@ -1,22 +1,23 @@
-// fal katmanı: üretim işi iki aşama (açılış karesi -> klip). İş kaydı creative/uretim/uretimler.jsonl.
-// fal kuyruğu REST: POST queue.fal.run/<model>, durum ve sonuç kendi URL'lerinden okunur.
+// Üretim: "üret" storyboard çıkarır, her sahnenin karesini fal'a yollar. Klip aşaması storyboard onayından sonra gelecek.
+// İş kaydı creative/uretim/uretimler.jsonl (git dışı). fal kuyruğu REST: POST queue.fal.run/<model>.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { CREATIVE, havuz } from "./kaynak";
 import { oku } from "./brain";
-import { promptYaz, MODELLER, type Promptlar } from "./pipeline";
+import { storyboardYaz, MODELLER, type Storyboard, type Sahne } from "./pipeline";
 import { anahtar } from "./env";
 
-export type Asama = "gorsel" | "video" | "bitti" | "hata" | "kuru";
+type Istek = { status_url: string; response_url: string };
+export type Kare = Sahne & { istek?: Istek; gorsel?: string; hata?: string };
 export type Uretim = {
   id: string;
   tur: string;
   ornek: string;
-  promptlar: Promptlar;
-  asama: Asama;
-  istek?: { status_url: string; response_url: string };
-  gorsel?: string;
-  video?: string;
+  baslik: string;
+  kanca: string;
+  model: string;
+  sahneler: Kare[];
+  asama: "kareler" | "bitti" | "hata" | "kuru";
   hata?: string;
   zaman: string;
 };
@@ -25,7 +26,11 @@ const DOSYA = path.join(CREATIVE, "uretim", "uretimler.jsonl");
 
 export function uretimler(tur?: string): Uretim[] {
   if (!existsSync(DOSYA)) return [];
-  const l = readFileSync(DOSYA, "utf-8").split("\n").filter(Boolean).map((s) => JSON.parse(s) as Uretim);
+  const l = readFileSync(DOSYA, "utf-8")
+    .split("\n")
+    .filter(Boolean)
+    .map((s) => JSON.parse(s) as Uretim)
+    .filter((u) => Array.isArray(u.sahneler));
   return (tur ? l.filter((u) => u.tur === tur) : l).reverse();
 }
 
@@ -36,52 +41,65 @@ function kaydet(u: Uretim) {
   return u;
 }
 
-async function falGonder(model: string, input: object) {
-  const r = await fetch(`https://queue.fal.run/${model}`, {
-    method: "POST",
-    headers: { Authorization: `Key ${anahtar("FAL_KEY")}`, "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
+const yetki = () => ({ Authorization: `Key ${anahtar("FAL_KEY")}`, "Content-Type": "application/json" });
+
+async function falGonder(model: string, input: object): Promise<Istek> {
+  const r = await fetch(`https://queue.fal.run/${model}`, { method: "POST", headers: yetki(), body: JSON.stringify(input) });
   if (!r.ok) throw new Error(`fal ${model} ${r.status}: ${(await r.text()).slice(0, 200)}`);
   const j = await r.json();
-  return { status_url: j.status_url as string, response_url: j.response_url as string };
+  return { status_url: j.status_url, response_url: j.response_url };
 }
 
-async function falGetir(url: string) {
-  const r = await fetch(url, { headers: { Authorization: `Key ${anahtar("FAL_KEY")}` } });
-  return r.json();
-}
+const falGetir = async (url: string) => (await fetch(url, { headers: yetki() })).json();
 
-// Türün sıradaki örneğini seçer (en yüksek öncelik, en az üretilmiş), prompt yazar, ilk aşamayı fal'a yollar.
+// Türün sıradaki örneğini seçer, storyboard yazar, sahne karelerini paralel yollar.
 export async function uretimBaslat(tur: string, kuru: boolean, ornekId?: string): Promise<Uretim> {
   const adaylar = havuz().map(oku).filter((b) => b.gun1 && b.kayit.kategori === tur).sort((a, b) => b.oncelik - a.oncelik);
   const kullanilan = new Set(uretimler(tur).map((u) => u.ornek));
   const b = adaylar.find((x) => x.kayit.id === ornekId) ?? adaylar.find((x) => !kullanilan.has(x.kayit.id)) ?? adaylar[0];
   if (!b) throw new Error(`${tur} için örnek yok`);
-  const promptlar = await promptYaz(b);
-  const u: Uretim = { id: crypto.randomUUID(), tur, ornek: b.kayit.id, promptlar, asama: "gorsel", zaman: new Date().toISOString() };
-  if (kuru || !anahtar("FAL_KEY")) return kaydet({ ...u, asama: "kuru" });
-  u.istek = await falGonder(MODELLER.gorsel, { prompt: promptlar.gorsel, image_size: "portrait_16_9" });
+  const sb: Storyboard = await storyboardYaz(b);
+  const u: Uretim = {
+    id: crypto.randomUUID(),
+    tur,
+    ornek: b.kayit.id,
+    baslik: sb.baslik,
+    kanca: sb.kanca,
+    model: sb.model,
+    sahneler: sb.sahneler,
+    asama: "kareler",
+    zaman: new Date().toISOString(),
+  };
+  if (kuru) return kaydet({ ...u, asama: "kuru" });
+  u.sahneler = await Promise.all(
+    sb.sahneler.map(async (s) => {
+      try {
+        return { ...s, istek: await falGonder(MODELLER.gorsel, { prompt: s.gorsel_prompt, image_size: "portrait_16_9" }) };
+      } catch (e) {
+        return { ...s, hata: (e as Error).message };
+      }
+    }),
+  );
   return kaydet(u);
 }
 
-// Bekleyen işi bir adım ilerletir: kare bittiyse klibi yollar, klip bittiyse sonucu yazar.
+// Bekleyen kareleri yoklar; hepsi gelince iş biter.
 export async function uretimIlerlet(u: Uretim): Promise<Uretim> {
-  if (!u.istek || (u.asama !== "gorsel" && u.asama !== "video")) return u;
-  try {
-    const durum = await falGetir(u.istek.status_url);
-    if (durum.status !== "COMPLETED") return u;
-    const sonuc = await falGetir(u.istek.response_url);
-    if (u.asama === "gorsel") {
-      const gorsel = sonuc.images?.[0]?.url;
-      if (!gorsel) throw new Error("kare dönmedi");
-      const istek = await falGonder(MODELLER.video, { start_image_url: gorsel, prompt: u.promptlar.video, duration: 5, resolution: "720p" });
-      return kaydet({ ...u, gorsel, istek, asama: "video" });
-    }
-    const video = sonuc.video?.url;
-    if (!video) throw new Error("klip dönmedi");
-    return kaydet({ ...u, video, asama: "bitti" });
-  } catch (e) {
-    return kaydet({ ...u, asama: "hata", hata: String((e as Error).message) });
-  }
+  if (u.asama !== "kareler") return u;
+  const sahneler = await Promise.all(
+    u.sahneler.map(async (s) => {
+      if (s.gorsel || s.hata || !s.istek) return s;
+      try {
+        const d = await falGetir(s.istek.status_url);
+        if (d.status !== "COMPLETED") return s;
+        const sonuc = await falGetir(s.istek.response_url);
+        const gorsel = sonuc.images?.[0]?.url;
+        return gorsel ? { ...s, gorsel } : { ...s, hata: "kare dönmedi" };
+      } catch (e) {
+        return { ...s, hata: (e as Error).message };
+      }
+    }),
+  );
+  const bitti = sahneler.every((s) => s.gorsel || s.hata);
+  return kaydet({ ...u, sahneler, asama: bitti ? (sahneler.some((s) => s.gorsel) ? "bitti" : "hata") : "kareler" });
 }

@@ -120,3 +120,20 @@ code { font-family: var(--mono), monospace; }
 .eylem:disabled { opacity: 0.5; cursor: progress; }
 .uretimler { padding-bottom: 8px; }
 .baski img { width: 100%; height: 100%; object-fit: cover; }
+
+/* storyboard */
+.yaziliyor { font-family: var(--mono), monospace; font-size: 12px; color: var(--soluk); animation: nabiz 1.4s ease-in-out infinite; }
+@keyframes nabiz { 50% { opacity: 0.35; } }
+.storyboard { display: flex; flex-direction: column; gap: 14px; padding-bottom: 12px; }
+.storyboard h2 { font-weight: 800; font-stretch: 118%; font-size: clamp(22px, 2.2vw, 32px); letter-spacing: -0.02em; line-height: 1; }
+.sahneler { display: flex; gap: 18px; overflow-x: auto; padding: 4px 18px 22px 0; scrollbar-width: none; }
+.sahneler::-webkit-scrollbar { display: none; }
+.sahne { flex: 0 0 clamp(130px, 11vw, 170px); display: flex; flex-direction: column; gap: 8px; }
+.sahne .baski { width: 100%; }
+.sahne figcaption { font-family: var(--mono), monospace; font-size: 11px; line-height: 1.35; color: var(--soluk); }
+.bekliyor { animation: nabiz 1.4s ease-in-out infinite; }
+
+/* fal kredisi */
+.bakiye { margin-left: auto; display: flex; align-items: center; gap: 12px; font-family: var(--mono), monospace; font-size: 12px; }
+.bakiye-bar { width: clamp(90px, 12vw, 180px); height: 6px; background: rgba(36, 26, 23, 0.12); overflow: hidden; }
+.bakiye-bar span { display: block; height: 100%; transform-origin: left; transition: transform 1.2s cubic-bezier(.2, .8, .2, 1), background 0.4s; }

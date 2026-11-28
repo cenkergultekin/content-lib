@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { CREATIVE, havuz } from "./kaynak";
 import { oku } from "./brain";
-import { yaz, MODEL } from "./llm";
+import { yaz, LLM } from "./llm";
 
 const KLASOR = path.join(CREATIVE, "beyin");
 const dosya = (tur: string) => path.join(KLASOR, `${tur.replace(/[^\w-]/g, "")}.md`);
@@ -21,7 +21,7 @@ function ornekler(tur: string) {
     .slice(0, 12);
 }
 
-// Anahtar yokken: örneklerden kurallı özet. Anahtar varken Sonnet sentezler.
+// Örneklerden kurallı özet: LLM hata verirse yedek.
 function kuralli(tur: string, l: ReturnType<typeof ornekler>) {
   const say = (dizi: (string | undefined)[]) =>
     Object.entries(dizi.filter(Boolean).reduce<Record<string, number>>((a, s) => ((a[s!] = (a[s!] ?? 0) + 1), a), {}))
@@ -69,10 +69,9 @@ export async function beyinYaz(tur: string) {
 Bölümler: "# <tür>", "## Neden izleniyor" (ortak mekanizma, 3-5 madde), "## Kanca" (ilk 3 saniyede ne olmalı), "## Format" (süre, tempo, döngü, kurgu), "## Görsel dil" (stil, ışık, kamera), "## Ses", "## Üretim kuralları" (AI video modeliyle üretirken uyulacak kurallar; insan ve ürün yok), "## Kaçın".
 Yalnız örneklerde görülene dayan, uydurma istatistik yazma.`,
     `Tür: ${tur}\n\n${JSON.stringify(veri, null, 1)}`,
-    MODEL.derin,
-  );
-  const md = (llm ?? kuralli(tur, l)) + `\n<!-- ${llm ? MODEL.derin : "kuralli"} ${new Date().toISOString()} -->\n`;
+  ).catch(() => null);
+  const md = (llm || kuralli(tur, l)) + `\n<!-- ${llm ? LLM.model : "kuralli"} ${new Date().toISOString()} -->\n`;
   mkdirSync(KLASOR, { recursive: true });
   writeFileSync(dosya(tur), md);
-  return { md, kaynak: llm ? MODEL.derin : "kuralli" };
+  return { md, kaynak: llm ? LLM.model : "kuralli" };
 }
