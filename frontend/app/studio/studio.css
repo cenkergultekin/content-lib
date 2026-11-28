@@ -509,3 +509,13 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 .reel-copy{justify-content:flex-end}
 .entry-mark{display:flex;align-items:center;gap:12px;font-size:30px;letter-spacing:-.03em;margin-bottom:14px}
 .entry-mark img{width:34px;height:34px}
+
+/* 40 / 60 split; a larger sign-in. */
+@media(min-width:861px){.entry{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
+.reel-copy h1{font-size:clamp(30px,3.4vw,50px)}
+.entry-side .entry-form{max-width:480px;gap:18px;margin:auto auto 11vh}
+.entry-mark{font-size:40px;gap:14px;margin-bottom:18px}.entry-mark img{width:44px;height:44px}
+.entry-side .ofield{font-size:14px;gap:8px}
+.entry-side .ofield input{min-height:60px;font-size:17px;padding:0 18px;border-radius:16px}
+.entry-side .btn.heat{min-height:60px;font-size:17px;border-radius:16px}
+.entry-side .entry-demo .btn{min-height:54px;font-size:16px;border-radius:16px}
