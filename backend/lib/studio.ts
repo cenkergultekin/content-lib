@@ -2,6 +2,7 @@
 // Storage is one JSON file under veri/ (gitignored). No fal calls happen in this file.
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { BACKEND_ROOT, TRENDS_DIR } from "../config.mjs";
 import { SABLONLAR } from "./sablonlar";
@@ -206,7 +207,9 @@ export function cleanBrand(old: Brand, p: Record<string, unknown>): Brand {
 type Scored = { id: string; canonical: string; label: string; about?: string; category: string; tier: string;
   stage: string; score: number; markets: string[]; reasons: string[] };
 export async function topicsFor(b: Brand) {
-  const dir = process.env.STUDIO_TOPICS_DIR ? resolve(BACKEND_ROOT, process.env.STUDIO_TOPICS_DIR) : resolve(TRENDS_DIR, "topic-brain-pilot");
+  // Fresh pilot output wins; otherwise fall back to the snapshot shipped in backend/studio-seed.
+  const fresh = process.env.STUDIO_TOPICS_DIR ? resolve(BACKEND_ROOT, process.env.STUDIO_TOPICS_DIR) : resolve(TRENDS_DIR, "topic-brain-pilot");
+  const dir = existsSync(resolve(fresh, "scored-topics.ndjson")) ? fresh : resolve(BACKEND_ROOT, "studio-seed");
   let rows: Scored[] = [], generatedAt: string | null = null;
   try {
     rows = (await readFile(resolve(dir, "scored-topics.ndjson"), "utf8")).split("\n").filter(Boolean).map((l) => JSON.parse(l));
