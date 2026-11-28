@@ -15,6 +15,20 @@ const BRAND_NAV = [
 ];
 const ADMIN_NAV = [["/studio/home", "Overview"], ["/studio/trends", "Trend radar"], ["/studio/ideas", "Ideas"], ["/studio/videos", "Videos"], ["/studio/queue", "Posting queue"], ["/studio/brands", "Brands"]];
 
+// Lucide-style line icons share the same 24px grid.
+const navIcons: Record<string, React.ReactNode> = {
+  "/studio/home": <><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/></>,
+  "/studio/settings#mascot": <><circle cx="12" cy="12" r="9"/><path d="M8 10h.01M16 10h.01M8 15c2.5 2 5.5 2 8 0"/></>,
+  "/studio/trends": <><path d="m3 17 6-6 4 4 7-8"/><path d="M15 7h5v5"/></>,
+  "/studio/ideas": <><path d="M9 18h6M10 22h4"/><path d="M8.5 14.5a7 7 0 1 1 7 0c-.8.6-1 1.4-1 2.5h-5c0-1.1-.2-1.9-1-2.5Z"/></>,
+  "/studio/videos": <><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4z"/></>,
+  "/studio/settings": <><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></>,
+};
+function NavIcon({ href }: { href: string }) {
+  const icon = navIcons[href];
+  return icon ? <svg className="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{icon}</svg> : null;
+}
+
 export function useMe() {
   const [me, setMe] = useState<Me | null>(null);
   useEffect(() => { api<Me>("/me").then(setMe).catch(() => {}); }, []);
@@ -38,7 +52,7 @@ export function Shell({ title, sub, actions, children, badge }: { title?: string
         {nav.map(([href, label]) => {
           const active = path === href || (me.user.role === "brand" && href === "/studio/videos" && path === "/studio/queue");
           return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={active ? "on" : ""}>
-            {label}{badge?.[href] ? <b>{badge[href]}</b> : null}
+            {me.user.role === "brand" && <NavIcon href={href} />}{label}{badge?.[href] ? <b>{badge[href]}</b> : null}
           </Link>;
         })}
         <div className="who">
