@@ -152,21 +152,33 @@ async function konusmaAltyazisi(video: string, replikler: string[]): Promise<Sat
     if (!kelimeler.length) throw new Error("konuşma bulunamadı");
     writeFileSync(kayit, JSON.stringify(kelimeler));
   }
+  // Whisper cümlenin ilk kelimesine sessizliği de katar: kelime en çok 1 sn sürer.
+  kelimeler = kelimeler.map((k) => ({ ...k, timestamp: [Math.max(k.timestamp[0], k.timestamp[1] - 1), k.timestamp[1]] as [number, number] }));
+  // Sahne bazlı üretimde yalnız repliği olan sahnelerdeki kelimeler sayılır (model başka sahnede ses çıkarırsa altyazı olmaz).
+  const sahneOf = (t: number) => araliklar ? [...araliklar].find(([, [a, b]]) => t >= a && t < b) : undefined;
+  if (araliklar) kelimeler = kelimeler.filter((k) => { const s = sahneOf(k.timestamp[0]); return s && p.shots.find((x) => x.n === s[0])?.dialogue?.length; });
   const plan = replikler.join(" ").split(/\s+/).filter(Boolean);
   const yakin = plan.length === kelimeler.length;
   const metin = kelimeler.map((k, i) => yakin ? (i === kelimeler.length - 1 ? plan.slice(i).join(" ") : plan[i] ?? "") : k.text.trim());
   const satirlar: Satir[] = [];
   let bas = 0, son = 0, parca: string[] = [];
   const kapat = () => { if (parca.length) satirlar.push([bas, son + 0.2, parca.join(" ")]); parca = []; };
+  let sahne: number | undefined;
   kelimeler.forEach((k, i) => {
     if (!metin[i]) return;
-    if (parca.length && (parca.length >= 4 || k.timestamp[0] - son > 0.6 || /[.!?…]$/.test(parca.at(-1)!))) kapat();
-    if (!parca.length) bas = k.timestamp[0];
+    const buSahne = sahneOf(k.timestamp[0])?.[0];
+    if (parca.length && (parca.length >= 4 || k.timestamp[0] - son > 0.6 || /[.!?…]$/.test(parca.at(-1)!) || buSahne !== sahne)) kapat();
+    if (!parca.length) { bas = k.timestamp[0]; sahne = buSahne; }
     parca.push(metin[i]);
     son = k.timestamp[1];
   });
   kapat();
-  return satirlar;
+  // Parçalar üst üste binmez ve kendi sahnesinin sonunu aşmaz.
+  return satirlar.map(([a, b, t], i) => {
+    const sonraki = satirlar[i + 1]?.[0] ?? Infinity;
+    const sahneSonu = sahneOf(a)?.[1][1] ?? Infinity;
+    return [a, Math.min(b, sonraki - 0.05, sahneSonu), t] as Satir;
+  });
 }
 
 // Sahne bazlı üretim (Omni ve FLUX): her çekim ayrı bir 5 sn video isteği, kesilmeden art arda eklenir.
