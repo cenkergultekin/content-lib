@@ -41,7 +41,7 @@ function BrandHome({ me }: { me: Me }) {
     {acc.some((a) => a.platform === "tiktok" && a.privateOnly) ? <p className="note" style={{ marginBottom: 14 }}>TikTok posts go up as private (only you see them) until TikTok approves our app, so TikTok views stay low for now.</p> : null}
     <div className="home-spread">
       {waiting.length > 0 && <section className="home-proof">
-        <header><h2>Ready to review</h2><Link href="/studio/queue">Review posts</Link></header>
+        <header><h2>Ready to review</h2>{waiting.length > 4 && <Link href="/studio/queue">See all ({waiting.length})</Link>}</header>
         <div className="proof-strip">{waiting.slice(0, 4).map(q =>
           <Link className="proof" href="/studio/queue" key={q.id} aria-label={q.title}>
             <div className="proof-frame">{q.videoId
