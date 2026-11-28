@@ -493,3 +493,16 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 .entry-side .entry-swap{text-align:center;color:#7a6e66}
 .entry-side .entry-demo{justify-items:center;border-top-color:#2a211c14}
 @media(max-width:860px){.entry-side{min-height:auto}.studio .entry-side .entry-form{max-width:none;padding:32px 24px 40px}.ga{width:120%;left:-10%}.gb{width:90%}}
+
+/* No heading: the fields sit on their own rhythm; the video wall ends on a slant that follows the tilted columns. */
+.entry{background:#fbf8f4}
+.entry-side .entry-form{gap:14px;margin:auto auto 12vh}
+.entry-side .entry-form .btn.heat{margin-top:6px}
+.entry-side .entry-swap{margin-top:2px}
+.entry-side .entry-demo{margin-top:10px;padding-top:20px}
+@media(min-width:861px){
+  .reel-wall{z-index:1;margin-right:-4.6vw;clip-path:polygon(0 0,calc(100% - 4.6vw) 0,100% 100%,0 100%)}
+}
+@media(max-width:860px){
+  .reel-wall{clip-path:polygon(0 0,100% 0,100% calc(100% - 26px),0 100%)}
+}

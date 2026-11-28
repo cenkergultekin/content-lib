@@ -36,7 +36,6 @@ export default function Login() {
     <div className="entry-side">
     <div className="aura" aria-hidden="true"><i className="glow ga" /><i className="glow gb" /><i className="glow gc" /><i className="aura-grain" /></div>
     <form className="entry-form" onSubmit={submit}>
-      <h2>{mode === "in" ? "Sign in" : "Create your brand"}</h2>
       {mode === "up" && <label className="ofield">Brand name<input value={brand} onChange={(e) => setBrand(e.target.value)} required autoComplete="organization" /></label>}
       <label className="ofield">Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></label>
       <label className="ofield">Password<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} required minLength={mode === "up" ? 6 : 1} autoComplete={mode === "in" ? "current-password" : "new-password"} /></label>
