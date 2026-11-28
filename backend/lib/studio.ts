@@ -81,8 +81,8 @@ export const CATEGORIES = [
 ] as const;
 
 const GROUPS: Record<string, string> = {
-  "hayvan hikayesi": "Animal stories", "yeni konsept": "New concepts", "karakter dramı": "Character drama", "hamam böceği": "Cockroach",
-  "absürt": "Absurd", "oyun reklamı": "Game-ad parody", "insanlı": "With people",
+  "hayvan hikayesi": "Animal Story", "yeni konsept": "Drama", "karakter dramı": "Drama", "hamam böceği": "Cockroach",
+  "absürt": "Absurd", "oyun reklamı": "Game Ads", "insanlı": "With people",
 };
 // English names for Cenker's 20 templates (backend/lib/sablonlar.ts stays the source of truth).
 const EN: Record<string, [string, string]> = {

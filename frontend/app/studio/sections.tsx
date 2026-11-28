@@ -71,11 +71,11 @@ function TopicsSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
   </>;
 }
 
-const SCENE: Record<string, string> = { "Animal stories": "radial-gradient(circle at 50% 60%,#c98b4a 0 16%,transparent 17%),linear-gradient(180deg,#9fd3f0,#4f9a4f 70%)",
-  "Character drama": "radial-gradient(circle at 30% 60%,#e8432a 0 14%,transparent 15%),radial-gradient(circle at 70% 55%,#f6c945 0 12%,transparent 13%),linear-gradient(180deg,#3a0f2a,#7a1f4a)",
+const SCENE: Record<string, string> = { "Animal Story": "radial-gradient(circle at 50% 60%,#c98b4a 0 16%,transparent 17%),linear-gradient(180deg,#9fd3f0,#4f9a4f 70%)",
+  "Drama": "radial-gradient(circle at 30% 60%,#e8432a 0 14%,transparent 15%),radial-gradient(circle at 70% 55%,#f6c945 0 12%,transparent 13%),linear-gradient(180deg,#3a0f2a,#7a1f4a)",
   Cockroach: "radial-gradient(circle at 50% 75%,#e9e2d0 0 8%,transparent 30%),linear-gradient(180deg,#3b3b3b,#7a6f5d 60%,#2a2a2a)",
   Absurd: "radial-gradient(ellipse at 50% 80%,#7ed957 0 30%,transparent 31%),linear-gradient(180deg,#bfe3ff,#e9f6ff)",
-  "Game-ad parody": "linear-gradient(90deg,#1b2047 0 50%,#ff6a4d 50%)", "With people": "linear-gradient(160deg,#ffd36b,#ff8a65)" };
+  "Game Ads": "linear-gradient(90deg,#1b2047 0 50%,#ff6a4d 50%)", "With people": "linear-gradient(160deg,#ffd36b,#ff8a65)" };
 function FormatsSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
   const groups = [...new Set(opt.formats.map((f) => f.group))];
   return <>
