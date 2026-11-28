@@ -120,23 +120,40 @@ async function popularVideos(market) {
   }) };
 }
 
-function tiktokClips(items, scope, sampleRegion) {
+export function tiktokAudioUrl(value) {
+  const audio = https(value);
+  if (!audio) return null;
+  const url = new URL(audio);
+  return !url.port && /^[\w.-]+\.tiktokcdn(?:-[a-z]+)?\.com$/.test(url.hostname) ? audio : null;
+}
+
+export function tiktokSound(music) {
+  const soundId = id(music?.id_str) ?? id(music?.id);
+  const title = clean(music?.title);
+  if (!soundId || !title) return null;
+  const audio = list(music.play_url?.url_list).map(tiktokAudioUrl).find(Boolean);
+  return {
+    id: soundId, title, artist: clean(music.author), original: music.is_original_sound === true,
+    url: "https://www.tiktok.com/music/sound-" + soundId,
+    commercial: music.is_commerce_music === true,
+    ...(audio && { audio }),
+  };
+}
+
+export function tiktokClips(items, scope, sampleRegion) {
   return [...new Map(items.flatMap((item) => {
     const creator = clean(item?.author?.unique_id);
     const videoId = id(item?.aweme_id);
     const url = videoLink(item?.url, creator, videoId);
     if (!videoId || !url || !item.video || list(item.image_post_info?.images).length > 0 || item.is_ad) return [];
     const caption = clean(item.desc).slice(0, 700);
-    const soundId = id(item.music?.id_str) ?? id(item.music?.id);
-    const soundTitle = clean(item.music?.title);
     return [[videoId, { id: videoId, url, caption, creator: creator || new URL(url).pathname.match(tiktokVideo)[1],
       platform: "tiktok", scope, sampleRegion, region: countryCode(item.region), views: number(item.statistics?.play_count),
       postedAt: number(item.create_time) == null ? null : dateTime(item.create_time * 1000),
       duration: number(item.video.duration) == null ? null : Math.round(item.video.duration / 1000),
       tags: tags(caption),
       mediaReference: list(item.video.play_addr?.url_list).some((value) => https(value)),
-      sound: soundId && soundTitle ? { id: soundId, title: soundTitle, artist: clean(item.music.author),
-        original: item.music.is_original_sound === true, url: "https://www.tiktok.com/music/sound-" + soundId } : null }]];
+      sound: tiktokSound(item.music) }]];
   })).values()];
 }
 

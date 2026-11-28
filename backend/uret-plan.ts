@@ -15,7 +15,8 @@ import { BACKEND_ROOT } from "./config.mjs";
 import { clipPrompt, type PromptPackage, type Shot } from "./lib/prompt-agent";
 import { FLUX_VIDEO, OMNI_VIDEO, ModelUnavailable, calis, fluxGirdisi, indir, refUri, klipGirdisi, kullanim } from "./lib/klip";
 import { karakterKareleri, karakterOnGirdisi, karakterPartileri, karakterSheetGirdisi, seedreamEdit } from "./lib/karakter";
-import { altyaziBas, kesmeler, klipleriBirlestir, muzikEkle, sbSon, sure, type Satir } from "./lib/kurgu";
+import { altyaziBas, kesmeler, klipleriBirlestir, muzikEkle, muzikKaristir, sbSon, sure, type Satir } from "./lib/kurgu";
+import { resolveTopicSound } from "./lib/topic-sound";
 
 const { values: a, positionals } = parseArgs({
   allowPositionals: true,
@@ -276,6 +277,7 @@ const altyazi = p.caption?.lines?.length ? p.caption.lines : p.shots
   .filter((s) => fluxCekimleri.has(s.n) && s.dialogue?.length)
   .map((s) => ({ shot: s.n, text: s.dialogue!.map((line) => line.line).join(" / ") }));
 const sessiz = p.sound?.mute_model_audio || gercekRotalar.every((endpoint) => endpoint === FLUX_VIDEO);
+let konusma: Satir[] = [];
 if (altyazi.length) {
   // Plandaki çekim sınırı, 1,5 sn içindeki gerçek kesmeye oturur; altyazı bir sonraki sahneye taşmaz.
   const cuts = araliklar ? [] : kesmeler(ham);
@@ -295,20 +297,31 @@ if (altyazi.length) {
   const satirlar = !sessiz && gercekRotalar.some((e) => e !== FLUX_VIDEO)
     ? await konusmaAltyazisi(ham, altyazi.map((l) => l.text)).catch((e) => (console.log(`Konuşma zamanlaması alınamadı, plan zamanı kullanılıyor: ${e.message}`), plandan))
     : plandan;
+  if (!sessiz) konusma = satirlar.filter(([start, end]) => p.shots.some((shot) => {
+    if (!shot.dialogue?.length) return false;
+    const [first, last] = araliklar?.get(shot.n) ?? [kurguZamani(Number(shot.start_s)), kurguZamani(Number(shot.end_s))];
+    return start < last && end > first;
+  }));
   altyaziBas(ham, geciciSonuc, satirlar, sessiz);
 } else if (a["sb-son"]) sbSon(ham, geciciSonuc, 3, sessiz);
 else altyaziBas(ham, geciciSonuc, [], sessiz);
 writeFileSync(path.join(K, "klip-rotalari.json"), JSON.stringify(gercekRotalar));
-// --ses: şablonun kendi sesi (Studio, sablon-sesleri.json). Konuşmasız videoda model sesinin ve üretilen müziğin yerine geçer;
-// konuşan video kendi sesini korur.
+// A soundtrack backed by the topic's trend clips takes precedence over the template's example audio.
+const konuSesi = await resolveTopicSound(p.input?.topic);
 const konusmali = p.shots.some((s) => (s.dialogue ?? []).length > 0);
 const sablonSesi = a.ses && existsSync(a.ses) && !konusmali ? a.ses : null;
-if (a.ses && !sablonSesi) console.log(konusmali ? "şablon sesi atlandı: videoda konuşma var" : `şablon sesi bulunamadı: ${a.ses}`);
-if (sablonSesi) {
+if (konuSesi || sablonSesi) {
   const sesli = path.join(K, `sonuc-ses-${randomUUID()}.mp4`);
-  muzikEkle(geciciSonuc, sablonSesi, sesli);
+  if (konuSesi) {
+    muzikKaristir(geciciSonuc, konuSesi.file, sesli, konusma);
+    const { id, title, artist } = konuSesi;
+    writeFileSync(path.join(K, "konu-sesi.json"), JSON.stringify({ id, title, artist }));
+    console.log(`konu sesi: ${title} · ${artist}`);
+  } else if (sablonSesi) {
+    muzikEkle(geciciSonuc, sablonSesi, sesli);
+    console.log(`şablon sesi: ${sablonSesi}`);
+  }
   renameSync(sesli, geciciSonuc);
-  console.log(`şablon sesi: ${sablonSesi}`);
 }
 // Konuşmasız videolarda (Omni dışı) model sesi yerine hikâyeye uyan enstrümantal müzik.
 else if (p.sound?.mode === "template-trend-sound" && p.sound.track_hint) {

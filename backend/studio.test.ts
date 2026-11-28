@@ -69,3 +69,49 @@ test("template sound: a template with a local example sound gets --ses, others k
   }
   assert.deepEqual(soundArgs({ input: { template: { id: "trend-ceo" } } } as never), []);
 });
+
+test("topic sound prefers a soundtrack identified in relevant clips and ignores unrelated viral audio", async () => {
+  const { rankTopicSounds } = await import("./lib/topic-sound");
+  const track = (id: string, title: string, commercial = true, original = false) =>
+    ({ id, title, commercial, original, artist: "Artist", url: "", audio: "https://sf19.tiktokcdn-us.com/obj/test" });
+  const official = track("1", "Flower In A Hurricane [From GTAVI: Original Score]");
+  const generic = track("2", "Viral song");
+  const clip = (id: string, caption: string, creator: string, sound = generic) => ({ id, caption, creator, sound });
+  const clips = [
+    clip("01", "Funny #gtavi park #gta6", "a", official),
+    clip("02", "A strong drive #gta6", "b"),
+    clip("03", "A strange drive #gta6", "c"),
+    clip("04", "Hot take #gta60", "x", track("3", "Unrelated original score")),
+    clip("05", "A GTA 6 edit", "d", track("4", "Original sound - driver", true, true)),
+    clip("06", "A GTA 6 edit", "e", track("5", "From GTA 6: Soundtrack", false)),
+  ];
+  assert.deepEqual(rankTopicSounds({label: "GTA 6"}, clips).map(({ id }) => id), ["1", "2"]);
+  assert.deepEqual(rankTopicSounds({label: "Coffee prices"}, clips), []);
+  assert.deepEqual(rankTopicSounds({label: "GTA 6"}, [clips[1], { ...clips[1], creator: "reposted" }]), []);
+});
+
+test("Studio resolves a soundtrack from collected TikTok clips without fetching a cached track", async () => {
+  const { tiktokClips } = await import("./lib/trend-sources.mjs");
+  const { resolveTopicSound } = await import("./lib/topic-sound");
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const root = mkdtempSync(join(tmpdir(), "topic-sound-"));
+  try {
+    const soundDir = join(root, "audio");
+    mkdirSync(soundDir);
+    writeFileSync(join(soundDir, "tiktok-10.mp3"), "cached");
+    const clips = tiktokClips([{
+      aweme_id: "20", author: { unique_id: "a" }, video: {}, desc: " #gta6 ", music: {
+        id_str: "10", title: "Flower In A Hurricane [From GTAVI: Original Score]", author: "Justice",
+        is_commerce_music: true, play_url: { url_list: ["https://sf19.tiktokcdn-us.com/obj/test"] },
+      },
+    }], "proxy-feed-sample", "US");
+    assert.equal(clips[0]?.sound?.audio, "https://sf19.tiktokcdn-us.com/obj/test");
+    writeFileSync(join(root, "US.json"), JSON.stringify({history: {"tiktok-feed": [{items: clips}]}}));
+    assert.equal((await resolveTopicSound({label: "GTA 6"}, root, soundDir))?.id, "10");
+    assert.equal(await resolveTopicSound({label: "GTA 6", tier: "skip"}, root, soundDir), null);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

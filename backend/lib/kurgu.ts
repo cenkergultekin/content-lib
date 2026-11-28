@@ -120,6 +120,24 @@ export function muzikEkle(video: string, muzik: string, cikti: string) {
     "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", cikti]);
 }
 
+// Konuya ait müzik, konuşma ve efektlerin altında ayrı bir katman olarak kalır.
+export function muzikKaristir(video: string, muzik: string, cikti: string, konusma: Satir[] = []) {
+  const probe = (args: string[]) => execFileSync("ffprobe", ["-v", "error", ...args, "-of", "csv=p=0", video], { encoding: "utf8" }).trim();
+  if (!probe(["-select_streams", "a:0", "-show_entries", "stream=index"])) return muzikEkle(video, muzik, cikti);
+  const t = Number(probe(["-select_streams", "v:0", "-show_entries", "stream=duration"])) || sure(video);
+  const replik = konusma
+    .filter(([start, end]) => Number.isFinite(start) && Number.isFinite(end) && end > start)
+    .map(([start, end]) => `between(t,${Math.max(0, start - 0.12)},${end + 0.18})`)
+    .join("+") || "0";
+  const zincir = [
+    `[0:a:0]volume='if(${replik},1,0.40)':eval=frame[orijinal]`,
+    `[1:a:0]aformat=sample_rates=48000:channel_layouts=stereo,atrim=duration=${t},asetpts=PTS-STARTPTS,apad=whole_dur=${t},afade=d=0.09,afade=t=out:st=${Math.max(0, t - 0.48)}:d=0.48,volume='if(${replik},0.23,0.72)':eval=frame[muzik]`,
+    "[orijinal][muzik]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95:level=0:latency=1[ses]",
+  ].join(";");
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", video, "-i", muzik, "-filter_complex", zincir,
+    "-map", "0:v:0", "-map", "[ses]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", String(t), "-movflags", "+faststart", cikti]);
+}
+
 // Son `sn` saniye yarı hızda ve siyah-beyaz; ses de yavaşlar ve kısılarak biter. Sonuç: video + sn saniye uzar.
 export function sbSon(girdi: string, cikti: string, sn = 3, sessiz = false) {
   const t = sure(girdi);
