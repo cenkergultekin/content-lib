@@ -506,3 +506,6 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 @media(max-width:860px){
   .reel-wall{clip-path:polygon(0 0,100% 0,100% calc(100% - 26px),0 100%)}
 }
+.reel-copy{justify-content:flex-end}
+.entry-mark{display:flex;align-items:center;gap:12px;font-size:30px;letter-spacing:-.03em;margin-bottom:14px}
+.entry-mark img{width:34px;height:34px}
