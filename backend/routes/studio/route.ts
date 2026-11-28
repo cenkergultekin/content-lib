@@ -336,6 +336,18 @@ export async function studio(request: Request, path: string): Promise<Response> 
     b.adminPaused = Boolean((await body(request)).paused); await save();
     return json({ paused: b.adminPaused });
   }
+  // Mascot card: superpower (= brand promise), personality, catchphrase. Admin only until the brand UI exists.
+  const cardM = route.match(/^POST \/brands\/(brand_[a-f0-9]+)\/mascot-card$/);
+  if (cardM) {
+    if (u.role !== "admin") return json({ error: "Admins only." }, 403);
+    const b = d.brands.find((x) => x.id === cardM[1]);
+    if (!b) return json({ error: "Not found." }, 404);
+    const r = await body(request);
+    const s = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+    b.mascot.card = { superpower: s(r.superpower, 200), personality: s(r.personality, 200), catchphrase: s(r.catchphrase, 60) };
+    await save();
+    return json({ mascot: b.mascot });
+  }
   return json({ error: "Not found." }, 404);
 }
 

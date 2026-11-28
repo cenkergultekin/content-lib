@@ -15,11 +15,11 @@ import { BACKEND_ROOT } from "./config.mjs";
 import { clipPrompt, type PromptPackage, type Shot } from "./lib/prompt-agent";
 import { FLUX_VIDEO, OMNI_VIDEO, ModelUnavailable, calis, fluxGirdisi, indir, refUri, klipGirdisi, kullanim } from "./lib/klip";
 import { karakterKareleri, karakterOnGirdisi, karakterPartileri, karakterSheetGirdisi, seedreamEdit } from "./lib/karakter";
-import { altyaziBas, kesmeler, klipleriBirlestir, sbSon, sure, type Satir } from "./lib/kurgu";
+import { altyaziBas, kesmeler, klipleriBirlestir, muzikEkle, sbSon, sure, type Satir } from "./lib/kurgu";
 
 const { values: a, positionals } = parseArgs({
   allowPositionals: true,
-  options: { karakter: { type: "string", multiple: true }, "sb-son": { type: "boolean" }, "dry-run": { type: "boolean" }, storyboard: { type: "boolean" }, "maliyet-atla": { type: "boolean" }, onaylandi: { type: "boolean" }, "yalniz-karakter": { type: "boolean" } },
+  options: { karakter: { type: "string", multiple: true }, ses: { type: "string" }, "sb-son": { type: "boolean" }, "dry-run": { type: "boolean" }, storyboard: { type: "boolean" }, "maliyet-atla": { type: "boolean" }, onaylandi: { type: "boolean" }, "yalniz-karakter": { type: "boolean" } },
 });
 const paketYolu = positionals[0];
 if (!paketYolu) throw new Error("kullanım: npx tsx uret-plan.ts <paket.json> [--karakter Ad=dosya] [--sb-son] [--dry-run] [--yalniz-karakter]");
@@ -324,7 +324,18 @@ if (altyazi.length) {
 } else if (a["sb-son"]) sbSon(ham, geciciSonuc, 3, sessiz);
 else altyaziBas(ham, geciciSonuc, [], sessiz);
 writeFileSync(path.join(K, "klip-rotalari.json"), JSON.stringify(gercekRotalar));
-// Müzik üretilmez (Cenker, 2026-11-28: harcama); konuşmasız video sessiz çıkar, ses paylaşırken platformda eklenir.
+// Müzik üretilmez (Cenker, 2026-11-28: harcama).
+// --ses: şablonun kendi sesi (Studio, sablon-sesleri.json). Konuşmasız videoda model sesinin yerine geçer;
+// konuşan video kendi sesini korur.
+const konusmali = p.shots.some((s) => (s.dialogue ?? []).length > 0);
+const sablonSesi = a.ses && existsSync(a.ses) && !konusmali ? a.ses : null;
+if (a.ses && !sablonSesi) console.log(konusmali ? "şablon sesi atlandı: videoda konuşma var" : `şablon sesi bulunamadı: ${a.ses}`);
+if (sablonSesi) {
+  const sesli = path.join(K, `sonuc-ses-${randomUUID()}.mp4`);
+  muzikEkle(geciciSonuc, sablonSesi, sesli);
+  renameSync(sesli, geciciSonuc);
+  console.log(`şablon sesi: ${sablonSesi}`);
+}
 renameSync(geciciSonuc, sonuc);
 
 if (a["maliyet-atla"]) process.exit(0);

@@ -50,6 +50,7 @@ export type Template = {
 };
 
 export type BrandStyle = "prop" | "punchline" | "meta" | "mascot";
+export type MascotMode = "star" | "commentator";
 export type Mascot = {
   enabled: boolean;
   name: string;
@@ -59,6 +60,12 @@ export type Mascot = {
   never?: string[];
   style_flex?: "keep_look" | "restyle_ok";
   allowed_roles?: ("star" | "sidekick" | "cameo")[];
+  // Mascot card (mascot-plan v2): the mascot carries a meaning, not only a look.
+  superpower?: string; // = the brand promise, shown through what the mascot does
+  catchphrase?: string;
+  // "star": the mascot is the only character and lives the trend. "commentator": the trend plays out, the mascot reacts from a booth.
+  // Set, it replaces allowed_roles and the story is written around the mascot from the start.
+  mode?: MascotMode | null;
   voice_id?: string | null;
   reference_images?: Record<string, string>;
   consistency_mode?: "keyframe" | "reference" | "reference_video" | "lora";
@@ -109,7 +116,7 @@ export type Shot = {
   continuity: string;
   brand_moment?: string;
   mascot_in_shot?: boolean;
-  mascot_role?: "star" | "sidekick" | "cameo" | null;
+  mascot_role?: "star" | "sidekick" | "cameo" | "commentator" | null;
   references_to_use?: string[];
   why_mascot_fits?: string;
   start_s?: number;
@@ -291,6 +298,22 @@ const MASCOT_ROLES: Record<Template["accepts"], string> = {
   none: "cameo",
 };
 
+// Mascot modes (mascot-plan v2). Both are written around the mascot from the first idea, never a cameo added to a finished story.
+export function mascotModeText(m: Mascot, shots: number) {
+  const card = [m.personality && `personality: ${m.personality}`, m.superpower && `superpower (this IS the brand promise, show it through what the mascot does, never say it as an ad): ${m.superpower}`,
+    m.catchphrase && `catchphrase: "${m.catchphrase}"`].filter(Boolean).join("; ");
+  const frame = `In every shot with ${m.name}, ${m.name} fills at least a third of the frame (write that size into both image_prompt and video_prompt) and is clearly the focus.`;
+  const plan = m.mode === "star"
+    ? `Mode STAR: ${m.name} is the ONLY character in the whole video (characters[] has exactly one entry, ${m.name}; no other person or animal appears). ${m.name} lives the trend itself. ${shots === 3
+      ? `Shot 1: the trend's hook, happening to or done by ${m.name}. Shot 2: ${m.name} does the trend's thing using the superpower. Shot 3: the payoff, ending with ${m.name} looking into the camera and saying the catchphrase.`
+      : `First shot: the trend's hook with ${m.name}. Middle: ${m.name} does the trend's thing using the superpower. Last shot: payoff, ${m.name} says the catchphrase to camera.`} Every shot has mascot_in_shot true and mascot_role "star".`
+    : `Mode COMMENTATOR: the trend plays out with at most ONE simple trend character (plus ${m.name}, so characters[] has at most two entries). ${shots === 3
+      ? `Shot 1: the trend's hook plays out with the trend character; ${m.name} is not here. Shot 2: a close-up of ${m.name} in a small commentator booth with a microphone, reacting to what just happened in one short line. Shot 3: the trend's payoff with the trend character, then a hard cut inside the shot's last 1.5 s to ${m.name} in the booth saying its final line, which ties the payoff to its superpower (use the catchphrase if it fits).`
+      : `Trend shots alternate with close-ups of ${m.name} in a small commentator booth with a microphone; the last shot ends on ${m.name}'s final line tying the payoff to its superpower.`} mascot_role is "commentator" in shots with ${m.name}. ${m.name} says ONE short line (max 6 words) per appearance, by dialogue if the route has native speech, otherwise as that shot's caption.`;
+  return `- Mascot card: ${card || "-"}.
+- ${plan} Write the idea, title and hook around ${m.name} from the start: the mascot is why this video exists, the trend is what it is about. ${frame}`;
+}
+
 export function buildRequest(topic: Topic, template: Template, brand: Brand | null, c: Cozum, forceStyle?: BrandStyle | null, parts = 1, brief: Brief = {}) {
   const audio = audioMode(template, c.klip.veri.endpoint, brief);
   const durationRule = c.klip.veri.sure;
@@ -343,7 +366,9 @@ Allowed style${styles.length > 1 ? "s (pick the one that fits this topic + templ
 - Never invent facts, prices or claims about the brand. Respect the brand's "avoid" list.
 - Put the brand moment in the shot's brand_moment field AND write the same brand object into that shot's image_prompt and video_prompt (otherwise it will not be rendered). Summarize it in brand.how.${mascot ? `
 - Mascot "${mascot.name}". look_locked (paste WORD FOR WORD into every image prompt where the mascot appears): "${mascot.look_locked}". Never: ${(mascot.never ?? []).join("; ") || "-"}. Allowed roles: ${(mascot.allowed_roles ?? ["cameo"]).join(", ")}; for a "${template.accepts}" template prefer ${MASCOT_ROLES[template.accepts]}. style_flex ${mascot.style_flex ?? "keep_look"}${mascot.style_flex === "restyle_ok" ? " (render it in the template's visual style, keep its shape, colors and badge)" : " (keep its exact look even if the template style differs)"}. Reference images available: ${Object.keys(mascot.reference_images ?? {}).join(", ") || "none yet"}.
-- For each shot set mascot_in_shot, mascot_role (or null), references_to_use (names from the available reference images), why_mascot_fits. If the mascot does not fit this template, set mascot_in_shot false everywhere, give brand.mascot_reason, and use another allowed style.` : ""}` : ""}
+${mascot.mode ? `
+${mascotModeText(mascot, template.shots * parts)}` : ""}
+- For each shot set mascot_in_shot, mascot_role (or null), references_to_use (names from the available reference images), why_mascot_fits.${mascot.mode ? " The style is mascot: never drop the mascot or switch to another style." : " If the mascot does not fit this template, set mascot_in_shot false everywhere, give brand.mascot_reason, and use another allowed style."}` : ""}` : ""}
 
 # Template brain and model files (follow the prompt structures exactly; where they disagree with the hard rules above, e.g. on length, the hard rules win)
 ${baglam(c)}
@@ -394,6 +419,12 @@ export function check(pkg: Omit<PromptPackage, "warnings" | "estimated_media_usd
       .filter((s) => s.mascot_in_shot && !s.image_prompt.toLowerCase().includes(m.look_locked.toLowerCase()))
       .forEach((s) => w.push(`shot ${s.n}: mascot in shot but look_locked is not pasted word for word`));
     if (!shots.some((s) => s.mascot_in_shot)) w.push("brand style is mascot but no shot has the mascot");
+    if (m.mode === "star") {
+      shots.filter((s) => !s.mascot_in_shot).forEach((s) => w.push(`shot ${s.n}: star mode but the mascot is not in the shot`));
+      const others = (pkg.characters ?? []).filter((c) => c.name.toLowerCase() !== m.name.toLowerCase());
+      if (others.length) w.push(`star mode but other characters: ${others.map((c) => c.name).join(", ")}`);
+    }
+    if (m.mode === "commentator" && (pkg.characters ?? []).length > 2) w.push(`commentator mode allows one trend character, got ${(pkg.characters ?? []).length - 1}`);
   }
   if (brand && !pkg.brand) w.push("brand given but no brand moment in the output");
   if (brand)

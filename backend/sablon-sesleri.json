@@ -1,0 +1,11 @@
+{
+  "_note": "Template sound per Studio template: the audio of a viral example of that template found on this Mac. The audio files (veri/sesler/<template>.m4a) are not committed; build them with: npx tsx sablon-ses.ts. Only templates listed here get a sound; others keep generated music.",
+  "ai-hayvan-hikaye": {
+    "video": "7712084486938250527",
+    "url": "https://www.tiktok.com/@funny.kings54/video/7712084486938250527",
+    "music_id": "7712084537794120478",
+    "music_name": "original sound - funny.kings54",
+    "source": "veri/trends/tiktok-test/vision/audio/7712084486938250527.mp3",
+    "why": "One of 3 local examples of this template; the other two are dialogue/mixed. This one is music + sound effects (vision audio test: asmr-sfx), so no foreign speech lands in our video. Each example uses its own original sound, so there is no shared trending track."
+  }
+}

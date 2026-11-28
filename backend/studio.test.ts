@@ -39,3 +39,33 @@ test("the brand's mascot picture is passed to production as the mascot character
   assert.deepEqual(mascotArgs(pkg, { name: "Foxy the fox", file: null }), []);
   assert.deepEqual(mascotArgs({ characters: [{ name: "Barista" }] } as never, { name: "Foxy the fox", file: "/m/brand.png" }), []);
 });
+
+test("mascot modes: star writes the falcon as the only character, commentator puts it in a booth; both are checked", async () => {
+  const { agentBrand } = await import("./lib/studio-make");
+  const { mascotModeText, check } = await import("./lib/prompt-agent");
+  const { coz } = await import("./lib/beyinler");
+  const b = { ...brand, styles: { mascot: true }, mascot: { kind: "animal", animal: "falcon", desc: "", card: { superpower: "speed, does things in a blink", personality: "cocky, deadpan", catchphrase: "Done." } } } as unknown as Brand;
+  const star = agentBrand(b, "star").mascot!, com = agentBrand(b, "commentator").mascot!;
+  assert.equal(star.mode, "star");
+  assert.match(mascotModeText(star, 3), /ONLY character.*superpower.*catchphrase/s);
+  assert.match(mascotModeText(com, 3), /commentator booth with a microphone/);
+  assert.match(mascotModeText(star, 3), /at least a third of the frame/);
+  assert.match(mascotModeText(star, 3), /Done\./);
+  const t = templateFor("ai-hayvan-hikaye");
+  const shot = (n: number, inShot: boolean) => ({ n, start_s: (n - 1) * 5, end_s: n * 5, duration_s: 5, image_prompt: inShot ? star.look_locked : "a gamer", video_prompt: "x", mascot_in_shot: inShot });
+  const pkg = { safety: { tier: "allow" }, brand: { style: "mascot" }, characters: [{ name: star.name }, { name: "Gamer" }], shots: [shot(1, true), shot(2, false), shot(3, true)] } as never;
+  const w = check(pkg, t, agentBrand(b, "star"), coz(t.id));
+  assert.ok(w.some((x) => /shot 2: star mode/.test(x)), w.join("|"));
+  assert.ok(w.some((x) => /star mode but other characters: Gamer/.test(x)), w.join("|"));
+});
+
+test("template sound: a template with a local example sound gets --ses, others keep their sound", async () => {
+  const { soundArgs } = await import("./lib/studio-make");
+  const { sesHaritasi } = await import("./lib/sablon-ses");
+  const { existsSync } = await import("node:fs");
+  for (const id of Object.keys(sesHaritasi())) {
+    const a = soundArgs({ input: { template: { id } } } as never);
+    if (a.length) { assert.equal(a[0], "--ses"); assert.ok(existsSync(a[1])); }
+  }
+  assert.deepEqual(soundArgs({ input: { template: { id: "trend-ceo" } } } as never), []);
+});
