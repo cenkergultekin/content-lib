@@ -334,7 +334,7 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 .brand-rail a.on {
   background: #413633;
   color: #fff6ee;
-  box-shadow: inset 3px 0 #ff775d;
+
 }
 @media (min-width: 761px) {
   .brand-rail .tsmark { padding-bottom: 28px; }
@@ -342,7 +342,7 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
   .brand-rail .who {
     margin-top: 8px;
     padding-top: 14px;
-    border-top: 1px solid #494341;
+
   }
 }
 
@@ -355,7 +355,7 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 .studio main:has(.home-spread){padding:clamp(20px,4vh,46px) clamp(20px,3.4vw,56px)}
 .studio main:has(.home-spread) h1{font-size:clamp(38px,4.6vw,72px);letter-spacing:-.055em}
 .home-spread{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(210px,1fr);gap:clamp(20px,3vw,48px);align-items:start;margin:26px 0}
-.home-proof header,.home-spread .dashboard-week>.row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:2px solid #292725;padding:16px 0}
+.home-proof header,.home-spread .dashboard-week>.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0}
 .home-proof header a{color:#443a34;font-size:13px;text-underline-offset:4px}
 .proof-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .proof-strip:has(.proof:nth-child(3)){grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -370,9 +370,9 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 .brand-dashboard .home-spread .dashboard-week{background:transparent;border:0;padding:0;margin:0}
 .home-spread .dashboard-week>.row{align-items:flex-start;flex-direction:column;gap:5px}
 .home-spread .week{display:block;margin:0}
-.home-spread .day{display:flex;align-items:center;gap:8px;min-height:44px;background:transparent;border:0;border-top:1px solid #ddd8cf;border-radius:0}
+.home-spread .day{display:flex;align-items:center;gap:8px;min-height:44px;background:transparent;border:0;border-radius:0}
 .home-spread .day h4{gap:8px;margin-right:auto}
-.home-spread .day.today{color:#984027;background:#efe7d9}
+.home-spread .day.today{color:#984027;font-weight:600;background:transparent}
 .brand-dashboard>p a{color:#564f49;text-underline-offset:4px}
 @media(max-width:850px){.home-spread{grid-template-columns:1fr}.proof-frame{max-height:32vh}.home-spread .week{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}.home-spread .day{display:grid}.proof-strip:has(.proof:nth-child(3)){grid-template-columns:repeat(2,minmax(0,1fr))}}
 
