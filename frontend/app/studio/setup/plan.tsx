@@ -37,6 +37,7 @@ function rows(b: Brand, opt: Options): Row[] {
     { k: "inside", done: styles.length > 0, body: <>
       <span className="pmascot">{b.mascot.kind === "animal" ? <MascotArt className="pm" kind="animal" animal={b.mascot.animal} colors={b.colors} /> : null}
         {b.mascot.kind === "animal" ? ANIMAL_NAMES[b.mascot.animal] : b.mascot.kind === "own" ? "Your own character" : "No mascot"}</span>
+      {b.mascot.kind !== "none" && b.mascot.desc.trim() && <span className="psub">{b.mascot.desc.trim().slice(0, 80)}</span>}
       {styles.length ? <Chips items={styles} max={3} /> : none}</> },
     { k: "posting", done: b.days.length > 0, warn: !b.days.length ? "Pick at least one day" : undefined, body: <>
       <span className="pweek"><b>{b.perDay * b.days.length}</b> videos a week</span>

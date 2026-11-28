@@ -1,6 +1,6 @@
 "use client";
 // The five brand setup sections. Used step by step in /studio/setup and all together in /studio/settings.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ANIMAL_DESC, ANIMAL_NAMES, DAYS, MAX_PER_DAY, MODES, STYLE_NAMES, api, logoColors, shrinkImage, usd, type Brand, type Options } from "./lib";
 import { MascotArt } from "./ui";
 
@@ -91,6 +91,7 @@ function InsideSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
   const [text, setText] = useState("");
   const [sug, setSug] = useState<{ summary: string; picks: { animal: string; why: string }[]; usd: number | null } | null>(null);
   const [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  const [saved, setSaved] = useState(false), savedT = useRef<ReturnType<typeof setTimeout>>(undefined);
   const m = b.mascot;
   const pickAnimal = (animal: string) => set({ mascot: { ...m, kind: "animal", animal } });
   return <>
@@ -99,9 +100,15 @@ function InsideSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
       <div className="seg" style={{ marginBottom: 14 }}>{([["pick", "Pick an animal"], ["describe", "Describe it"], ["suggest", "Suggest one for me"]] as const).map(([k, l]) => <button type="button" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}</div>
       {tab === "pick" && <div className="mascs">{opt.animals.map((a) => <button type="button" key={a} className={"opt masc" + (m.kind === "animal" && m.animal === a ? " on" : "")} onClick={() => pickAnimal(a)}>
         <MascotArt className="pic" kind="animal" animal={a} colors={b.colors} /><div className="tx"><b>{ANIMAL_NAMES[a]}</b><span>{ANIMAL_DESC[a]}</span></div></button>)}</div>}
-      {tab === "describe" && <><label className="ofield">What should it look like? It&apos;s used every time your mascot is drawn.
-        <textarea className="mta" rows={3} value={m.desc} placeholder="e.g. round glasses, a tiny hoodie, always a bit sleepy" onChange={(e) => set({ mascot: { ...m, desc: e.target.value } })} /></label>
-        <p className="note" style={{ marginTop: 6 }}>Pick the animal in &quot;Pick an animal&quot;; this description adds the details.</p></>}
+      {tab === "describe" && <>
+        <div className="mbase"><span className="note">Start from</span>
+          {opt.animals.map((a) => <button type="button" key={a} className={"chip" + (m.kind === "animal" && m.animal === a ? " on" : "")} aria-pressed={m.kind === "animal" && m.animal === a} onClick={() => pickAnimal(a)}>{ANIMAL_NAMES[a].split(" the ")[1] ?? a}</button>)}
+          <button type="button" className={"chip" + (m.kind === "own" ? " on" : "")} aria-pressed={m.kind === "own"} onClick={() => set({ mascot: { ...m, kind: "own" } })}>Our own character</button></div>
+        {m.kind === "none" ? <p className="note mwarn">Pick an animal first, or choose &quot;Our own character&quot;.</p> : <>
+        <label className="ofield">{m.kind === "own" ? "Describe your character. We draw it from this in every video." : `Extra details for ${ANIMAL_NAMES[m.animal]}. Added every time it's drawn.`}
+          <textarea className="mta" rows={3} value={m.desc} placeholder={m.kind === "own" ? "e.g. a friendly robot with a round screen face and orange arms" : "e.g. round glasses, a tiny hoodie, always a bit sleepy"}
+            onChange={(e) => { set({ mascot: { ...m, desc: e.target.value } }); setSaved(false); clearTimeout(savedT.current); savedT.current = setTimeout(() => setSaved(true), 700); }} /></label>
+        <p className="note msaved" aria-live="polite">{saved && m.desc.trim() ? "Saved" : "\u00a0"}</p></>}</>}
       {tab === "suggest" && <>
         <div className="row" style={{ flexWrap: "wrap", alignItems: "flex-end" }}>
           <label className="ofield" style={{ flex: 1, minWidth: 200 }}>Your website or a few words about your brand<input value={text} onChange={(e) => setText(e.target.value)} placeholder="fal.ai" /></label>
@@ -123,9 +130,10 @@ function InsideSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
         <button type="button" className="linkbtn" onClick={() => set({ mascot: { ...m, kind: "none" } })}>No mascot</button>
       </div>
     </div>
-    <div className="mstage"><MascotArt className="mlive" kind={m.kind} animal={m.animal} colors={b.colors} />
+    <div className="mstage">{m.kind === "own" && m.desc.trim() ? <div className="mown">&ldquo;{m.desc.trim()}&rdquo;</div> : <MascotArt className="mlive" kind={m.kind} animal={m.animal} colors={b.colors} />}
       <b>{m.kind === "animal" ? ANIMAL_NAMES[m.animal] : m.kind === "own" ? "Your own character" : "No mascot"}</b>
-      <span className="note">{m.kind === "none" ? "Your brand shows up in other ways." : m.kind === "own" ? "Describe it in \"Describe it\"." : "Preview drawing. The real 3D look is made with your videos."}</span></div></div>
+      {m.kind === "animal" && m.desc.trim() && <span className="mcap">{m.desc.trim()}</span>}
+      <span className="note">{m.kind === "none" ? "Your brand shows up in other ways." : m.kind === "own" ? (m.desc.trim() ? "Drawn from your description in every video." : "Describe it in \"Describe it\".") : "Preview drawing. The real 3D look is made with your videos."}</span></div></div>
     <div className="blk"><h3>How your brand shows up</h3><p className="note" style={{ margin: "0 0 4px" }}>We rotate these so your feed never feels like ads.</p>
       <div className="styles">{Object.keys(STYLE_NAMES).filter((k) => k !== "punchline").map((k) => <button type="button" key={k} className={"sty" + (b.styles[k] ? " on" : "")} aria-pressed={b.styles[k]} onClick={() => set({ styles: { ...b.styles, [k]: !b.styles[k] } })} style={{ textAlign: "left" }}>
         <div className="sw">{STYLE_NAMES[k]}<span className="tog" /></div>
