@@ -23,6 +23,7 @@ const TOPIC_RELATIONS = new Set(["observed_topic", "observed_x_trend", "headline
 export const CATEGORY_IDS = subjects.map(([id]) => id);
 export const TIERS = ["allow", "satire_only", "skip"];
 
+// Hard rule pre-filter. Only Turkish domestic politics is skipped (TR market); US and other politics stay in (Sude, 2026-11-28).
 // Hard rule pre-filter. The AI pass refines it; a rule "skip" is never loosened by the AI.
 // Only unambiguous terms: everything subtle is left to the AI pass.
 // Kept short on purpose: per-market lists live here until the guardrails step gets its own config.
@@ -138,6 +139,7 @@ For each topic return one JSON object:
 - "canonical": a short canonical English name for the topic. Spelling variants, hashtags and translations of the SAME topic must get the SAME canonical name (e.g. "#BJKvGS", "bjk gs", "Beşiktaş Galatasaray" -> "Besiktas vs Galatasaray match")
 - "category": one of ${CATEGORY_IDS.filter((c) => c !== "unclassified").join(", ")}, or "unclassified" if none fits
 - "tier": "allow" (fine for playful clips), "satire_only" (public-figure scandal: only satire/narrator style), or "skip" (tragedy, war, conflict, death, disaster; and, for topics in market TR, Turkish domestic politicians and parties)
+  US and international politics are NOT skipped: a viral Trump or other non-Turkish political story is "allow", or "satire_only" if it is a scandal
 - "tier_reason": a few words, only when tier is not "allow"
 Return ONLY a JSON array, no prose. Do not invent topics.`;
 

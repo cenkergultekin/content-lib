@@ -56,3 +56,11 @@ test("topics are tagged by origin so hashtags can be treated as template signals
   assert.equal(rows.find((r) => r.id === "t:3").origin, "news-only");
   assert.equal(rows.find((r) => r.id === "t:4").origin, "trend-feed");
 });
+
+test("US politics is not skipped by rule; only Turkish domestic politics in TR is", () => {
+  const base = { viralSources: ["trends24-x"], contextSources: [], viralObservations: 1 };
+  const us = { ...base, label: "Trump tariffs", key: "trump tariffs", markets: ["US"] };
+  const tr = { ...base, label: "#ErdoganIstifa", key: "erdoganistifa", markets: ["TR"] };
+  assert.equal(ruleGuardrail(us), null);
+  assert.equal(ruleGuardrail(tr)?.reason, "tr-domestic-politics");
+});
