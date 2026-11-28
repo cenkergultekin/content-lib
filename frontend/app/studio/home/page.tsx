@@ -2,13 +2,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DAYS, MODES, api, dayLabel, num, type Brand, type Me, type QueueItem, type Stats, type Topic, type Video } from "../lib";
-import { Shell, TopicRow, VideoPhone } from "../ui";
+import { Shell, TopicRow } from "../ui";
 
 type Dash = { brand: Brand; topics: { available: boolean; generatedAt: string | null; topics: Topic[] };
   counts: { wait: number; sched: number; live: number; perWeek: number; making: number; ready: number; ideas: number }; queue: QueueItem[] };
 
 export default function Home() {
-  return <Shell title="Dashboard">{(me) => me.user.role === "admin" ? <Admin /> : <BrandHome me={me} />}</Shell>;
+  return <Shell title={(me) => me.user.role === "admin" ? "Overview" : `Hi ${me.brand?.name ?? "there"}`}>{(me) => me.user.role === "admin" ? <Admin /> : <BrandHome me={me} />}</Shell>;
 }
 
 function BrandHome({ me }: { me: Me }) {
@@ -28,31 +28,30 @@ function BrandHome({ me }: { me: Me }) {
   const net = (p: string) => (p === "tiktok" ? "TikTok" : "Instagram");
   const who = acc.map((a) => `@${a.username} (${net(a.platform)})`).join(", ");
   const max = Math.max(1, ...(st?.days ?? []).map((x) => (st?.insights ? x.views ?? 0 : x.posts)));
-  return <>
-    <p className="note" style={{ margin: "-12px 0 16px" }}>Hi {me.brand?.name}. How your accounts are doing and what goes out next.</p>
+  return <div className="brand-dashboard">
     {st?.reconnect.length ? <p className="err" style={{ marginBottom: 14 }}>@{st.reconnect.join(", @")} needs to be reconnected. <Link href="/studio/settings#social">Reconnect</Link></p> : null}
     {acc.some((a) => a.platform === "tiktok" && a.privateOnly) ? <p className="note" style={{ marginBottom: 14 }}>TikTok posts go up as private (only you see them) until TikTok approves our app, so TikTok views stay low for now.</p> : null}
     {st && !acc.length ? <div className="connect card">
-      <div><h2>Connect Instagram or TikTok to see your numbers</h2><p className="note">Views, followers and what we post for you show up here once your account is connected.</p></div>
+      <h2>Connect Instagram or TikTok</h2>
       <Link className="btn heat" href="/studio/settings#social">Connect an account</Link></div> : null}
     <div className="kpis">
-      <Kpi k={st?.insights ? num(st.views) : "–"} l="views" sub={!acc.length ? "connect an account" : !st?.insights ? "needs the insights permission" : st.views == null ? "no numbers reported yet" : st.accountViews7d != null ? "last 7 days, all accounts" : "on posts we made"} />
-      <Kpi k={st?.insights ? num(st.reach) : "–"} l="accounts reached" sub={!acc.length ? "connect an account" : !st?.insights ? "needs the insights permission" : st.reach == null ? "no numbers reported yet" : st.accountReach7d != null ? "last 7 days (Instagram)" : "on posts we made"} />
-      <Kpi k={num(followers)} l="followers" sub={acc.length ? who : "connect an account"} />
+      <Kpi k={st?.insights ? num(st.views) : "–"} l="views" sub={!acc.length ? "" : !st?.insights ? "needs the insights permission" : st.views == null ? "no numbers reported yet" : st.accountViews7d != null ? "last 7 days, all accounts" : "on posts we made"} />
+      <Kpi k={st?.insights ? num(st.reach) : "–"} l="accounts reached" sub={!acc.length ? "" : !st?.insights ? "needs the insights permission" : st.reach == null ? "no numbers reported yet" : st.accountReach7d != null ? "last 7 days (Instagram)" : "on posts we made"} />
+      <Kpi k={num(followers)} l="followers" sub={acc.length ? who : ""} />
       <Kpi k={st ? String(st.publishedWeek) : "…"} l="posts published this week" sub={st ? `${st.published} in total` : ""} />
     </div>
     <div className="grid2">
       <div className="card"><div className="row" style={{ justifyContent: "space-between" }}><h2>Last 7 days</h2><span className="note">{st?.insights ? "views per day" : "posts per day"}</span></div>
         <div className="bars7">{(st?.days ?? []).map((x, i) => { const v = st?.insights ? x.views ?? 0 : x.posts;
           return <div key={i} title={`${x.day}: ${st?.insights ? num(x.views) + " views" : x.posts + " posts"}`}><i style={{ height: `${Math.max(3, (v / max) * 100)}%` }} /><span>{x.day}</span></div>; })}</div>
-        {st && !st.published && <p className="note">Nothing posted yet. Published posts show up here.</p>}</div>
+        {st && !st.published && <p className="note">No posts yet.</p>}</div>
       <div className="card"><div className="row" style={{ justifyContent: "space-between" }}><h2>Latest posts</h2><Link className="linkbtn" href="/studio/queue">Posting queue</Link></div>
         {st?.top.length ? <div className="list">{st.top.map((t) => <div key={t.videoId} className="item" style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}>
           <div><div className="t">{t.title}</div><div className="s">{new Date(t.at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}{t.permalink ? <> · <a href={t.permalink} target="_blank" rel="noreferrer">Open on {net(t.platform)}</a></> : null}</div></div>
           <div className="mom">{t.views != null ? num(t.views) : "–"}<small>views</small></div></div>)}</div>
           : <p className="note" style={{ marginTop: 10 }}>No published posts yet.</p>}</div>
     </div>
-    <div className="card" style={{ marginTop: 18 }}><div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap" }}><h2>Next 7 days</h2>
+    <div className="card dashboard-week"><div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap" }}><h2>Next 7 days</h2>
       <span className="note">{b.perDay} per posting day · {MODES.find((m) => m[0] === b.pmode)?.[1]} mode</span></div>
       <div className="week">{week.map((w) => <div key={w.name + w.date} className={"day" + (w.today ? " today" : "")}><h4>{w.name}<span>{w.date}</span></h4>
         {!w.on ? <span className="note">Off</span> : Array.from({ length: Math.max(b.perDay, w.posts.length) }, (_, j) => {
@@ -60,11 +59,10 @@ function BrandHome({ me }: { me: Me }) {
           return p ? <div key={j} className={"slot " + (p.status === "wait" ? "sl-wait" : p.status === "live" ? "sl-live" : "sl-sched")} title={p.title}>{p.status === "wait" ? "Needs OK" : p.status === "live" ? "Posted" : "Scheduled"}</div>
             : <div key={j} className="slot sl-make">Planned</div>;
         })}</div>)}</div></div>
-    {showReview && <div className="card" style={{ marginTop: 18 }}><div className="row" style={{ justifyContent: "space-between" }}><h2>Ready to review</h2><Link className="linkbtn" href="/studio/queue">See all</Link></div>
-      {waiting.length ? <div className="waitrack">{waiting.slice(0, 4).map((q) => <Link key={q.id} href="/studio/queue" className="vid" style={{ textDecoration: "none", color: "inherit" }}>
-        {q.videoId ? <VideoPhone id={q.videoId} title={q.title} small /> : <div className="phone" />}<b style={{ fontSize: 13 }}>{q.title}</b><span className="note">{q.when}</span></Link>)}</div>
+    {showReview && <div className="card dashboard-review"><div className="row" style={{ justifyContent: "space-between" }}><h2>Ready to review</h2><Link className="linkbtn" href="/studio/queue">See all</Link></div>
+      {waiting.length ? <div className="dashboard-review-list">{waiting.slice(0, 4).map((q) => <Link key={q.id} href="/studio/queue"><b>{q.title}</b><span className="note">{q.when}</span></Link>)}</div>
         : <p className="note" style={{ marginTop: 10 }}>Nothing waiting for your OK.</p>}</div>}
-  </>;
+  </div>;
 }
 function Kpi({ k, l, sub }: { k: string; l: string; sub?: string }) {
   return <div className="step"><div className="k">{k}</div><div className="l">{l}</div>{sub && <div className="note" style={{ fontSize: 12, marginTop: 2 }}>{sub}</div>}</div>;

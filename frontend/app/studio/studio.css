@@ -303,3 +303,19 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 .mpic{width:100%;max-width:280px;aspect-ratio:3/4;object-fit:cover;border-radius:14px;background:var(--bg);box-shadow:0 6px 24px -12px rgb(0 0 0/.35)}
 .mwait{display:grid;place-items:center;align-content:center;gap:10px;border:1px dashed var(--line);box-shadow:none}.mup{display:grid;justify-items:start}
 .pmascot img.pm{object-fit:cover}
+
+/* Compact brand dashboard; other Studio screens retain their own spacing. */
+.studio main:has(.brand-dashboard){padding-top:20px;padding-bottom:20px}
+.studio main:has(.brand-dashboard) .top{margin-bottom:14px}
+.brand-dashboard .card{padding:14px 16px}
+.brand-dashboard .connect,.brand-dashboard .kpis{margin-bottom:12px}
+.brand-dashboard .grid2{gap:12px}
+.brand-dashboard .bars7{height:76px;margin:8px 0 4px}
+.brand-dashboard .dashboard-week,.brand-dashboard .dashboard-review{margin-top:12px}
+.brand-dashboard .week{margin-top:8px}
+.brand-dashboard .day{min-height:82px;padding:7px;gap:4px}
+.brand-dashboard .slot{height:19px}
+.dashboard-review-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px;margin-top:8px}
+.dashboard-review-list a{display:flex;justify-content:space-between;gap:12px;color:inherit;text-decoration:none;font-size:13px}
+.dashboard-review-list a:hover b{text-decoration:underline}
+@media(max-width:760px){.dashboard-review-list{grid-template-columns:1fr}.brand-dashboard .grid2{grid-template-columns:1fr}}

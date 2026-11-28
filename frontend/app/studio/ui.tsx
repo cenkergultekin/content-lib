@@ -14,7 +14,7 @@ export function useMe() {
   return [me, setMe] as const;
 }
 
-export function Shell({ title, sub, actions, children, badge }: { title: string; sub?: string; actions?: React.ReactNode; children: (me: Me) => React.ReactNode; badge?: Record<string, number> }) {
+export function Shell({ title, sub, actions, children, badge }: { title: string | ((me: Me) => string); sub?: string; actions?: React.ReactNode; children: (me: Me) => React.ReactNode; badge?: Record<string, number> }) {
   const [me] = useMe();
   const [test, setTest] = useState(false);
   const path = usePathname();
@@ -36,7 +36,7 @@ export function Shell({ title, sub, actions, children, badge }: { title: string;
         </div>
       </nav>
       <main>
-        <div className="top"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{actions}</div>
+        <div className="top"><div><h1>{typeof title === "function" ? title(me) : title}</h1>{sub && <p>{sub}</p>}</div>{actions}</div>
         {children(me)}
       </main>
     </div>
