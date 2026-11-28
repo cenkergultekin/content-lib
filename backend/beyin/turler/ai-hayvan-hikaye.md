@@ -3,7 +3,7 @@ tip: tur
 ad: ai-hayvan-hikaye
 rota:
   kare: seedream-5-5
-  klip: h3-reference
+  klip: flux-3-max-i2v
   yedek_klip: omni-flash-1-2-reference
   ses: yerlesik
 kurallar:
@@ -18,12 +18,15 @@ kalip_kaynak:
   - '7703765129292221727'
   - '7704776768992840991'
   - '7705757016886742285'
-etiket: hayvan duygusal
+etiket: kedi hikayesi
 grup: hayvan hikayesi
 hareket: orta
 altyazi: true
 sure: 15
 insan: false
+karakter_tipi: stilize-insansi
+anlatim: altyazi
+viral_sure: 60-140 sn
 ---
 
 # ai-hayvan-hikaye
@@ -83,29 +86,35 @@ insan: false
 
 ## Şablon
 
-Yoksulluk ya da yalnızlıktan küçük bir kurtuluşa; tek duygusal yay, her çekim tek olay.
+Yoksul iki kardeş kedi, içeriden ışık sızan bir evi dışarıdan izler; biri çalışıp küçük bir mucize yaratır; son kare ilk karenin tersidir.
 
-- Grup: hayvan hikayesi. Hareket: orta. Süre: 15 sn, 4 çekim. Altyazı: var. İnsan yok.
-- Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): giydirilmiş iki yavru hayvan (kedi), fal tişörtü + gpu poor şapka. Storyboard karesi yok.
+- Grup: hayvan hikayesi. Hareket: orta. Süre: 15 sn, 7 çekim. Altyazı: var. Karakter tipi: stilize-insansi. Anlatım: altyazi. Viral örnek uzunluğu: 60-140 sn. İnsan yok.
+- Klip: `flux-3-max-i2v`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): İki yavru kedi: turuncu tekir ağabey ve beyaz yavru; Pixar tarzı, iri yaşlı gözler, yırtık örgü kazak (yoksulluk), sonra temiz kıyafet. Yetişkin kediler ve diğer hayvanlar figüran.. FLUX her çekimi o çekimin storyboard karesinden başlatır.
 - Viral örnekler: Dfaal04NcRF 27.2M, DfRkvMcvaH5 10.8M, 7705757016886742285 10M.
 
 ### Senaryo
 
-- Çekim 1, 0-3.8 sn: {kahraman} soğukta ya da yoksullukta, sıcak bir yere dışarıdan bakıyor
-- Çekim 2, 3.8-7.5 sn: {yardımcı} onu teselli ediyor, bir söz veriyor
-- Çekim 3, 7.5-11.3 sn: {kahraman} çalışıyor ya da çabalıyor, küçük bir başarı
-- Çekim 4, 11.3-15 sn: Kavuşma: ilk karenin tersi, artık içerideler
+- Çekim 1, 0-2.1 sn: Kar altında yavru, camdan sıcak evi izler
+- Çekim 2, 2.1-4.3 sn: Ağabeyi ona sarılır, söz verir
+- Çekim 3, 4.3-6.4 sn: Gece işe çıkar, 'We are hiring' ilanı
+- Çekim 4, 6.4-8.6 sn: Kafede çalışır, ilk maaşı alır
+- Çekim 5, 8.6-10.7 sn: Eve döner, kardeşinin gözlerini kapatır
+- Çekim 6, 10.7-12.9 sn: Hediye: küçük TV ve Noel ağacı
+- Çekim 7, 12.9-15 sn: İkisi kendi TV'lerinin başında; ilk karenin tersi
 
 ### Prompt iskeleti
 
 LLM senaryodaki süslü parantezleri (`{kahraman}` vb.) doldurur, her çekimi tek eylem ve bitiş pozuyla İngilizce yazar.
 
 ```text
-Vertical 9:16 hyperrealistic or Pixar-quality 3D video, 15 seconds, exactly 4 shots in this order with hard cuts. Characters look exactly like the reference images (Image 1, Image 2, ...) in every shot. No humans. No speech, no lip movement.
-Shot 1, 0 to 3.8 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
-Shot 2, 3.8 to 7.5 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
-Shot 3, 7.5 to 11.3 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
-Shot 4, 11.3 to 15 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Vertical 9:16 hyperrealistic or Pixar-quality 3D video, 15 seconds, exactly 7 shots in this order with hard cuts. Characters look exactly like the reference images (Image 1, Image 2, ...) in every shot. No humans. No speech, no lip movement.
+Shot 1, 0 to 2.1 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 2, 2.1 to 4.3 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 3, 4.3 to 6.4 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 4, 6.4 to 8.6 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 5, 8.6 to 10.7 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 6, 10.7 to 12.9 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 7, 12.9 to 15 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
 Sound: [diegetic sounds in order], [music].
 ```
 
@@ -115,5 +124,5 @@ Kompozitte ffmpeg drawtext, çekim başına bir satır, çok kısa İngilizce; k
 
 ### Varyantlar
 
-- **Part 1 cliffhanger:** Son çekim tehlikeyle biter, altyazı 'Part 2?'
-- **sessiz:** Altyazısız, yalnız müzik; duygu yüz ifadesinden
+- **son vuruş:** Son vuruş tuhaflığın beklenmedik sonucunu gösterir; hikâye kapanır, 'to be continued' yok.
+- **sessiz:** Yazısız, yalnız müzik; duygu yüzden

@@ -19,7 +19,10 @@ kurallar:
   - kompozit
   - maliyet
   - senaryo
-durum: sablon
+durum: kenarda
+karakter_tipi: stilize-insansi
+anlatim: sessiz
+viral_sure: bilinmiyor
 ---
 
 # hayvan aksiyon parodisi
@@ -28,7 +31,7 @@ durum: sablon
 
 Soygun ya da kovalamaca filmi parodisi; ciddi sinema dili, saçma hayvan davranışı.
 
-- Grup: hayvan hikayesi. Hareket: yogun. Süre: 15 sn, 4 çekim. Altyazı: yok. İnsan yok.
+- Grup: hayvan hikayesi. Hareket: yogun. Süre: 15 sn, 4 çekim. Altyazı: yok. Karakter tipi: stilize-insansi. Anlatım: sessiz. Viral örnek uzunluğu: bilinmiyor. İnsan yok.
 - Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): giydirilmiş kedi ekibi (karakter sayfası). Storyboard karesi yok.
 - Viral örnekler: Df15HBxoIr1 21.9M, 7704348358432902430 5.8M.
 

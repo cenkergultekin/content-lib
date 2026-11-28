@@ -1,0 +1,136 @@
+{
+ "id": "7703264171399433504",
+ "tur": "hayvan-pembe-dizi",
+ "izlenme": "4.4M",
+ "sure": 106.7,
+ "cekim_sayisi": 41,
+ "ort_cekim_sn": 2.6,
+ "anlatim": {
+  "araclar": [
+   "muzik",
+   "ekran_yazisi"
+  ],
+  "dil": "Belirgin bir konuşma ya da altyazı görünmüyor. Hikaye görüntü, mimik ve telefon mesajı kadrajı üzerinden anlatılıyor. Ses içeriği belirsiz.",
+  "ozet": "Pembe taytlı chihuahua kız arkadaşı, temizlikçi erkek arkadaşını kapıdan uğurlayıp patron husky'ye mesaj atar. Erkek arkadaş binanın dışından bunu görür, öfkeyle içeri dalar ve gardiyanlar tarafından atılır. Sonra sokakta zengin, şişman bir köpekle tanışır, onunla evlenir ve patron olur. Sonunda eski sevgilisi ile husky, cam temizleyici olarak iskelede çalışırken görülür."
+ },
+ "hikaye": {
+  "oncul": "Temizlikçi chihuahua erkek arkadaşı işe giderken, sevgilisi onu kapıda uğurlar ve onun gidişini fırsat bilip patron husky'yi arar.",
+  "istek": "Temizlikçi, sevgilisine sadık kalmak ve ilişkisini sürdürmek ister. Sevgili ise zengin patrona yaklaşmak ister.",
+  "ihtiyac": "Temizlikçinin ihtiyacı aldatıldığını fark etmesi ve kendine değer veren birini bulmaktır. Ayrıca haksızlığın bir bedeli olmasını bekler.",
+  "donus": "Aldatılan temizlikçi atıldıktan sonra zengin bir köpekle evlenerek patron konumuna yükselir. Aldatan çift ise iskelede cam silmeye düşer, roller tersine döner.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 5,
+    "ne_olur": "Kapıda 'Goodbye' paspası önünde veda sahnesi. Temizlikçi gider, sevgilisi onu uğurlar."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 5,
+    "son": 15,
+    "ne_olur": "Kız telefondan 'Baby, he's gone! Come see me now' yazar. Kırmızı spor arabayla husky gelir, kız arabaya koşar."
+   },
+   {
+    "ad": "baski",
+    "bas": 15,
+    "son": 28,
+    "ne_olur": "Temizlikçi bina dışında cam silerken kız arkadaşının patronla yakınlaştığını görür, fotoğrafı elinde öfkeyle sıkar."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 28,
+    "son": 41,
+    "ne_olur": "Temizlikçi camı kırıp içeri dalar, güvenlik görevlileri (sırtlanlar) onu yakalayıp dışarı taşır."
+   },
+   {
+    "ad": "donus",
+    "bas": 41,
+    "son": 63,
+    "ne_olur": "Sokakta haydutlar zengin, pembeli şişman köpeği rahatsız eder. Temizlikçi onları kovar ve onunla tanışır."
+   },
+   {
+    "ad": "odul",
+    "bas": 63,
+    "son": 90,
+    "ne_olur": "Düğün töreni ve evlilik. Temizlikçi takım elbiseli damat olur, ardından lüks ofiste patron koltuğuna oturur."
+   },
+   {
+    "ad": "kapanis",
+    "bas": 90,
+    "son": 106.7,
+    "ne_olur": "Eski sevgili ile husky şok olur, iskelede cam siler. Husky ağlar. Roller tamamen tersine döner."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "anlati",
+  "aciklama": "Klasik ihanet ve intikam kurgusu: aldatılma, aşağılanma, yeni bir tanışma, yükseliş ve rollerin tersine dönmesi şeklinde doğrusal ilerler. Her sahne yeni bir mekânda geçer (kapı, araba, bina cephesi, ofis, sokak, düğün, patron odası, iskele).",
+  "basamaklar": []
+ },
+ "kesmeler": [
+  {
+   "zaman": 7.73,
+   "tur": "ziplama",
+   "neden": "Telefon ekranına yakın plan, mesajı okunur kılmak için."
+  },
+  {
+   "zaman": 10.43,
+   "tur": "sert",
+   "neden": "Evden dışarı, kırmızı spor arabaya geçiş. Husky'nin gelişi."
+  },
+  {
+   "ad_not": "",
+   "zaman": 19.77,
+   "tur": "tepki",
+   "neden": "Temizlikçinin bina dışında fotoğrafa bakması ve sevgilinin ofiste olduğu ortaya çıkar."
+  },
+  {
+   "zaman": 22.87,
+   "tur": "acilim",
+   "neden": "Cam arkasındaki ofis sahnesi, ihaneti gösterir."
+  },
+  {
+   "zaman": 32.97,
+   "tur": "sert",
+   "neden": "Temizlikçi camı kırıp içeri girer, öfke patlaması."
+  },
+  {
+   "zaman": 35.03,
+   "tur": "acilim",
+   "neden": "Sırtlan korumaların ve patronun geniş kadrajı, güç dengesini gösterir."
+  },
+  {
+   "zaman": 50.23,
+   "tur": "zaman_atlama",
+   "neden": "Sokak sahnesine geçiş, yeni hikaye parçası başlar."
+  },
+  {
+   "zaman": 70.3,
+   "tur": "zaman_atlama",
+   "neden": "Düğün sahnesine geçiş, uzun plan ödül anıdır."
+  },
+  {
+   "zaman": 84.67,
+   "tur": "zaman_atlama",
+   "neden": "Ofis sahnesinde yeni patron olarak ortaya çıkış."
+  },
+  {
+   "zaman": 96.73,
+   "tur": "tepki",
+   "neden": "Eski sevgili ve husky'nin şok yüzleri, finale geçiş."
+  },
+  {
+   "zaman": 100.57,
+   "tur": "hizlanan_montaj",
+   "neden": "İskele sahnesi, rollerin tersine dönmesini vurgulayan hızlı kesmeler."
+  }
+ ],
+ "ekran_yazisi": [
+  "Goodbye",
+  "Baby, he's gone! Come see me now",
+  "Handsome Husky",
+  "Funny Animal World"
+ ],
+ "tekrar_eden_kalip": "Giyimli köpek karakterlerle pembe dizi tarzı ihanet-intikam hikayesi kur: sadık ama düşük statülü bir karakter aldatılır, aşağılanır ve atılır. Ardından şans eseri zengin biriyle karşılaşıp yükselir. Aldatanlar en sonda onun eski işine düşerek roller tersine döner. Her sahneyi farklı bir mekânda ve kısa çekimlerle (1-3 sn) ver. Mesaj ekranı gibi okunur ara kadrajlar kullan, tepki yakın planları ve yüz ifadeleriyle duyguyu vurgula. Düğün gibi ödül sahnesini uzun tut, finali rol değişimiyle kapat. Sabit bir kanal imi (köşede logo) bırak."
+}

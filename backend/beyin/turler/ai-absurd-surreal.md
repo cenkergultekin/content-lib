@@ -3,7 +3,7 @@ tip: tur
 ad: ai-absurd-surreal
 rota:
   kare: seedream-5-5
-  klip: h3-reference
+  klip: flux-3-max-i2v
   yedek_klip: omni-flash-1-2-reference
   ses: yerlesik
 kurallar:
@@ -13,7 +13,7 @@ kurallar:
   - kompozit
   - maliyet
   - senaryo
-durum: sablon
+durum: kenarda
 kalip_kaynak:
   - DfFHbUWvNO8
   - DfMTYghR_fQ
@@ -24,6 +24,9 @@ hareket: orta
 altyazi: false
 sure: 10
 insan: false
+karakter_tipi: gercekci-giydirilmis
+anlatim: sessiz
+viral_sure: 10-22 sn
 ---
 
 # ai-absurd-surreal
@@ -79,7 +82,7 @@ Tek, net, hiperrealist bir absürt ya da felaket imgesi seç (iki ayaklı hayvan
 
 İlk saniyede tek 'olmaz böyle şey' imgesi; ölçek büyür, geçiş duman ya da bulutla gizlenir, sonda en büyük görüntü.
 
-- Grup: absürt. Hareket: orta. Süre: 10 sn, 3 çekim. Altyazı: yok. İnsan yok.
+- Grup: absürt. Hareket: orta. Süre: 10 sn, 3 çekim. Altyazı: yok. Karakter tipi: gercekci-giydirilmis. Anlatım: sessiz. Viral örnek uzunluğu: 10-22 sn. İnsan yok.
 - Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): maskot: gerçekçi mor kaplan, fal tişörtü + gpu poor şapka. Storyboard karesi yok.
 - Viral örnekler: DfMTYghR_fQ 37.8M, DfZ4JPppE4F 19.5M, DfFHbUWvNO8 6.2M.
 

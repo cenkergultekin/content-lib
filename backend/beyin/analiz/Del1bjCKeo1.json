@@ -1,0 +1,137 @@
+{
+ "id": "Del1bjCKeo1",
+ "tur": "obje-tuhaf-dert",
+ "izlenme": "7.8M",
+ "sure": 60.1,
+ "cekim_sayisi": 20,
+ "ort_cekim_sn": 3.01,
+ "anlatim": {
+  "araclar": [
+   "altyazi",
+   "seslendirme",
+   "diyalog",
+   "ekran_yazisi"
+  ],
+  "dil": "İngilizce (altyazılı seslendirme)",
+  "ozet": "Gümüş kaşık karakter, ağzından tavuk budu ağacı büyüyen hamile eşini hastaneye yetiştirir. Tedavi parası için ağaçtaki tavukları pazarda satar, parayı doktora (tencere başlı) verir. Doktor testereyle ağaca yaklaşınca video 'to be continued' ile biter."
+ },
+ "hikaye": {
+  "oncul": "Bardak başlı hamile eşin ağzından tavuk budu yetiştiren bir ağaç çıkıyor. Kaşık koca bahçede hortumla çiçek suluyor.",
+  "istek": "Eşini kurtarmak, tedavisini yaptırmak.",
+  "ihtiyac": "Tedavi için para bulmak.",
+  "donus": "Tavuk budu ağacı hem derdin kaynağı hem de çözüm: budlar satılıp para olur. Sonda doktor ağacı testereyle kesmeye hazırlanır, yeni bir risk doğar.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 2.73,
+    "ne_olur": "Uyuyan hamile bardak başlı eşin ağzından tuhaf bir ağaç çıkar, dallarında tavuk budları asılıdır."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 2.73,
+    "step": 0,
+    "son": 6.83,
+    "ne_olur": "Kaşık bahçede hortumla çiçek suluyor, şaşkın yüz yapıyor ve koşmaya başlıyor."
+   },
+   {
+    "ad": "baski",
+    "bas": 6.83,
+    "son": 15.83,
+    "ne_olur": "Kaşık ağacı görüp şok olur, bir tavuk budu koparır ve eşini tekerlekli sandalyeyle ambulansa taşır."
+   },
+   {
+    "ad": "baski",
+    "bas": 15.83,
+    "son": 30.77,
+    "ne_olur": "Hastanede tencere başlı doktor tedavinin pahalı olduğunu söyler, kaşık çaresiz kalır."
+   },
+   {
+    "ad": "donus",
+    "bas": 30.77,
+    "son": 37.2,
+    "ne_olur": "Kaşık yatak odasında tavuk budlarını toplar ve 'hepsini satacağız' diyerek çözümü bulur."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 37.2,
+    "son": 45.83,
+    "ne_olur": "Kaşık pazarda tavuk budu satar, tencere ve tava başlı müşteriler para uzatır."
+   },
+   {
+    "ad": "odul",
+    "bas": 45.83,
+    "son": 50.77,
+    "ne_olur": "Eşini ambulansla hastaneye geri götürür ve para dolu çuvalı doktora uzatır."
+   },
+   {
+    "ad": "devam_edecek",
+    "bas": 50.77,
+    "son": 60.12,
+    "ne_olur": "Doktor testereyle ağacı kesmeye hazırlanır, eş acıyla bağırır, kaşık dehşete düşer, 'TO BE CONTINUED' çıkar."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "anlati",
+  "aciklama": "Sorun, çare ve ödeme sırasıyla doğrusal ilerler: dert fark edilir, hastaneye gidilir, para bulunur, ödeme yapılır, tedavi başlarken video yarım kalır.",
+  "basamaklar": []
+ },
+ "kesmeler": [
+  {
+   "zaman": 1.47,
+   "tur": "acilim",
+   "neden": "Geniş kadrajdan ağaç ve ağız detayına yaklaşarak absürt görüntüyü gösterir."
+  },
+  {
+   "zaman": 2.73,
+   "tur": "sert",
+   "neden": "Eşten kaşık karaktere geçerek asıl kahramanı tanıtır."
+  },
+  {
+   "zaman": 3.3,
+   "tur": "tepki",
+   "neden": "Kaşığın şaşkın yüzüne yakın plan, duygu vurgusu."
+  },
+  {
+   "zaman": 6.83,
+   "tur": "ayni_kadraj_yeni_durum",
+   "neden": "Aynı bahçede kaşık ağacı fark edip şok olur."
+  },
+  {
+   "zaman": 15.83,
+   "tur": "zaman_atlama",
+   "neden": "Bahçeden hastaneye, doktorla yüzleşmeye geçiş."
+  },
+  {
+   "zaman": 37.2,
+   "tur": "zaman_atlama",
+   "neden": "Yatak odasından kalabalık pazara geçerek çözümün uygulanışını gösterir."
+  },
+  {
+   "zaman": 45.83,
+   "tur": "zaman_atlama",
+   "neden": "Satıştan sonra tekrar ambulans ve hastaneye dönüş."
+  },
+  {
+   "zaman": 51.47,
+   "tur": "tepki",
+   "neden": "Doktorun testereyle tehdit edici görüntüsü, gerilim kurar."
+  },
+  {
+   "zaman": 58.27,
+   "tur": "tepki",
+   "neden": "Eşin acısı ve kaşığın dehşeti ile bölüm sonu."
+  }
+ ],
+ "ekran_yazisi": [
+  "OH MY GOD DARLING ARE YOU ALRIGHT",
+  "COULD YOU",
+  "WE'LL SELL ALL THESE CHICKEN DRUMSTICKS",
+  "DOCTOR HERE'S THE FULL",
+  "TO BE CONTINUED",
+  "OH",
+  "DOCTOR"
+ ],
+ "tekrar_eden_kalip": "Obje karakterli, absürt bir dert (ağızdan ağaç çıkması) ve sevgili kurtarma motivasyonuyla başla. Kısa çekimlerle sorunu göster, kahramanı şok yüzüyle tanıt. Hastane sahnesinde baskı kur (pahalı tedavi), sonra derdin kendisinden doğan çözümü (ağaçtaki tavukları satmak) bul. Pazar sahnesiyle çabayı göster, para dolu çuvalla ödüllendir, ardından tedavi anında tehditkâr bir kapanışla (testere) yarım bırakıp 'TO BE CONTINUED' yaz. Yapay zekâ görselleri, İngilizce altyazılı sesli diyalog, sık mekân değişimi ve yakın plan duygu kareleri kullan."
+}

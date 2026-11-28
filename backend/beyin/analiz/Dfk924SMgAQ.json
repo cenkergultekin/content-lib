@@ -1,0 +1,117 @@
+{
+ "id": "Dfk924SMgAQ",
+ "tur": "minyatur-dunya",
+ "izlenme": "5M",
+ "sure": 30.1,
+ "cekim_sayisi": 5,
+ "ort_cekim_sn": 6.02,
+ "anlatim": {
+  "araclar": [
+   "muzik"
+  ],
+  "dil": "yok",
+  "ozet": "Üç ayrı minyatür felakette (baraj çatlağı, petrol sızıntılı liman, sel basmış sokak) dev bir el sıcak silikon tabancası, pamuklu çubuk ve sünger gibi gündelik aletlerle sorunu çözer; minik insanlar sevinç gösterir. Karede yazı veya konuşma görünmüyor, hikâye tamamen görüntüyle anlatılıyor."
+ },
+ "hikaye": {
+  "oncul": "Minyatür dünyada üç ayrı kriz var: çatlayan barajdan akan çamurlu su, limanı kaplayan siyah petrol ve sel altında kalmış mahalle sokağı.",
+  "istek": "Sarı yağmurluklu minik sakinler felaketin durmasını ve yaşam alanlarının kurtarılmasını istiyor.",
+  "ihtiyac": "Sızıntıyı kapatacak, kirliliği ve suyu çekecek bir müdahale. Karede dev elden başka çözüm gücü görünmüyor.",
+  "donus": "Dev el sıradan bir aletle sorunu giderir: silikon tabancayla çatlak kapanır, pamuklu çubuklar petrolü emer, sünger seli çeker. Sonunda sakinler el sallayıp sevinir.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 2,
+    "ne_olur": "Çatlak barajdan çamurlu su fışkırır, minikler paniğe kapılmış halde bakar, dev elde sıcak silikon tabancası belirir."
+   },
+   {
+    "ad": "baski",
+    "bas": 2,
+    "son": 6.83,
+    "ne_olur": "Tabancadan akan silikon çatlağı doldurmaya başlar, su akışı yavaşlar."
+   },
+   {
+    "ad": "odul",
+    "bas": 6.83,
+    "son": 10,
+    "ne_olur": "Baraj kapanır, sarı yağmurluklu minikler zıplayıp kollarını kaldırarak sevinir."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 10,
+    "son": 12.2,
+    "ne_olur": "İkinci kriz: petrol kaplı limanda tekneler ve balıkçılar dururken el iki pamuklu çubuk tutar."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 12.2,
+    "son": 16,
+    "ne_olur": "Çubuklar suya dalıp siyah petrolü emer, sonra petrol damlayarak sıkılır."
+   },
+   {
+    "ad": "odul",
+    "bas": 16,
+    "son": 20,
+    "ne_olur": "Liman suyu berraklaşır, balıkçılar kollarını kaldırıp kutlar."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 20,
+    "son": 23.5,
+    "ne_olur": "Üçüncü kriz: sel basmış sokakta arabalar ve minikler çamurlu suyla boğuşur, el sünger tutar."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 23.5,
+    "son": 25.5,
+    "ne_olur": "Sünger suyu emer, yol ortasında kuru alan açılır."
+   },
+   {
+    "ad": "odul",
+    "bas": 25.5,
+    "son": 28.13,
+    "ne_olur": "Sokak kurur, minikler yolun ortasında kol sallayıp sevinir, parıltılar uçuşur."
+   },
+   {
+    "ad": "kapanis",
+    "bas": 28.13,
+    "son": 30.11,
+    "ne_olur": "Yakın planda iki çocuk (sarı ve mavi yağmurluklu) gülümseyip el sallar."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "tirmanma",
+  "aciklama": "Aynı kalıp üç kez tekrarlanır: kriz, gündelik bir aletle çözüm, sevinç. Her turda sahne daha geniş ve kriz daha büyük hale gelir (baraj çatlağı, liman, bütün mahalle). Son çekim sonucu tek bir yüze yaklaştırır.",
+  "basamaklar": [
+   "Baraj çatlağı silikon tabancayla kapanır",
+   "Petrol kaplı liman pamuklu çubuklarla temizlenir",
+   "Sel basmış sokak süngerle kurutulur",
+   "Kurtulan çocukların yakın plan sevinci"
+  ]
+ },
+ "kesmeler": [
+  {
+   "zaman": 6.83,
+   "tur": "sert",
+   "neden": "Baraj çözümü bitince geniş kadrajda sevinç gösterilir, sonuç net okunur."
+  },
+  {
+   "zaman": 10,
+   "tur": "sert",
+   "neden": "Yeni felakete ve yeni alete geçiş, tekrar eden turun başlangıcı."
+  },
+  {
+   "zaman": 20,
+   "tur": "sert",
+   "neden": "Üçüncü ve en büyük felaket sahnesine geçilir."
+  },
+  {
+   "zaman": 28.13,
+   "tur": "acilim",
+   "neden": "Geniş sokaktan çocukların yakın plan yüzlerine yaklaşılır, duygusal kapanış verilir."
+  }
+ ],
+ "ekran_yazisi": [],
+ "tekrar_eden_kalip": "Minyatür dünyada, sarı yağmurluklu minik sakinlerin yaşadığı gerçekçi bir felaketle başla (baraj çatlağı, petrol sızıntısı, sel). Dev bir el aynı kadrajda sıradan bir ev aleti getirir (silikon tabancası, pamuklu çubuk, sünger). Aletin sorunu çözdüğünü tek, anlaşılır bir hareketle göster (kapatma, emme, çekme). Hemen ardından minikler kol kaldırıp sevinir. Bu kriz, çözüm, sevinç turunu 3 kez, giderek büyüyen sahnelerle tekrarla. Sonda yakın planda iki çocuğun el sallamasıyla bitir. Yazı ve konuşma kullanma, yalnızca görüntü ve müzik taşısın. Kesmeler sert, her tur başında yeni sahne."
+}

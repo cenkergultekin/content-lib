@@ -1,0 +1,73 @@
+{
+ "id": "DeDP7vIPOW5",
+ "tur": "vahsi-yasam",
+ "izlenme": "2.5M",
+ "sure": 15,
+ "cekim_sayisi": 1,
+ "ort_cekim_sn": 15.04,
+ "anlatim": {
+  "araclar": [
+   "yok"
+  ],
+  "dil": "yok",
+  "ozet": "Karelerde yazı, seslendirme ya da altyazı görünmüyor; hikayeyi tek kesintisiz çekimdeki görüntü taşıyor: bir deniz kartalı okyanus üzerinde alçalıp bir kılıç balığını yakalıyor. Verilen konsept (kar leoparı ve kurtlar) görüntüyle uyuşmuyor, karelerde kar leoparı yok."
+ },
+ "hikaye": {
+  "oncul": "Açık okyanus üzerinde bir kartal, su yüzeyinde yüzen bir kılıç balığını fark ediyor.",
+  "istek": "Kartal balığı yakalamak istiyor.",
+  "ihtiyac": "Belirsiz; görüntüde açık bir ihtiyaç gösterilmiyor, muhtemelen beslenme.",
+  "donus": "Yok; balık yakalanır ve hikaye başarılı avla biter.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 2,
+    "ne_olur": "Kartal kanatları açık, pençeleri aşağıda balığın üstünde süzülüyor; balık su yüzünde sıçrıyor."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 2,
+    "son": 5,
+    "ne_olur": "Kartal balığı takip ederek alçalıyor, balık yüzeyde yüzmeye devam ediyor."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 5,
+    "son": 8,
+    "ne_olur": "Kartal kameraya doğru dalıyor, pençeler öne uzanıyor, balığa yaklaşıyor."
+   },
+   {
+    "ad": "baski",
+    "bas": 8,
+    "son": 10,
+    "ne_olur": "Kartal suya çarpıyor, büyük bir su patlaması kadrajı kaplıyor."
+   },
+   {
+    "ad": "odul",
+    "bas": 10,
+    "son": 13,
+    "ne_olur": "Kartal sıçrayan sulardan balığı pençelerinde ve gagasında yakalamış olarak çıkıyor."
+   },
+   {
+    "ad": "kapanis",
+    "bas": 13,
+    "son": 15,
+    "ne_olur": "Kartal balığı havaya kaldırıp süzülüyor; ışıltılı deniz arka planda."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "anlati",
+  "aciklama": "Tek çekimde av sırası ilerliyor: süzülme, takip, dalış, su çarpması, yakalama, havalanma. Kamera kartalı yakından izleyerek gerilimi artırıyor ve yakalamayla çözüyor.",
+  "basamaklar": []
+ },
+ "kesmeler": [
+  {
+   "zaman": 0,
+   "tur": "yok",
+   "neden": "Tüm video tek kesintisiz çekim; ffmpeg kesme tespit etmedi. Hareket kartalın dalışı ve su sıçramasıyla yönlendiriliyor."
+  }
+ ],
+ "ekran_yazisi": [],
+ "tekrar_eden_kalip": "Tek kesintisiz çekimde, gerçekçi görünen AI üretimi bir avcı hayvan sahnesi: açık ve geniş bir mekânda av ile avcı baştan kadrajda, ardından avcı yaklaşır, dalış ve çarpma anında büyük bir su patlaması yaşanır, avı yakalamış halde havalanarak biter. Yazı ve ses gerekmez; sinematik alçak açı, yavaş çekim hissi, ayrıntılı tüy ve su damlası dokusu ve yakın plana doğru artan tempo izleyiciyi tutar. Yakalama anı videonun ortasında zirve yapar, son bölüm ödülü gösterir."
+}

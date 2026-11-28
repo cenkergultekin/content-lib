@@ -6,7 +6,7 @@ grup: oyun reklamı
 rota:
   kare: seedream-5-5
   klip: omni-flash-1-2-reference
-  yedek_klip: h3-reference
+  yedek_klip: flux-3-max-i2v
   ses: yerlesik
 hareket: yogun
 altyazi: true
@@ -20,24 +20,27 @@ kurallar:
   - maliyet
   - senaryo
 durum: sablon
+karakter_tipi: stilize-insansi
+anlatim: altyazi
+viral_sure: 15-30 sn
 ---
 
 # strateji oyun reklamı
 
 ## Şablon
 
-Sinematik strateji oyunu reklamı: küçük köy, ordu büyür, dev savaş, kale yükselir; sonda 'Build your kingdom' kartı.
+Küçük köy saldırı altında, komutan orduyu toplar, dev savaş, kale altın ışıkla yükselir; son kart.
 
-- Grup: oyun reklamı. Hareket: yogun. Süre: 15 sn, 4 çekim. Altyazı: var. İnsan yok.
-- Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): maskot komutan (mor kaplan zırhlı), ordular ve kale. Storyboard karesi yok.
-- Viral örnekler: doğrulanmadı: Rise of Kingdoms reklam kalıbı, vidIQ kredisi bitti.
+- Grup: oyun reklamı. Hareket: yogun. Süre: 15 sn, 4 çekim. Altyazı: var. Karakter tipi: stilize-insansi. Anlatım: altyazi. Viral örnek uzunluğu: 15-30 sn. İnsan yok.
+- Klip: `omni-flash-1-2-reference`, yedek `flux-3-max-i2v`. Karakter görseli seedream 5.5 (0,05 $): Zırhlı hayvan komutan, ordular ve kale.. Storyboard karesi yok.
+- Viral örnekler: doğrulanmadı: Rise of Kingdoms reklam kalıbı.
 
 ### Senaryo
 
-- Çekim 1, 0-3.8 sn: Kanca: küçük ahşap köy saldırı altında
-- Çekim 2, 3.8-7.5 sn: Komutan {maskot} orduyu toplar
-- Çekim 3, 7.5-11.3 sn: Dev meydan savaşı, kuş bakışı
-- Çekim 4, 11.3-15 sn: Kale altın ışıkla yükselir, son kart
+- Çekim 1, 0-3.8 sn: Köy saldırı altında
+- Çekim 2, 3.8-7.5 sn: Komutan orduyu toplar
+- Çekim 3, 7.5-11.3 sn: Dev savaş, kuş bakışı
+- Çekim 4, 11.3-15 sn: Kale yükselir, son kart
 
 ### Prompt iskeleti
 
@@ -60,5 +63,5 @@ Kompozitte ffmpeg drawtext, çekim başına bir satır, çok kısa İngilizce; k
 
 ### Varyantlar
 
-- **seçim:** İki yol: savaş ya da ittifak, ekranda seçim butonu
-- **yavaş çekim siyah-beyaz son:** Son çekim 2-3 sn yavaş çekime iner, görüntü siyah-beyaza döner, ses tek bir notada kalır; yazı yok. ffmpeg ile kurguda: son 3 sn `setpts=2*PTS,hue=s=0`.
+- **seçim:** İki yol: savaş ya da ittifak
+- **yavaş çekim siyah-beyaz son:** Son çekim 2-3 sn yavaş çekime iner, siyah-beyaza döner, ses kısılır; yazı yok (lib/kurgu.ts sbSon).

@@ -1,0 +1,141 @@
+{
+ "id": "7705910682461506822",
+ "tur": "yemek-intikam",
+ "izlenme": "2.5M",
+ "sure": 130.5,
+ "cekim_sayisi": 24,
+ "ort_cekim_sn": 5.44,
+ "anlatim": {
+  "araclar": [
+   "altyazi",
+   "seslendirme",
+   "ekran_yazisi"
+  ],
+  "dil": "İngilizce (karedeki altyazılardan)",
+  "ozet": "Haber ekranında psikiyatri hastanesinden kaçan tehlikeli bir hastanın duyurulduğu, sokaktaki muz adamın bu hasta olduğu ve sonra küçük bir şeftali kıza, ardından çilek kadına yaklaştığı bir meyve-karakter gerilim hikayesi; kesin olay örgüsü belirsiz."
+ },
+ "hikaye": {
+  "oncul": "Yeşil elma kadın evde televizyonda hastaneden kaçan tehlikeli bir hastanın haberini izler. Ardından sokakta, muz suratlı, üstü başı kirli bir adamla karşılaşır ve elindeki gazetede aynı kaçış haberi vardır.",
+  "istek": "Muz adam, kadına ve çevresine bir şey söylemek veya anlatmak istiyor gibi görünüyor (altyazıda 'say', 'important'). Kesin isteği belirsiz.",
+  "ihtiyac": "Muz adamın ihtiyacı belirsiz. Karelerden aile, ebeveyn ve intikam ya da kabul görme arayışı sezilebilir, ancak kesin değil.",
+  "donus": "Kesin dönüş belirsiz. Muz adamın başta tehdit gibi görünmesi, sonra çocuğa ve ebeveynlere yönelmesi, sonunda çilek kadını takip etmesi bakış açısını değiştiriyor olabilir.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 13.5,
+    "ne_olur": "Yeşil kadın evde tırnak törpülerken TV'de 'Dangerous patient escapes psychiatric hospital' haberini izler."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 13.5,
+    "son": 27.6,
+    "ne_olur": "Sokakta muz adamla karşılaşır, elindeki gazetede kaçış haberi görünür ve adam yakınlaşır."
+   },
+   {
+    "ad": "baski",
+    "bas": 27.6,
+    "son": 35.5,
+    "ne_olur": "Kadın korkuyla bağırır, çevredeki kadınlar muz adamı işaret edip 'crazy' diye tepki verir, ardından kalabalık yürüyüp uzaklaşır."
+   },
+   {
+    "ad": "donus",
+    "bas": 35.5,
+    "son": 49.5,
+    "ne_olur": "Muz adam arka sokakta yalnız kalır, ağlayan şeftali kız belirir ve adam kıza ('your...') seslenir. Duygusal ton değişir."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 49.5,
+    "son": 66,
+    "ne_olur": "Kız ('my... parents') ailesinden söz eder, muz adam onu bir kapıya götürür ve gülümseyerek uzaklaşır."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 66,
+    "son": 88,
+    "ne_olur": "Anne telefonda panikler, polis karakolunda ekip toplanır, muz adam çalılıktan çilek kadını gizlice izler."
+   },
+   {
+    "ad": "baski",
+    "bas": 88,
+    "son": 113.3,
+    "ne_olur": "Muz adam geceleyin Strawberina'ya yaklaşır, 'sweetheart', 'you', 'believe', 'wife' sözleriyle yüzleşme yaşanır."
+   },
+   {
+    "ad": "kapanis",
+    "bas": 113.3,
+    "son": 130.5,
+    "ne_olur": "Çilek kadın sert bakar, sonra telefonla gülerek birini arar ('immediately'). Muz adam yanında çaresiz kalır; kapanış intikam ya da tuzak ima eder."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "anlati",
+  "aciklama": "Haber duyurusuyla tehdit kurulur, ardından aynı karakter başka kurbanlara (çocuk, çilek kadın) yönelince gerilim ve belirsizlik artar. Sonda güç dengesi çilek kadının lehine döner gibi görünür.",
+  "basamaklar": []
+ },
+ "kesmeler": [
+  {
+   "zaman": 13.53,
+   "tur": "zaman_atlama",
+   "neden": "Evden sokağa geçiş, tehdidin haberden gerçeğe taşınması."
+  },
+  {
+   "zaman": 25.77,
+   "tur": "tepki",
+   "neden": "Muz adamın yakın plan korkutucu yüzü ile kadının tepkisi arasında gidip gelme."
+  },
+  {
+   "zaman": 31.1,
+   "tur": "tepki",
+   "neden": "Çevredeki kadınların korkulu ve öfkeli tepkisi."
+  },
+  {
+   "zaman": 42.87,
+   "tur": "sert",
+   "neden": "Muz adamdan ağlayan şeftali kıza ani duygusal geçiş."
+  },
+  {
+   "zaman": 60.7,
+   "tur": "zaman_atlama",
+   "neden": "Sahne kız ve muz adamın bir kapı önüne geldiği yere atlıyor."
+  },
+  {
+   "zaman": 66,
+   "tur": "sert",
+   "neden": "Telefonla panikleyen anneye geçiş, konu aile tarafına kayıyor."
+  },
+  {
+   "zaman": 81.97,
+   "tur": "acilim",
+   "neden": "Polis karakolu ile olayın büyüdüğü gösteriliyor."
+  },
+  {
+   "zaman": 87.67,
+   "tur": "sert",
+   "neden": "Gece sahnesi ve gizlice izleme ile yeni hedef tanıtılıyor."
+  },
+  {
+   "zaman": 92.1,
+   "tur": "hizlanan_montaj",
+   "neden": "Muz adam ve çilek kadın arasında kısa kesmelerle gerilim yükseliyor."
+  },
+  {
+   "zaman": 113.27,
+   "tur": "tepki",
+   "neden": "Çilek kadının uzun yakın planı, finaldeki bakış kırılmasını hazırlıyor."
+  }
+ ],
+ "ekran_yazisi": [
+  "DANGEROUS",
+  "WAIT",
+  "THERE'S",
+  "SAY",
+  "IMPORTANT",
+  "CRAZY",
+  "STRAWBERINA",
+  "IMMEDIATELY"
+ ],
+ "tekrar_eden_kalip": "Yapay zekayla üretilmiş, insan davranışlı meyve karakterlerle kısa dikey melodram: açılışta haber ekranı veya gazete ile tehdit duyurulur, korkutucu görünen karakter yakın planla tanıtılır, sonra ani bir duygusal sahneyle (ağlayan çocuk) algı bozulur. Anlatım, her kelimeyi büyük harfle vurgulayan altyazı ve sürekli seslendirmeyle taşınır. Kesmeler sık ve tepki odaklıdır; mekan sokak, ev, karakol, gece bahçesi arasında değişir. Final, yeni bir kurbanın ya da intikamcının yüzüne yakın plan ve telefon aramasıyla bir sonraki bölüme veya intikam hamlesine kapı açar. Not: olay örgüsü yalnızca orta karelerden çıkarıldı, bazı bağlantılar belirsiz."
+}

@@ -17,5 +17,7 @@ export type Uretim = {
   tahmini_usd: number;
   uyarilar?: string[];
   asama: "kareler" | "bitti" | "hata" | "kuru";
+  hata?: string;
+  karakterler?: { ad: string; sheet?: { gorsel?: string } }[];
   sahneler: { ne_olur: string; kamera: string; ses: string; sure: number; gorsel?: string; ekran_yazisi?: string }[];
 };

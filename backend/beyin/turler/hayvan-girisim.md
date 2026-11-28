@@ -5,7 +5,7 @@ etiket: hayvan girişim
 grup: hayvan hikayesi
 rota:
   kare: seedream-5-5
-  klip: h3-reference
+  klip: flux-3-max-i2v
   yedek_klip: omni-flash-1-2-reference
   ses: yerlesik
 hareket: orta
@@ -19,7 +19,10 @@ kurallar:
   - kompozit
   - maliyet
   - senaryo
-durum: sablon
+durum: kenarda
+karakter_tipi: stilize-insansi
+anlatim: sessiz
+viral_sure: ~73 sn
 ---
 
 # hayvan girişim
@@ -28,7 +31,7 @@ durum: sablon
 
 Çöpten imparatorluğa hızlı montaj: absürt bir bolluk anı, iş kurma, zenginlik, sonda kovalamaca.
 
-- Grup: hayvan hikayesi. Hareket: orta. Süre: 15 sn, 4 çekim. Altyazı: yok. İnsan yok.
+- Grup: hayvan hikayesi. Hareket: orta. Süre: 15 sn, 4 çekim. Altyazı: yok. Karakter tipi: stilize-insansi. Anlatım: sessiz. Viral örnek uzunluğu: ~73 sn. İnsan yok.
 - Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): iki giydirilmiş güvercin ya da sokak hayvanı. Storyboard karesi yok.
 - Viral örnekler: 7682334344362396950 1.4M, DgMdfsfBleT 644.5K.
 

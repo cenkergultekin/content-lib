@@ -1,0 +1,130 @@
+{
+ "id": "De7WfPqCQqv",
+ "tur": "imparatorluk-montaji",
+ "izlenme": "3.4M",
+ "sure": 62,
+ "cekim_sayisi": 12,
+ "ort_cekim_sn": 5.17,
+ "anlatim": {
+  "araclar": [
+   "muzik",
+   "ekran_yazisi"
+  ],
+  "dil": "belirsiz (karelerde konuşma metni yok; büyük olasılıkla müzik ve ses efektleri)",
+  "ozet": "Odun kafalı turuncu karakter çöpteki üzümlerle sahte içki üretip satar, parayı ve mekânı büyüterek VIP bar sahibi olur, sonunda polisten yatla kaçar. Hikaye neredeyse tamamen görüntüyle anlatılıyor."
+ },
+ "hikaye": {
+  "oncul": "Odun kafalı turuncu karakter çöp yığınında bozulmuş mor üzümleri topluyor.",
+  "istek": "Üzümleri içki diye satıp zengin olmak ve bir iş imparatorluğu kurmak.",
+  "ihtiyac": "Belirsiz; kareler zenginlik ve statü arzusunu gösteriyor, derin bir ihtiyaç net değil.",
+  "donus": "Karakter, çöp üzümden sahte içki yapıp satan bir dolandırıcıyken takım elbiseli VIP bar patronuna dönüşüyor. Son karede polisler karşısına çıkıyor; ardından yatla kaçış beklentisi var (kare yatı gösteriyor, kaçış tam görünmüyor).",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 5.4,
+    "ne_olur": "Karakter çöplükte mor üzüm yığınından üzüm topluyor; tuhaf ve iğrenç bir başlangıç."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 5.4,
+    "son": 17.73,
+    "ne_olur": "Üzümler çamaşır makinesine konuyor, küvette ezilerek şaraba dönüşüyor, şişeler diziliyor."
+   },
+   {
+    "ad": "odul",
+    "bas": 17.73,
+    "son": 23.67,
+    "ne_olur": "Şişeler el arabasıyla dükkâna götürülüp satılıyor, karakter masada para yığınına bakıp ellerini ovuşturuyor."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 23.67,
+    "son": 41.2,
+    "ne_olur": "Mor takım elbiseyle lüks restoranda müşteriye içki satıyor, inşaat işçileriyle VIP Bar'ı kuruyor, barda kalabalığa servis yapıyor."
+   },
+   {
+    "ad": "donus",
+    "bas": 41.2,
+    "son": 54.97,
+    "ne_olur": "Karakter VIP Bar önünde turuncu spor arabasıyla telefonda gösteriş yapıyor; zirve anı."
+   },
+   {
+    "ad": "kapanis",
+    "bas": 54.97,
+    "son": 62.04,
+    "ne_olur": "Rıhtımda iki polis arabası var, arkada yat suda; kaçış ve polis sahnesi."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "tirmanma",
+  "aciklama": "Her çekim bir üst iş ve zenginlik seviyesine geçer: çöp, üretim, satış, para, restoran, bar, spor araba, polis ve yat kaçışı. Her adım öncekinden daha lüks ve daha suçlu.",
+  "basamaklar": [
+   "Çöplükte üzüm toplama",
+   "Çamaşır makinesi ve küvetle sahte şarap üretimi",
+   "Şişeleme",
+   "Dükkâna toptan satış",
+   "Para yığını",
+   "Restoranda müşteriye satış",
+   "VIP Bar inşaatı",
+   "Barda kalabalığa servis",
+   "Spor araba",
+   "Polis ve yatla kaçış"
+  ]
+ },
+ "kesmeler": [
+  {
+   "zaman": 5.4,
+   "tur": "zaman_atlama",
+   "neden": "Toplamadan makineyle işlemeye geçiş."
+  },
+  {
+   "zaman": 11.33,
+   "tur": "hizlanan_montaj",
+   "neden": "Ezme, şişeleme ve satış adımlarını hızlı akıtmak için kısa çekimler."
+  },
+  {
+   "zaman": 17.73,
+   "tur": "zaman_atlama",
+   "neden": "Üretimden dükkâna teslimata geçiş."
+  },
+  {
+   "zaman": 21.87,
+   "tur": "tepki",
+   "neden": "Satıştan sonra parayı görüp sevinen karakter."
+  },
+  {
+   "zaman": 23.67,
+   "tur": "zaman_atlama",
+   "neden": "Küçük işten lüks restorana sıçrama, karakter kıyafet değiştirmiş."
+  },
+  {
+   "zaman": 29.57,
+   "tur": "zaman_atlama",
+   "neden": "Müşteriden VIP Bar inşaatına, işin büyümesi."
+  },
+  {
+   "zaman": 35.5,
+   "tur": "acilim",
+   "neden": "Dış cepheden bar içine; yeni mekânın canlılığı."
+  },
+  {
+   "zaman": 41.2,
+   "tur": "sert",
+   "neden": "Bar sahibi olduktan sonra gösterişli araba sahnesi."
+  },
+  {
+   "zaman": 54.97,
+   "tur": "sert",
+   "neden": "Zirveden polis arabalarıyla düşüş, kaçış."
+  }
+ ],
+ "ekran_yazisi": [
+  "Funora Cartoon",
+  "VIP BAR",
+  "NEW BEER BOTTLE",
+  "NEER BOTTLE"
+ ],
+ "tekrar_eden_kalip": "Komik bir yapay zekâ karakteri en alttan başlar, iğrenç ama basit bir hileyle para kazanır ve bu parayla her çekimde bir üst basamağa çıkar: üretim, satış, para, lüks mekân, araba. Her çekim tek bir adımı net ve abartılı gösterir, kısa sert kesmelerle ilerler. Zirvede polis gelir ve karakter yatla kaçar. Şarkı, ses efekti ve karakterin abartılı mimikleri hikayeyi taşır; yazı çok azdır."
+}

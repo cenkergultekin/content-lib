@@ -1,91 +1,267 @@
-// npx tsx uret-plan.ts <paket.json> [--karakter "Ad=dosya.png"]... [--storyboard] [--onaylandi] [--sb-son] [--dry-run]
-// Prompt ajanının paketinden video: karakter görselleri (verilmeyenler seedream ile sheet_prompt'tan) -> tek klip çağrısı
+// npx tsx uret-plan.ts <paket.json> [--karakter "Ad=dosya.png"]... [--storyboard] [--onaylandi] [--sb-son] [--dry-run] [--yalniz-karakter]
+// --yalniz-karakter karakter referanslarını ve sheet’lerini üretir, klip çağrısı yapmaz.
+// Prompt ajanının paketinden video: karakter görselleri (verilmeyenler seedream ile sheet_prompt'tan) -> klip çağrıları
 // (paketin rotası: H3 ya da Omni reference) -> altyazı (template altyazılıysa) ya da --sb-son ile yavaş çekim siyah-beyaz son.
 // Adımlar: karakter sayfası -> storyboard (isteğe bağlı, varsayılan kapalı; yalnız onay için, modele gitmez; satire_only konuda zorunlu onay)
 // -> generation. --dry-run para harcamaz, klip girdisini ve tahmini maliyeti yazar.
-// Çıktı ciktilar/uretim/<paket adı>/: karakter-*.png, ham.mp4, sonuc.mp4, maliyet.json
+// Çıktı ciktilar/uretim/<paket adı>/: karakter-*.png, klip-*.mp4 (çok parçalı), ham.mp4, sonuc.mp4, maliyet.json
 import "./lib/env";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { BACKEND_ROOT } from "./config.mjs";
-import type { PromptPackage } from "./lib/prompt-agent";
-import { calis, indir, refUri, klipGirdisi, kullanim } from "./lib/klip";
-import { altyaziBas, sbSon, type Satir } from "./lib/kurgu";
+import { clipPrompt, type PromptPackage, type Shot } from "./lib/prompt-agent";
+import { FLUX_VIDEO, OMNI_VIDEO, ModelUnavailable, calis, fluxGirdisi, indir, refUri, klipGirdisi, kullanim } from "./lib/klip";
+import { karakterKareleri, karakterOnGirdisi, karakterPartileri, karakterSheetGirdisi, seedreamEdit } from "./lib/karakter";
+import { altyaziBas, kesmeler, klipleriBirlestir, muzikEkle, sbSon, sure, type Satir } from "./lib/kurgu";
 
 const { values: a, positionals } = parseArgs({
   allowPositionals: true,
-  options: { karakter: { type: "string", multiple: true }, "sb-son": { type: "boolean" }, "dry-run": { type: "boolean" }, storyboard: { type: "boolean" }, onaylandi: { type: "boolean" } },
+  options: { karakter: { type: "string", multiple: true }, "sb-son": { type: "boolean" }, "dry-run": { type: "boolean" }, storyboard: { type: "boolean" }, "maliyet-atla": { type: "boolean" }, onaylandi: { type: "boolean" }, "yalniz-karakter": { type: "boolean" } },
 });
 const paketYolu = positionals[0];
-if (!paketYolu) throw new Error("kullanım: npx tsx uret-plan.ts <paket.json> [--karakter Ad=dosya] [--sb-son] [--dry-run]");
+if (!paketYolu) throw new Error("kullanım: npx tsx uret-plan.ts <paket.json> [--karakter Ad=dosya] [--sb-son] [--dry-run] [--yalniz-karakter]");
 const p: PromptPackage = JSON.parse(readFileSync(paketYolu, "utf-8"));
-if (p.status !== "ok" || !p.clip?.prompt) throw new Error(`paket üretilemez: status ${p.status}, klip prompt'u ${p.clip?.prompt ? "var" : "yok"}`);
+const klipler = a["yalniz-karakter"] ? [] : p.clips ?? [p.clip];
+if (p.status !== "ok" || (!a["yalniz-karakter"] && (!klipler.length || klipler.some((klip) => !klip?.prompt || !Number.isFinite(klip.seconds) || klip.seconds <= 0)))) {
+  throw new Error(`paket üretilemez: status ${p.status}, geçerli klip prompt'u gerekli`);
+}
+const toplamSure = klipler.reduce((toplam, klip) => toplam + klip.seconds, 0);
 
 const K = path.join(BACKEND_ROOT, "ciktilar", "uretim", path.basename(paketYolu, ".json"));
 mkdirSync(K, { recursive: true });
 const verilen = Object.fromEntries((a.karakter ?? []).map((x) => x.split("=") as [string, string]));
 const IMG = p.route.image_endpoint || "bytedance/seedream/v5.5/text-to-image";
-const girdi0 = klipGirdisi(p.route.video_endpoint, p.clip.prompt, p.characters.map(() => "<ref>"), p.clip.seconds);
+const fluxAna = p.route.video_endpoint === FLUX_VIDEO;
+const kareninYolu = (shot: Shot) => path.join(K, `storyboard-${shot.n}.png`);
+const fluxPrompt = (shot: Shot) => `${shot.video_prompt.replace(/\s*\(Image \d+\)/gi, "")} Keep the characters and world from the opening frame. Continuous shot. No speech, no lip movement, no on-screen text.`;
 
 if (a["dry-run"]) {
   const uretilecek = p.characters.filter((ch) => !verilen[ch.name]).length;
-  console.log(`klip: ${p.route.video_endpoint}, ${p.clip.seconds} sn; karakter görseli: ${p.characters.length} (${uretilecek} üretilecek, ${IMG})`);
+  if (a["yalniz-karakter"]) {
+    console.log(`karakter: ${p.characters.length}; aday üretim: ${uretilecek}; kare modeli: ${IMG}; turnaround: ${seedreamEdit(IMG) ? "var" : "yok"}`);
+    process.exit(0);
+  }
+  console.log(`klip: ${p.route.video_endpoint}, ${klipler.length} klip, ${toplamSure} sn; karakter görseli: ${p.characters.length} (${uretilecek} üretilecek, ${IMG})`);
   console.log(`tahmini medya: ~$${p.estimated_media_usd}; altyazı: ${p.caption ? "var" : a["sb-son"] ? "yok, siyah-beyaz son" : "yok"}`);
-  console.log(JSON.stringify({ ...girdi0, prompt: undefined }, null, 1));
-  console.log(`\n${p.clip.prompt}`);
+  const girdiler = fluxAna
+    ? p.shots.map((shot) => fluxGirdisi(fluxPrompt(shot), `<storyboard-${shot.n}>`, shot.duration_s))
+    : klipler.map((klip) => klipGirdisi(p.route.video_endpoint, klip.prompt, p.characters.map(() => "<ref>"), klip.seconds));
+  for (const { prompt, ...girdi } of girdiler) {
+    console.log(JSON.stringify(girdi, null, 1));
+    console.log(`\n${prompt}`);
+  }
   process.exit(0);
 }
 
-const once = await kullanim();
+if (a["maliyet-atla"] && !a.storyboard && !a["yalniz-karakter"] && (p.safety?.tier !== "satire_only" || a.onaylandi) && existsSync(path.join(K, "sonuc.mp4"))) process.exit(0);
+
+const once = (a["yalniz-karakter"] || a["maliyet-atla"]) ? {} : await kullanim();
 
 // 1) Karakter sayfası: verilen dosya, ya da bu klasörde daha önce üretilmiş olan (onaydan sonra yeniden üretilmez), yoksa seedream.
-const refDosya: string[] = [];
-for (const [i, ch] of p.characters.entries()) {
+const videoKareleri = seedreamEdit(IMG) && p.input?.template?.id ? karakterKareleri(p.input.template.id, p.input.brief?.reference) : [];
+const refDosya = await karakterPartileri(p.characters, async (ch, i) => {
   const onceki = path.join(K, `karakter-${i + 1}.png`);
   const hazir = verilen[ch.name] && existsSync(verilen[ch.name]) ? verilen[ch.name] : existsSync(onceki) ? onceki : null;
   if (hazir) {
-    refDosya.push(hazir);
-    continue;
+    return hazir;
   }
-  const r = await calis(IMG, { prompt: ch.sheet_prompt, image_size: "portrait_4_3" });
-  refDosya.push(await indir(r.images[0].url, onceki));
-  console.log(`karakter ${i + 1}: ${ch.name}`);
-}
+  const on = path.join(K, `karakter-${i + 1}-on.png`);
+  const sheet = path.join(K, `karakter-${i + 1}-sheet.png`);
+  if (!existsSync(on)) {
+    const girdi = karakterOnGirdisi(IMG, ch.sheet_prompt || ch.look, videoKareleri);
+    const r = await calis(girdi.endpoint, girdi.input);
+    if (!r.images?.[0]?.url) throw new Error(`ön karakter görseli dönmedi: ${ch.name}`);
+    renameSync(await indir(r.images[0].url, `${on}.${randomUUID()}.part`), on);
+  }
+  const girdi = !existsSync(sheet) && karakterSheetGirdisi(IMG, ch.look, refUri(on));
+  if (girdi) {
+    const r = await calis(girdi.endpoint, girdi.input);
+    if (!r.images?.[0]?.url) throw new Error(`karakter sheet'i dönmedi: ${ch.name}`);
+    renameSync(await indir(r.images[0].url, `${sheet}.${randomUUID()}.part`), sheet);
+  }
+  console.log(`karakter ${i + 1}: ${ch.name} · ${existsSync(sheet) ? sheet : on}`);
+  return on;
+});
+
+if (a["yalniz-karakter"]) process.exit(0);
 
 // 2) Storyboard (isteğe bağlı, varsayılan kapalı): yalnız kullanıcı onayı için, video modeline gönderilmez.
 // Konu "satire_only" (orta risk) ise storyboard otomatik çıkar ve onay gelene kadar video üretilmez.
 const orta = p.safety?.tier === "satire_only";
-if ((a.storyboard || orta) && !a.onaylandi) {
-  const edit = IMG.replace(/text-to-image$/, "edit");
-  const refler = refDosya.map(refUri);
-  const kareler = await Promise.all(
-    p.shots.map(async (s) => {
-      const r = await calis(edit, { prompt: `${s.image_prompt} Vertical 9:16, characters exactly as in the reference images.`, image_urls: refler, image_size: "portrait_16_9" });
-      return indir(r.images[0].url, path.join(K, `storyboard-${s.n}.png`));
-    }),
-  );
+async function storyboard() {
+  const edit = seedreamEdit(IMG) ?? IMG.replace(/text-to-image$/, "edit");
+  const refler = refDosya.map((on, i) => {
+    const sheet = path.join(K, `karakter-${i + 1}-sheet.png`);
+    return refUri(existsSync(sheet) ? sheet : on);
+  });
   const serit = path.join(K, "storyboard.jpg");
-  execFileSync("ffmpeg", ["-v", "error", "-y", ...kareler.flatMap((k) => ["-i", k]), "-filter_complex", `${kareler.map((_, i) => `[${i}]scale=-2:900[k${i}]`).join(";")};${kareler.map((_, i) => `[k${i}]`).join("")}hstack=${kareler.length}`, serit]);
-  console.log(`storyboard ${orta ? "(konu satire_only, onay gerekli)" : ""}: ${serit}\nonaydan sonra: npx tsx uret-plan.ts ${paketYolu} --onaylandi`);
+  if (existsSync(serit) && p.shots.every((shot) => existsSync(kareninYolu(shot)))) return;
+  const kareler = await karakterPartileri(p.shots, async (s) => {
+    const hedef = kareninYolu(s);
+    if (existsSync(hedef)) return hedef;
+    const prompt = `${s.image_prompt} Vertical 9:16. Each reference is one character turnaround, not multiple characters. Render a single full-frame story still, never a grid or repeated copies. Preserve material, face and outfit from the references.`;
+    const girdi = refler.length ? { image_urls: refler } : {};
+    const r = await calis(refler.length ? edit : IMG, { prompt, ...girdi, image_size: "portrait_16_9" });
+    if (!r.images?.[0]?.url) throw new Error(`Storyboard karesi dönmedi: ${s.n}`);
+    renameSync(await indir(r.images[0].url, `${hedef}.${randomUUID()}.part`), hedef);
+    return hedef;
+  });
+  const geciciSerit = path.join(K, `storyboard-${randomUUID()}.jpg`);
+  const yukseklik = kareler.length > 8 ? 540 : 900;
+  execFileSync("ffmpeg", ["-v", "error", "-y", ...kareler.flatMap((k) => ["-i", k]), "-filter_complex",
+    `${kareler.map((_, i) => `[${i}]scale=-2:${yukseklik}[k${i}]`).join(";")};${kareler.map((_, i) => `[k${i}]`).join("")}hstack=${kareler.length}`, geciciSerit]);
+  renameSync(geciciSerit, serit);
+}
+
+if ((a.storyboard || orta) && !a.onaylandi) {
+  await storyboard();
+  console.log(`storyboard: ${path.join(K, "storyboard.jpg")}\nonaydan sonra: npx tsx uret-plan.ts ${paketYolu} --onaylandi`);
   process.exit(0);
 }
 
-// 3) Generation: tek klip çağrısı, referans yalnız karakter görselleri.
-const r = await calis(p.route.video_endpoint, klipGirdisi(p.route.video_endpoint, p.clip.prompt, refDosya.map(refUri), p.clip.seconds));
-if (!r.video?.url) throw new Error(JSON.stringify(r).slice(0, 400));
-const ham = await indir(r.video.url, path.join(K, "ham.mp4"));
-const sonuc = path.join(K, "sonuc.mp4");
-if (p.caption?.lines?.length) {
-  const satirlar: Satir[] = p.caption.lines.map((l) => {
-    const s = p.shots.find((x) => x.n === l.shot);
-    return [Number(s?.start_s ?? 0), Number(s?.end_s ?? p.clip.seconds) + (s?.n === p.shots.length ? 0.3 : 0), l.text];
-  });
-  altyaziBas(ham, sonuc, satirlar);
-} else if (a["sb-son"]) sbSon(ham, sonuc, 3);
-else altyaziBas(ham, sonuc, []);
+const ham = path.join(K, "ham.mp4");
+const hamKlipler: string[] = [];
+const gercekRotalar: string[] = [];
+const fluxCekimleri = new Set<number>();
+const refler = refDosya.map(refUri);
 
+async function render(endpoint: string, input: ReturnType<typeof klipGirdisi> | ReturnType<typeof fluxGirdisi>) {
+  const kimlik = createHash("sha256").update(JSON.stringify([endpoint, input])).digest("hex").slice(0, 16);
+  const dosya = path.join(K, `klip-${kimlik}.mp4`);
+  if (!existsSync(dosya)) {
+    const r = await calis(endpoint, input);
+    if (!r.video?.url) throw new Error("Model video dosyası döndürmedi.");
+    renameSync(await indir(r.video.url, `${dosya}.${randomUUID()}.part`), dosya);
+  }
+  return dosya;
+}
+
+// Videonun sesini whisper ile kelime kelime zamanlar; plandaki repliklerin kelimeleri bu zamanlara sırayla oturur
+// (kelime sayısı çok farklıysa duyulan metin yazılır). Parça: en çok 4 kelime, 0,6 sn sessizlik ya da noktalama yeni parça açar.
+async function konusmaAltyazisi(video: string, replikler: string[]): Promise<Satir[]> {
+  const kayit = path.join(K, "altyazi-kelime.json");
+  let kelimeler: { timestamp: [number, number]; text: string }[];
+  if (existsSync(kayit)) kelimeler = JSON.parse(readFileSync(kayit, "utf-8"));
+  else {
+    const mp3 = execFileSync("ffmpeg", ["-v", "error", "-i", video, "-vn", "-ac", "1", "-ar", "16000", "-b:a", "48k", "-f", "mp3", "pipe:1"]);
+    const r = await calis("fal-ai/whisper", { audio_url: `data:audio/mpeg;base64,${mp3.toString("base64")}`, chunk_level: "word", task: "transcribe" });
+    kelimeler = (r.chunks ?? []).filter((c: { timestamp: number[] }) => Number.isFinite(c.timestamp?.[0]) && Number.isFinite(c.timestamp?.[1]));
+    if (!kelimeler.length) throw new Error("konuşma bulunamadı");
+    writeFileSync(kayit, JSON.stringify(kelimeler));
+  }
+  const plan = replikler.join(" ").split(/\s+/).filter(Boolean);
+  const yakin = plan.length === kelimeler.length;
+  const metin = kelimeler.map((k, i) => yakin ? (i === kelimeler.length - 1 ? plan.slice(i).join(" ") : plan[i] ?? "") : k.text.trim());
+  const satirlar: Satir[] = [];
+  let bas = 0, son = 0, parca: string[] = [];
+  const kapat = () => { if (parca.length) satirlar.push([bas, son + 0.2, parca.join(" ")]); parca = []; };
+  kelimeler.forEach((k, i) => {
+    if (!metin[i]) return;
+    if (parca.length && (parca.length >= 4 || k.timestamp[0] - son > 0.6 || /[.!?…]$/.test(parca.at(-1)!))) kapat();
+    if (!parca.length) bas = k.timestamp[0];
+    parca.push(metin[i]);
+    son = k.timestamp[1];
+  });
+  kapat();
+  return satirlar;
+}
+
+let global = 0;
+for (const [i, klip] of klipler.entries()) {
+  const offset = global;
+  global += klip.seconds;
+  const sahneler = p.shots.filter((s) => (s.start_s ?? 0) >= offset && (s.start_s ?? 0) < global);
+  async function modelle(endpoint: string) {
+    if (endpoint === FLUX_VIDEO) {
+      await storyboard();
+      const kesitler = await karakterPartileri(sahneler, async (shot) => {
+        const kaynak = await render(endpoint, fluxGirdisi(fluxPrompt(shot), refUri(kareninYolu(shot)), shot.duration_s));
+        const kesit = path.join(K, `kesit-${shot.n}-${path.basename(kaynak)}`);
+        if (!existsSync(kesit)) execFileSync("ffmpeg", ["-v", "error", "-y", "-i", kaynak, "-t", String(shot.duration_s), "-an", "-c:v", "libx264", kesit]);
+        return kesit;
+      });
+      const toplu = path.join(K, `flux-klip-${i + 1}.mp4`);
+      klipleriBirlestir(kesitler, toplu);
+      sahneler.forEach((s) => fluxCekimleri.add(s.n));
+      return toplu;
+    }
+    const prompt = fluxAna ? clipPrompt({
+      shots: sahneler.map((s) => ({ ...s, start_s: (s.start_s ?? offset) - offset, end_s: (s.end_s ?? global) - offset })),
+      characters: p.characters,
+    }, p.input.template) : klip.prompt;
+    return render(endpoint, klipGirdisi(endpoint, prompt, refler, klip.seconds));
+  }
+  const primary = p.route.video_endpoint;
+  const fallback = p.route.fallback_video_endpoint;
+  let used = primary;
+  const result = await modelle(primary).catch((error) => {
+    // Omni her hatada (422 doğrulama, içerik flag'i, FAILED, boş video) FLUX'a düşer; diğer rotalar yalnız erişim hatasında.
+    if (!fallback || (primary !== OMNI_VIDEO && !(error instanceof ModelUnavailable))) throw error;
+    used = fallback;
+    console.log(`Klip ${i + 1}: ${primary} → ${fallback} (${error instanceof Error ? error.message : error})`);
+    return modelle(fallback);
+  });
+  gercekRotalar.push(used);
+  hamKlipler.push(result);
+}
+if (hamKlipler.length === 1) copyFileSync(hamKlipler[0], ham);
+const sureler = klipler.length > 1 ? klipleriBirlestir(hamKlipler, ham) : [sure(ham)];
+const sonuc = path.join(K, "sonuc.mp4");
+const geciciSonuc = path.join(K, `sonuc-${randomUUID()}.mp4`);
+
+function kurguZamani(saniye: number) {
+  let planBas = 0;
+  let gercekBas = 0;
+  for (const [i, klip] of klipler.entries()) {
+    if (saniye <= planBas + klip.seconds) return gercekBas + (saniye - planBas) * (sureler[i] / klip.seconds);
+    planBas += klip.seconds;
+    gercekBas += sureler[i];
+  }
+  return gercekBas;
+}
+const altyazi = p.caption?.lines?.length ? p.caption.lines : p.shots
+  .filter((s) => fluxCekimleri.has(s.n) && s.dialogue?.length)
+  .map((s) => ({ shot: s.n, text: s.dialogue!.map((line) => line.line).join(" / ") }));
+const sessiz = p.sound?.mute_model_audio || gercekRotalar.every((endpoint) => endpoint === FLUX_VIDEO);
+if (altyazi.length) {
+  // Plandaki çekim sınırı, 1,5 sn içindeki gerçek kesmeye oturur; altyazı bir sonraki sahneye taşmaz.
+  const cuts = kesmeler(ham);
+  const oturt = (t: number) => {
+    const yakin = cuts.reduce((en, c) => Math.abs(c - t) < Math.abs(en - t) ? c : en, Infinity);
+    return Math.abs(yakin - t) <= 1.5 ? yakin : t;
+  };
+  const sinir = (t: number) => t <= 0.01 ? 0 : oturt(kurguZamani(t));
+  const plandan: Satir[] = altyazi.map((l) => {
+    const s = p.shots.find((x) => x.n === l.shot);
+    const son = s?.n === p.shots.length ? kurguZamani(toplamSure) + 0.3 : sinir(Number(s?.end_s ?? toplamSure));
+    return [sinir(Number(s?.start_s ?? 0)), son, l.text];
+  });
+  // Konuşan videoda altyazı, sesin kelime zamanlarından: yalnız söylendiği anda görünür.
+  const satirlar = !sessiz && gercekRotalar.some((e) => e !== FLUX_VIDEO)
+    ? await konusmaAltyazisi(ham, altyazi.map((l) => l.text)).catch((e) => (console.log(`Konuşma zamanlaması alınamadı, plan zamanı kullanılıyor: ${e.message}`), plandan))
+    : plandan;
+  altyaziBas(ham, geciciSonuc, satirlar, sessiz);
+} else if (a["sb-son"]) sbSon(ham, geciciSonuc, 3, sessiz);
+else altyaziBas(ham, geciciSonuc, [], sessiz);
+writeFileSync(path.join(K, "klip-rotalari.json"), JSON.stringify(gercekRotalar));
+// Konuşmasız videolarda (Omni dışı) model sesi yerine hikâyeye uyan enstrümantal müzik.
+if (p.sound?.mode === "template-trend-sound" && p.sound.track_hint) {
+  const muzik = path.join(K, "muzik.mp3");
+  if (!existsSync(muzik)) {
+    const r = await calis("fal-ai/elevenlabs/music", { prompt: `${p.sound.track_hint} Instrumental, no vocals.`, music_length_ms: Math.max(3000, Math.ceil(sure(geciciSonuc) * 1000)), force_instrumental: true });
+    if (!r.audio?.url) throw new Error("Müzik dosyası dönmedi.");
+    renameSync(await indir(r.audio.url, `${muzik}.${randomUUID()}.part`), muzik);
+  }
+  const muzikli = path.join(K, `sonuc-muzik-${randomUUID()}.mp4`);
+  muzikEkle(geciciSonuc, muzik, muzikli);
+  renameSync(muzikli, geciciSonuc);
+}
+renameSync(geciciSonuc, sonuc);
+
+if (a["maliyet-atla"]) process.exit(0);
 await new Promise((x) => setTimeout(x, 30000));
 const sonra = await kullanim();
 const fark = Object.fromEntries(Object.keys(sonra).map((k) => [k, +((sonra[k] ?? 0) - (once[k] ?? 0)).toFixed(3)]).filter(([, v]) => (v as number) > 0.001));

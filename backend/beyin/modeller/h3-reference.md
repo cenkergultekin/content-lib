@@ -4,7 +4,7 @@ ad: h3-reference
 endpoint: minimax/h3/reference-to-video
 gorev: klip
 girdi: referans
-fiyat: "0.05 $/sn (768P), fal kullanım API'siyle doğrulandı: 10 sn 0,60 $, 15 sn 0,90 $"
+fiyat: "0.06 $/sn (768P), fal kullanım API'siyle doğrulandı: 10 sn 0,60 $, 15 sn 0,90 $"
 sure: "tamsayı 5-15 sn"
 ses: yerlesik
 negative_prompt: hayir

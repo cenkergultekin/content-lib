@@ -6,7 +6,7 @@ grup: hayvan hikayesi
 rota:
   kare: seedream-5-5
   klip: omni-flash-1-2-reference
-  yedek_klip: h3-reference
+  yedek_klip: flux-3-max-i2v
   ses: yerlesik
 hareket: yogun
 altyazi: true
@@ -20,35 +20,44 @@ kurallar:
   - maliyet
   - senaryo
 durum: sablon
+karakter_tipi: stilize-insansi
+anlatim: altyazi
+viral_sure: 65-110 sn
 ---
 
 # hayvan pembe dizi
 
 ## Şablon
 
-Melodram: ihanet, kaza, hamilelik; karakterler abartılı ciddi, olaylar ani. Part 1 diye biter.
+Emekçi kahraman aldatılır ve kovulur; tesadüfen zengin birine iyilik eder, evlenip patron olur; hainler onun işçisi olur.
 
-- Grup: hayvan hikayesi. Hareket: yogun. Süre: 15 sn, 4 çekim. Altyazı: var. İnsan yok.
-- Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): insan gibi giyinmiş kedi ve domuz hibrit karakterler (karakter sayfası). Storyboard karesi yok.
-- Viral örnekler: 7708848375310945558 4.3M, DgJeMa3JDsR 3.3M, 7688701203936562454 858.7K.
+- Grup: hayvan hikayesi. Hareket: yogun. Süre: 15 sn, 7 çekim. Altyazı: var. Karakter tipi: stilize-insansi. Anlatım: altyazi. Viral örnek uzunluğu: 65-110 sn. İnsan yok.
+- Klip: `omni-flash-1-2-reference`, yedek `flux-3-max-i2v`. Karakter görseli seedream 5.5 (0,05 $): İnsan gibi giyinmiş köpek ve kedi karakterler: emekçi kahraman (iş tulumu), hain sevgili (pembe tayt, telefon), zengin rakip (takım elbise, spor araba), güvenlik görevlisi sırtlanlar.. Storyboard karesi yok.
+- Viral örnekler: 7703264171399433504 4.4M, 7708848375310945558 4.3M, DgJeMa3JDsR 3.3M.
 
 ### Senaryo
 
-- Çekim 1, 0-3.8 sn: Kanca: ani darbe ya da kaza, {kurban} yere düşüyor
-- Çekim 2, 3.8-7.5 sn: {hain} yeni partnerle uzaklaşıyor, {kurban} izliyor
-- Çekim 3, 7.5-11.3 sn: {kurban} tek başına zorlanıyor (tekerlekli sandalye, yağmur)
-- Çekim 4, 11.3-15 sn: Dönüş: beklenmedik biri yardıma geliyor, 'Part 1'
+- Çekim 1, 0-2.1 sn: Kapıda veda, kapı kapanır
+- Çekim 2, 2.1-4.3 sn: Telefon mesajı: 'Baby, he's gone'
+- Çekim 3, 4.3-6.4 sn: Kahraman camdan ikisini görür, cam kırılır
+- Çekim 4, 6.4-8.6 sn: Güvenlik onu sokağa atar
+- Çekim 5, 8.6-10.7 sn: Zengin birini haydutlardan kurtarır
+- Çekim 6, 10.7-12.9 sn: Düğün ve patron koltuğu
+- Çekim 7, 12.9-15 sn: Hainler onun binasının camlarını siler
 
 ### Prompt iskeleti
 
 LLM senaryodaki süslü parantezleri (`{kahraman}` vb.) doldurur, her çekimi tek eylem ve bitiş pozuyla İngilizce yazar.
 
 ```text
-Vertical 9:16 hyperrealistic or Pixar-quality 3D video, 15 seconds, exactly 4 shots in this order with hard cuts. Characters look exactly like the reference images (Image 1, Image 2, ...) in every shot. No humans. No speech, no lip movement.
-Shot 1, 0 to 3.8 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
-Shot 2, 3.8 to 7.5 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
-Shot 3, 7.5 to 11.3 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
-Shot 4, 11.3 to 15 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Vertical 9:16 hyperrealistic or Pixar-quality 3D video, 15 seconds, exactly 7 shots in this order with hard cuts. Characters look exactly like the reference images (Image 1, Image 2, ...) in every shot. No humans. No speech, no lip movement.
+Shot 1, 0 to 2.1 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 2, 2.1 to 4.3 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 3, 4.3 to 6.4 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 4, 6.4 to 8.6 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 5, 8.6 to 10.7 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 6, 10.7 to 12.9 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 7, 12.9 to 15 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
 Sound: [diegetic sounds in order], [music].
 ```
 
@@ -60,5 +69,5 @@ Kompozitte ffmpeg drawtext, çekim başına bir satır, çok kısa İngilizce; k
 
 ### Varyantlar
 
-- **intikam:** Son çekim kurbanın güçlenmiş dönüşü
-- **yavaş çekim siyah-beyaz son:** Son çekim 2-3 sn yavaş çekime iner, görüntü siyah-beyaza döner, ses tek bir notada kalır; yazı yok. ffmpeg ile kurguda: son 3 sn `setpts=2*PTS,hue=s=0`.
+- **son vuruş:** Son vuruş tuhaflığın beklenmedik sonucunu gösterir; hikâye kapanır, 'to be continued' yok.
+- **yavaş çekim siyah-beyaz son:** Son çekim 2-3 sn yavaş çekime iner, siyah-beyaza döner, ses kısılır; yazı yok (lib/kurgu.ts sbSon).

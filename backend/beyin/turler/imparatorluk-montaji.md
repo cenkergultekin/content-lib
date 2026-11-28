@@ -1,11 +1,11 @@
 ---
 tip: tur
 ad: imparatorluk-montaji
-etiket: imparatorluk montajı
+etiket: çöpten imparatorluk
 grup: karakter dramı
 rota:
   kare: seedream-5-5
-  klip: h3-reference
+  klip: flux-3-max-i2v
   yedek_klip: omni-flash-1-2-reference
   ses: yerlesik
 hareket: orta
@@ -20,35 +20,44 @@ kurallar:
   - maliyet
   - senaryo
 durum: sablon
+karakter_tipi: obje-kafali
+anlatim: sessiz
+viral_sure: ~62 sn
 ---
 
 # imparatorluk montajı
 
 ## Şablon
 
-Hızlı kesmeli, sözsüz yükseliş: saçma iş, dolandırıcılık, lüks, kaçış. Yalnız müzik.
+Çöpten saçma bir ürün, sahte iş, hızla yükselen servet ve lüks, sonunda polis ve kaçış.
 
-- Grup: karakter dramı. Hareket: orta. Süre: 15 sn, 4 çekim. Altyazı: yok. İnsan yok.
-- Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): tek bir yaramaz obje karakter (odun kütüğü, tung tung sahur tipi). Storyboard karesi yok.
+- Grup: karakter dramı. Hareket: orta. Süre: 15 sn, 7 çekim. Altyazı: yok. Karakter tipi: obje-kafali. Anlatım: sessiz. Viral örnek uzunluğu: ~62 sn. İnsan yok.
+- Klip: `flux-3-max-i2v`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): Tek yaramaz kahraman: odun kütüğü kafalı turuncu karakter (tung tung sahur tipi), önce yırtık kıyafet, sonra mor takım elbise.. FLUX her çekimi o çekimin storyboard karesinden başlatır.
 - Viral örnekler: De7WfPqCQqv 3.4M, 7702118046659349782 3M.
 
 ### Senaryo
 
-- Çekim 1, 0-3.8 sn: Kanca: {kahraman} saçma bir yığının ortasında
-- Çekim 2, 3.8-7.5 sn: Saçma iş kurar, müşteriler gelir
-- Çekim 3, 7.5-11.3 sn: Lüks: yat, altın
-- Çekim 4, 11.3-15 sn: Polis gelir, {kahraman} yatla kaçar
+- Çekim 1, 0-2.1 sn: Çöplükte üzüm toplar
+- Çekim 2, 2.1-4.3 sn: Makinede ezer, şişeler
+- Çekim 3, 4.3-6.4 sn: Satar, para yığını
+- Çekim 4, 6.4-8.6 sn: Takım elbise, lüks restoran
+- Çekim 5, 8.6-10.7 sn: VIP BAR açılır
+- Çekim 6, 10.7-12.9 sn: Spor araba önünde poz
+- Çekim 7, 12.9-15 sn: Polis gelir, yatla kaçar
 
 ### Prompt iskeleti
 
 LLM senaryodaki süslü parantezleri (`{kahraman}` vb.) doldurur, her çekimi tek eylem ve bitiş pozuyla İngilizce yazar.
 
 ```text
-Vertical 9:16 hyperrealistic or Pixar-quality 3D video, 15 seconds, exactly 4 shots in this order with hard cuts. Characters look exactly like the reference images (Image 1, Image 2, ...) in every shot. No humans. No speech, no lip movement.
-Shot 1, 0 to 3.8 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
-Shot 2, 3.8 to 7.5 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
-Shot 3, 7.5 to 11.3 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
-Shot 4, 11.3 to 15 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Vertical 9:16 hyperrealistic or Pixar-quality 3D video, 15 seconds, exactly 7 shots in this order with hard cuts. Characters look exactly like the reference images (Image 1, Image 2, ...) in every shot. No humans. No speech, no lip movement.
+Shot 1, 0 to 2.1 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 2, 2.1 to 4.3 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 3, 4.3 to 6.4 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 4, 6.4 to 8.6 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 5, 8.6 to 10.7 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 6, 10.7 to 12.9 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 7, 12.9 to 15 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
 Sound: [diegetic sounds in order], [music].
 ```
 
@@ -58,5 +67,5 @@ Yazı yok; anlam görüntüden. Varyant olarak yavaş çekim siyah-beyaz son kul
 
 ### Varyantlar
 
-- **yavaş çekim siyah-beyaz son:** Son çekim 2-3 sn yavaş çekime iner, görüntü siyah-beyaza döner, ses tek bir notada kalır; yazı yok. ffmpeg ile kurguda: son 3 sn `setpts=2*PTS,hue=s=0`.
+- **yavaş çekim siyah-beyaz son:** Son çekim 2-3 sn yavaş çekime iner, siyah-beyaza döner, ses kısılır; yazı yok (lib/kurgu.ts sbSon).
 - **yakalanma:** Son çekimde kafeste, kahkaha

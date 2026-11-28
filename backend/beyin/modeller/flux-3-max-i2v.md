@@ -4,7 +4,7 @@ ad: flux-3-max-i2v
 endpoint: blackforestlabs/flux-3-max/image-to-video
 gorev: klip
 girdi: kare
-fiyat: "0.05525 $/sn hesap fiyatı (720p); ölçülmedi"
+fiyat: "0.17 $/sn liste (720p); 2026-11-23 ile 2026-12-07 UTC arası 0.1105 $/sn kampanya"
 sure: "tamsayı 5-20 sn"
 ses: yerlesik
 negative_prompt: hayir
