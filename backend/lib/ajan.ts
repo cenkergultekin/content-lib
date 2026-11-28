@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { appendFileSync, createReadStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { Readable } from "node:stream";
@@ -18,8 +18,8 @@ const accessModes = ["safe", "medium", "full"] as const;
 type Access = (typeof accessModes)[number];
 type Phase = "research" | "planning" | "plan" | "preview" | "review" | "rendering" | "done" | "skipped" | "failed";
 type TextCall = { stage: "dna" | "research" | "plan"; model: string; input?: number; output?: number; reportedUsd?: number; estimatedUsd?: number; searches?: number };
-type Job = { id: string; mode: Access; phase: Phase; error?: string; textCalls?: TextCall[] };
-type Input = { tur: string; topic: string; direction: string; reference?: string; mode: Access; parts: number; audio: AudioMode; model: "template" | "omni" | "flux"; research: boolean; lines: Dialogue[] };
+type Job = { id: string; mode: Access; phase: Phase; error?: string; textCalls?: TextCall[]; tur?: string; reference?: string; created?: string; retryOf?: string };
+type Input = { tur: string; topic: string; direction: string; reference?: string; mode: Access; parts: number; audio: AudioMode; model: "template" | "omni" | "flux"; research: boolean; lines: Dialogue[]; retryOf?: string };
 const audioModes = ["auto", "dialogue", "captions", "silent"] as const;
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
@@ -55,6 +55,7 @@ function parseInput(value: Partial<Input>): Input {
   if (value.research !== undefined && typeof value.research !== "boolean") throw new Error("Web araması seçimi geçersiz.");
   return {
     tur, topic, direction, reference, parts, lines, research: value.research ?? false,
+    retryOf: typeof value.retryOf === "string" && uuid.test(value.retryOf) ? value.retryOf : undefined,
     mode: oneOf(value.mode, accessModes, "safe"),
     audio: oneOf(value.audio, audioModes, "auto"),
     model: oneOf(value.model, ["template", "omni", "flux"], "template"),
@@ -174,9 +175,39 @@ export function createAgentRoute(options: {
     update(job, stage === "preview" ? "review" : "done");
   }
 
+  // İşin dosyalardan okunan adımları: hangi aşama bitti, hangisi sürüyor.
+  function steps(job: Job) {
+    const dir = folder(job.id);
+    const files = existsSync(dir) ? readdirSync(dir) : [];
+    const has = (re: RegExp) => files.filter((f) => re.test(f)).length;
+    const calls = job.textCalls ?? [];
+    const plan: PromptPackage | undefined = existsSync(packet(job.id)) ? JSON.parse(readFileSync(packet(job.id), "utf-8")) : undefined;
+    const characters = plan?.status === "ok" ? plan.characters.length : 0;
+    const shots = plan?.status === "ok" ? plan.shots.length : 0;
+    const log = path.join(path.dirname(packet(job.id)), "uretim.log");
+    const switched = existsSync(log) ? readFileSync(log, "utf-8").split("\n").filter((l) => l.includes(" → ")).map((l) => l.trim()) : [];
+    return [
+      { key: "dna", done: calls.some((c) => c.stage === "dna") },
+      ...(calls.some((c) => c.stage === "research") || job.phase === "research" ? [{ key: "research", done: calls.some((c) => c.stage === "research") }] : []),
+      { key: "plan", done: Boolean(plan) },
+      { key: "character", done: characters > 0 && has(/^karakter-\d+-sheet\.png$/) >= characters, count: `${has(/^karakter-\d+-sheet\.png$/)}/${characters || "?"}` },
+      { key: "storyboard", done: existsSync(storyboard(job.id)), count: `${has(/^storyboard-\d+\.png$/)}/${shots || "?"}` },
+      { key: "video", done: existsSync(video(job.id)), count: `${has(/^klip-[a-f0-9]+\.mp4$/)} klip`, switched },
+    ];
+  }
+
   const missing = () => Response.json({ hata: "Ajan işi bulunamadı." }, { status: 404 });
   return async function route(req: Request) {
     const params = new URL(req.url).searchParams;
+    if (req.method === "GET" && params.has("liste")) {
+      const dir = path.join(root, "ajan");
+      const jobs = (existsSync(dir) ? readdirSync(dir) : []).filter((id) => uuid.test(id) && existsSync(statusPath(id)))
+        .map((id) => JSON.parse(readFileSync(statusPath(id), "utf-8")) as Job)
+        .filter((job) => job.tur)
+        .sort((a, b) => (b.created ?? "").localeCompare(a.created ?? ""))
+        .slice(0, 40);
+      return Response.json(jobs.map((job) => ({ ...present(job), steps: steps(job), active: active.has(job.id) })));
+    }
     const id = params.get("id");
     if (id !== null) {
       if (!uuid.test(id) || !existsSync(statusPath(id))) return missing();
@@ -237,7 +268,7 @@ export function createAgentRoute(options: {
     } catch (error) {
       return Response.json({ hata: error instanceof Error ? error.message : "İstek okunamadı." }, { status: 400 });
     }
-    const job: Job = { id: randomUUID(), phase: "planning", mode: input.mode };
+    const job: Job = { id: randomUUID(), phase: "planning", mode: input.mode, tur: input.tur, reference: input.reference, created: new Date().toISOString(), retryOf: input.retryOf };
     mkdirSync(path.dirname(packet(job.id)), { recursive: true });
     update(job, "planning");
     void run(job, async () => {

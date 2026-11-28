@@ -14,6 +14,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   return <>
     <nav className={styles.nav} aria-label="Admin">
       <Link href="/admin" aria-current="page">Üretim</Link>
+      <Link href="/admin/ajan">Ajan</Link>
       <Link href="/admin/trendler">Trendler</Link>
       <Link className={styles.mapLink} href="/admin/akis">Akış haritası</Link>
     </nav>

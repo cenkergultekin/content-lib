@@ -35,6 +35,14 @@ export function altyaziBas(girdi: string, cikti: string, satirlar: Satir[], sess
   execFileSync("ffmpeg", ["-v", "error", "-y", "-i", girdi, "-vf", `scale=1080:1920,setsar=1${yazi ? "," + yazi : ""}`, "-c:v", "libx264", "-crf", "20", ...(sessiz ? ["-an"] : ["-c:a", "aac"]), cikti]);
 }
 
+// Videonun sesini müzikle değiştirir; müzik video boyuna kesilir, sonda 1,2 sn kısılır.
+export function muzikEkle(video: string, muzik: string, cikti: string) {
+  const t = sure(video);
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", video, "-i", muzik, "-filter_complex",
+    `[1:a]atrim=0:${t},asetpts=PTS-STARTPTS,apad,atrim=0:${t},afade=t=in:d=0.15,afade=t=out:st=${Math.max(0, t - 1.2)}:d=1.2,volume=0.9[a]`,
+    "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", cikti]);
+}
+
 // Son `sn` saniye yarı hızda ve siyah-beyaz; ses de yavaşlar ve kısılarak biter. Sonuç: video + sn saniye uzar.
 export function sbSon(girdi: string, cikti: string, sn = 3, sessiz = false) {
   const t = sure(girdi);

@@ -88,7 +88,8 @@ function audioMode(template: Template, endpoint: string, brief: Brief): Exclude<
   if ((choice === "dialogue" || brief.lines?.length) && !omni) throw new Error("Replik için Omni video modeli seç.");
   if (brief.lines?.length && choice !== "auto" && choice !== "dialogue") throw new Error("Replik için Otomatik veya Diyalog seç.");
   if (choice !== "auto") return choice;
-  if (brief.lines?.length) return "dialogue";
+  // Omni konuşturulur: replikleri model söyler, aynı cümleler altyazı olur (Cenker, 2026-11-28).
+  if (brief.lines?.length || omni) return "dialogue";
   if (template.caption_pattern) return "captions";
   if (template.sound.startsWith("Voice-led")) return omni ? "dialogue" : "captions";
   return "silent";
@@ -321,7 +322,8 @@ export function buildRequest(topic: Topic, template: Template, brand: Brand | nu
 - Prompts are in English and follow the exact prompt structure of the model files below.
 - Voiceover/TTS is disabled. All speech instructions must be in shots[].dialogue only; do not put speech or simulated lip movement in video_prompt or sound. No drawn text.
 - Caption: ${audio === "captions" ? `Write short on-screen lines, maximum floor(seconds x 2.5) words per shot. Pattern: ${template.caption_pattern || "short story beats"}. Use the language of the creative direction or topic.` : "NO on-screen text: caption is null, on_screen_text empty."}
-- Sound: ${audio === "dialogue" ? "The video model generates native dialogue. In shots[].dialogue use {speaker,line}, speaker exactly matches a character name present in the shot. Write short natural lines in the user's language, keep silence where it works. If exact lines are supplied, use ALL of them verbatim in given order and do not invent other lines. Put each in a shot with enough time. Lower background sound under speech." : "No generated speech, dialogue, voiceover, or music. Leave shots[].dialogue empty."}
+- Sound: ${audio === "dialogue" ? "The video model generates native dialogue. In shots[].dialogue use {speaker,line}, speaker exactly matches a character name present in the shot. Write short natural lines in the user's language, keep silence where it works. If exact lines are supplied, use ALL of them verbatim in given order and do not invent other lines. Put each in a shot with enough time. Lower background sound under speech. The spoken lines are also burned in as subtitles, so every line must carry the story: a viewer reading only the lines understands what happens and why." : "No generated speech, dialogue or voiceover. Leave shots[].dialogue empty. A separate instrumental track is generated: write sound.track_hint as one English sentence (genre, tempo in BPM, instruments, mood arc from hook to payoff) that fits this template and this story's emotion."}
+- Story logic: each shot is caused by the previous one and the payoff answers the hook. Never pack more events than the seconds allow; one clear event per shot. A character keeps the same body, head object and props everywhere unless the story changes them on screen.
 ${c.klip.ad.startsWith("omni") ? `- Omni safety filter: a girl or child-looking character in danger gets the clip refused (and still billed). Give such characters gender-neutral names, refer to them by name instead of she/her, keep danger cartoonish ("cartoon arc", "plops into"), no hugging or kissing (use high-five). Packaging and products are "plain unbranded", never a real brand.
 ` : ""}- Visual style comes from the TEMPLATE. Where a model file's example says "Live-action, cinematic" or another look, write the template's look instead (e.g. "Glossy 3D animated").${c.klip.veri.prompt_yapisi === "h3-uc-alan" ? `
 - video_prompt is exactly three lines joined with "\n", each starting with its label: "integrated_multimodal_description: ...\noverall_soundscape: ...\nnon_diegetic_music: ...". Never drop the first label.` : ""}
@@ -577,7 +579,9 @@ export async function writePrompts(topic: Topic, template: Template, brand: Bran
       throw new PlanValidationError("Planlayıcı istenen replikleri veya konuşmacıları değiştirdi.");
     }
   }
-  const caption: PromptPackage["caption"] = audio === "captions" ? out.caption ?? null : null;
+  const spoken = shots.flatMap((s) => s.dialogue?.length ? [{ shot: s.n, text: s.dialogue.map((d) => d.line).join(" ") }] : []);
+  const caption: PromptPackage["caption"] = audio === "captions" ? out.caption ?? null
+    : audio === "dialogue" && spoken.length ? { pattern: "spoken line as subtitle", lines: spoken } : null;
   if (!skipped && audio === "captions" && !(Array.isArray(caption?.lines) && caption.lines.some((line) => line.text?.trim()))) {
     throw new PlanValidationError("Planlayıcı altyazı döndürmedi.");
   }
@@ -586,7 +590,8 @@ export async function writePrompts(topic: Topic, template: Template, brand: Bran
     return !frame || typeof text !== "string" || words(text) > Math.floor(frame.duration_s * 2.5);
   })) throw new PlanValidationError("Altyazılar var olan çekimlere ait ve sürelerine uygun olmalı.");
   const sound: PromptPackage["sound"] = {
-    mode: "native-audio", track_hint: "", voiceover: [], sfx: audio === "dialogue" ? out.sound?.sfx ?? [] : [], mute_model_audio: audio !== "dialogue",
+    mode: audio === "dialogue" ? "native-audio" : "template-trend-sound",
+    track_hint: audio === "dialogue" ? "" : String(out.sound?.track_hint ?? "").trim() || template.sound, voiceover: [], sfx: audio === "dialogue" ? out.sound?.sfx ?? [] : [], mute_model_audio: audio !== "dialogue",
   };
   const body = { ...out, shots, sound, caption };
   const clips = skipped || parts === 1 ? undefined : storyClips(shots, characters, sound, template, parts);
