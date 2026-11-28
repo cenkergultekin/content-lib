@@ -5,7 +5,7 @@ etiket: obje tuhaf dert
 grup: karakter dramı
 rota:
   kare: seedream-5-5
-  klip: h3-reference
+  klip: flux-3-max-i2v
   yedek_klip: omni-flash-1-2-reference
   ses: yerlesik
 hareket: orta
@@ -32,7 +32,7 @@ viral_sure: ~60 sn
 Vücutta saçma bir dert büyür; dert hem sorun hem çözüm olur; sonunda yeni bir tehlike.
 
 - Grup: karakter dramı. Hareket: orta. Süre: 15 sn, 7 çekim. Altyazı: var. Karakter tipi: obje-kafali. Anlatım: seslendirme-diyalog. Viral örnek uzunluğu: ~60 sn. İnsan yok.
-- Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): Mutfak eşyası kafalı çift: kaşık koca, fincan kafalı hamile eş; tencere kafalı doktor, tava kafalı müşteriler.. Storyboard karesi yok.
+- Klip: `flux-3-max-i2v`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): Mutfak eşyası kafalı çift: kaşık koca, fincan kafalı hamile eş; tencere kafalı doktor, tava kafalı müşteriler.. FLUX her çekimi o çekimin storyboard karesinden başlatır.
 - Viral örnekler: Del1bjCKeo1 7.8M.
 
 ### Senaryo
@@ -43,7 +43,7 @@ Vücutta saçma bir dert büyür; dert hem sorun hem çözüm olur; sonunda yeni
 - Çekim 4, 6.4-8.6 sn: Doktor: çok pahalı
 - Çekim 5, 8.6-10.7 sn: Budları pazarda satar
 - Çekim 6, 10.7-12.9 sn: Para çuvalıyla döner
-- Çekim 7, 12.9-15 sn: Testere: TO BE CONTINUED
+- Çekim 7, 12.9-15 sn: Testere ve sonuç
 
 ### Prompt iskeleti
 
@@ -67,5 +67,5 @@ Kompozitte ffmpeg drawtext, çekim başına bir satır, çok kısa İngilizce; k
 
 ### Varyantlar
 
-- **devamı var:** Son vuruş yeni bir tehlikeyle donar, 'TO BE CONTINUED' ya da 'Part 2'.
+- **son vuruş:** Son vuruş tuhaflığın beklenmedik sonucunu gösterir; hikâye kapanır, 'to be continued' yok.
 - **yavaş çekim siyah-beyaz son:** Son çekim 2-3 sn yavaş çekime iner, siyah-beyaza döner, ses kısılır; yazı yok (lib/kurgu.ts sbSon).

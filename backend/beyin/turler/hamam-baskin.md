@@ -6,7 +6,7 @@ grup: hamam böceği
 rota:
   kare: seedream-5-5
   klip: omni-flash-1-2-reference
-  yedek_klip: h3-reference
+  yedek_klip: flux-3-max-i2v
   ses: yerlesik
 hareket: yogun
 altyazi: true
@@ -103,7 +103,7 @@ Kaynaklar 2026-11-28'de incelendi. Uzun metraj, döngü ve kısa video farklı b
 Hamam böceği insan dünyasının ciddi bir rolünü oynar. Kullanıcı konusuna uyan dalı seç: aile dramı, ofis ve statü, fiziki kovalamaca, flört veya törende aksilik. Ailede kıtlık ve mutfağa baskın bunlardan yalnız biridir. Böceğe has bir özellik sonucu veya son şakayı değiştirir.
 
 - Grup: hamam böceği. Hareket: yogun. Süre: 15 sn, 7 çekim. Altyazı: var. Karakter tipi: stilize-insansi. Anlatım: seslendirme-diyalog. Viral örnek uzunluğu: ~75 sn. İnsan yok.
-- Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): Pixar tarzı hamam böcekleri: kahverengi parlak kabuk, kocaman yuvarlak parlak gözler, kalın kaşlar, geniş ağız, uzun kıvrık antenler, altı bacak ama iki kolu el gibi kullanır; kıyafet yok ya da minik aksesuar. Abartılı ifadeler: gözyaşlı panik, kocaman gülümseme. Aile örneğinde baba, anne ve çocuk gibi ayrı siluetler ve sıcak mutfak vardır. Diğer konularda rolleri ve mekânı brief belirler; örneğin ofis böceğine tanınır iş kıyafeti verilebilir.. Storyboard karesi yok.
+- Klip: `omni-flash-1-2-reference`, yedek `flux-3-max-i2v`. Karakter görseli seedream 5.5 (0,05 $): Pixar tarzı hamam böcekleri: kahverengi parlak kabuk, kocaman yuvarlak parlak gözler, kalın kaşlar, geniş ağız, uzun kıvrık antenler, altı bacak ama iki kolu el gibi kullanır; kıyafet yok ya da minik aksesuar. Abartılı ifadeler: gözyaşlı panik, kocaman gülümseme. Aile örneğinde baba, anne ve çocuk gibi ayrı siluetler ve sıcak mutfak vardır. Diğer konularda rolleri ve mekânı brief belirler; örneğin ofis böceğine tanınır iş kıyafeti verilebilir.. Storyboard karesi yok.
 - Viral örnekler: 7702704272621800710 1.8M.
 
 ### Senaryo
@@ -141,4 +141,4 @@ Kompozitte ffmpeg drawtext, çekim başına bir satır, çok kısa İngilizce; k
 ### Varyantlar
 
 - **yavaş çekim siyah-beyaz son:** Son çekim 2-3 sn yavaş çekime iner, siyah-beyaza döner, ses kısılır; yazı yok (lib/kurgu.ts sbSon).
-- **devamı var:** Son vuruş yeni bir tehlikeyle donar, 'TO BE CONTINUED' ya da 'Part 2'.
+- **son vuruş:** Son vuruş tuhaflığın beklenmedik sonucunu gösterir; hikâye kapanır, 'to be continued' yok.

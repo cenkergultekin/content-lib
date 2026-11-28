@@ -7,7 +7,7 @@ import { Readable } from "node:stream";
 import { BACKEND_ROOT } from "../config.mjs";
 import { formatDna, researchStory } from "./ajan-baglam";
 import { coz } from "./beyinler";
-import { havuz } from "./kaynak";
+import { havuz, videoYolu } from "./kaynak";
 import { estimateTextCost, type ModelUsage } from "./llm";
 import {
   loadTemplate, loadTopic, PlanValidationError, toMarkdown, writePrompts,
@@ -16,7 +16,7 @@ import {
 
 const accessModes = ["safe", "medium", "full"] as const;
 type Access = (typeof accessModes)[number];
-type Phase = "research" | "planning" | "plan" | "preview" | "review" | "rendering" | "done" | "skipped" | "failed";
+type Phase = "research" | "planning" | "plan" | "preview" | "review" | "rendering" | "done" | "skipped" | "failed" | "rejected";
 type TextCall = { stage: "dna" | "research" | "plan"; model: string; input?: number; output?: number; reportedUsd?: number; estimatedUsd?: number; searches?: number };
 type Job = { id: string; mode: Access; phase: Phase; error?: string; textCalls?: TextCall[]; tur?: string; reference?: string; created?: string; retryOf?: string };
 type Input = { tur: string; topic: string; direction: string; reference?: string; mode: Access; parts: number; audio: AudioMode; model: "template" | "omni" | "flux"; research: boolean; lines: Dialogue[]; retryOf?: string };
@@ -42,7 +42,7 @@ function parseInput(value: Partial<Input>): Input {
   const topic = field(value.topic, 2000);
   const direction = field(value.direction, 4000);
   const reference = field(value.reference, 80) || undefined;
-  if (!topic && !direction && !reference) throw new Error("Bir konu, hikâye tarifi veya örnek video seç.");
+  // Konu ya da referans verilmezse ajan tarzın en çok izlenen örneğini referans alır.
   if (value.lines !== undefined && (!Array.isArray(value.lines) || value.lines.length > 20)) throw new Error("Replik listesi geçersiz.");
   const lines = (value.lines ?? []).map((line) => {
     const speaker = field(line?.speaker, 80);
@@ -122,6 +122,7 @@ export function createAgentRoute(options: {
   const statusPath = (id: string) => path.join(path.dirname(packet(id)), "status.json");
   const storyboard = (id: string) => path.join(folder(id), "storyboard.jpg");
   const video = (id: string) => path.join(folder(id), "sonuc.mp4");
+  const frame = (id: string, n: number) => path.join(folder(id), `storyboard-${n}.png`);
   const update = (job: Job, phase: Phase, error?: string) => {
     job.phase = phase;
     job.error = error;
@@ -153,6 +154,7 @@ export function createAgentRoute(options: {
       reason: plan?.safety.reason,
       research: plan?.input.topic.research,
       storyboard: existsSync(storyboard(job.id)) ? url("storyboard") : undefined,
+      frames: plan?.status === "ok" ? plan.shots.map(({ n }) => existsSync(frame(job.id, n)) ? `${url("frame")}&n=${n}` : null) : [],
       video: job.phase === "done" ? url("video") : undefined,
       package: plan ? url("plan") : undefined,
     };
@@ -221,11 +223,18 @@ export function createAgentRoute(options: {
         if (job.phase !== "review" || active.has(id) || !existsSync(storyboard(id))) {
           return Response.json({ hata: "Onay bekleyen storyboard yok." }, { status: 409 });
         }
+        const body = await req.json().catch(() => ({}));
+        if (body?.action === "reject") {
+          update(job, "rejected");
+          return Response.json(present(job));
+        }
         void run(job, () => media(job, "render"));
         return Response.json(present(job), { status: 202 });
       }
       const asset = params.get("asset");
       if (asset === "storyboard" && existsSync(storyboard(id))) return mediaResponse(req, storyboard(id), "image/jpeg");
+      const n = Number(params.get("n"));
+      if (asset === "frame" && Number.isInteger(n) && n > 0 && existsSync(frame(id, n))) return mediaResponse(req, frame(id, n), "image/png");
       if (asset === "video" && job.phase === "done" && existsSync(video(id))) return mediaResponse(req, video(id), "video/mp4");
       if (asset === "plan" && existsSync(packet(id))) return new Response(readFileSync(packet(id), "utf-8"), { headers: { "Content-Type": "application/json; charset=utf-8" } });
       if (asset) return missing();
@@ -240,7 +249,7 @@ export function createAgentRoute(options: {
         const omni = endpoint.startsWith("google/gemini-omni-flash/");
         return Response.json({
           omni, seconds: template.length_s, maxParts: template.max_parts ?? 1,
-          multipart: omni || endpoint.startsWith("minimax/h3"),
+          multipart: omni || endpoint.startsWith("minimax/h3") || endpoint === "blackforestlabs/flux-3-max/image-to-video",
           omniAvailable: template.length_s >= 3 && template.length_s <= 15,
           fluxAvailable: template.length_s >= 5 && template.length_s <= 20,
         });
@@ -252,7 +261,8 @@ export function createAgentRoute(options: {
     try {
       input = parseInput(await req.json());
       template = loadTemplate(input.tur);
-      reference = input.reference ? havuz().find((item) => item.id === input.reference && item.kategori === input.tur) : undefined;
+      reference = input.reference ? havuz().find((item) => item.id === input.reference && item.kategori === input.tur)
+        : !input.topic && !input.direction ? enIyiOrnek(input.tur) : undefined;
       if (input.reference && !reference) throw new Error("Örnek video seçili tarza ait olmalı.");
       topic = loadTopic(input.topic || input.direction || `${template.name} tarzında yeni bir hikâye`);
       if (reference) topic = { ...topic, reference_style: { idea: reference.concept, hook: reference.hook_0_3s, format: reference.format, edit: reference.execution, audio: reference.audio } };
@@ -301,4 +311,11 @@ export function createAgentRoute(options: {
     });
     return Response.json(present(job), { status: 202 });
   };
+}
+
+// Tarzın referans örneği: çözümlemesi olan ve yerelde videosu bulunanlar önce, sonra izlenmeye göre.
+const sayi = (v: unknown) => { const m = String(v ?? "").match(/([\d.]+)\s*([KMB])?/i); return m ? Number(m[1]) * ({ K: 1e3, M: 1e6, B: 1e9 }[m[2]?.toUpperCase() as "K"] ?? 1) : 0; };
+function enIyiOrnek(tur: string) {
+  return havuz().filter((item) => item.kategori === tur && videoYolu(item.id))
+    .sort((a, b) => Number(existsSync(path.join(BACKEND_ROOT, "beyin", "analiz", `${b.id}.json`))) - Number(existsSync(path.join(BACKEND_ROOT, "beyin", "analiz", `${a.id}.json`))) || sayi(b.views) - sayi(a.views))[0];
 }

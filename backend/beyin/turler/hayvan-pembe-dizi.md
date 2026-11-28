@@ -6,7 +6,7 @@ grup: hayvan hikayesi
 rota:
   kare: seedream-5-5
   klip: omni-flash-1-2-reference
-  yedek_klip: h3-reference
+  yedek_klip: flux-3-max-i2v
   ses: yerlesik
 hareket: yogun
 altyazi: true
@@ -32,7 +32,7 @@ viral_sure: 65-110 sn
 Emekçi kahraman aldatılır ve kovulur; tesadüfen zengin birine iyilik eder, evlenip patron olur; hainler onun işçisi olur.
 
 - Grup: hayvan hikayesi. Hareket: yogun. Süre: 15 sn, 7 çekim. Altyazı: var. Karakter tipi: stilize-insansi. Anlatım: altyazi. Viral örnek uzunluğu: 65-110 sn. İnsan yok.
-- Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): İnsan gibi giyinmiş köpek ve kedi karakterler: emekçi kahraman (iş tulumu), hain sevgili (pembe tayt, telefon), zengin rakip (takım elbise, spor araba), güvenlik görevlisi sırtlanlar.. Storyboard karesi yok.
+- Klip: `omni-flash-1-2-reference`, yedek `flux-3-max-i2v`. Karakter görseli seedream 5.5 (0,05 $): İnsan gibi giyinmiş köpek ve kedi karakterler: emekçi kahraman (iş tulumu), hain sevgili (pembe tayt, telefon), zengin rakip (takım elbise, spor araba), güvenlik görevlisi sırtlanlar.. Storyboard karesi yok.
 - Viral örnekler: 7703264171399433504 4.4M, 7708848375310945558 4.3M, DgJeMa3JDsR 3.3M.
 
 ### Senaryo
@@ -69,5 +69,5 @@ Kompozitte ffmpeg drawtext, çekim başına bir satır, çok kısa İngilizce; k
 
 ### Varyantlar
 
-- **devamı var:** Son vuruş yeni bir tehlikeyle donar, 'TO BE CONTINUED' ya da 'Part 2'.
+- **son vuruş:** Son vuruş tuhaflığın beklenmedik sonucunu gösterir; hikâye kapanır, 'to be continued' yok.
 - **yavaş çekim siyah-beyaz son:** Son çekim 2-3 sn yavaş çekime iner, siyah-beyaza döner, ses kısılır; yazı yok (lib/kurgu.ts sbSon).

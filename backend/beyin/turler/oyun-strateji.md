@@ -6,7 +6,7 @@ grup: oyun reklamı
 rota:
   kare: seedream-5-5
   klip: omni-flash-1-2-reference
-  yedek_klip: h3-reference
+  yedek_klip: flux-3-max-i2v
   ses: yerlesik
 hareket: yogun
 altyazi: true
@@ -32,7 +32,7 @@ viral_sure: 15-30 sn
 Küçük köy saldırı altında, komutan orduyu toplar, dev savaş, kale altın ışıkla yükselir; son kart.
 
 - Grup: oyun reklamı. Hareket: yogun. Süre: 15 sn, 4 çekim. Altyazı: var. Karakter tipi: stilize-insansi. Anlatım: altyazi. Viral örnek uzunluğu: 15-30 sn. İnsan yok.
-- Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): Zırhlı hayvan komutan, ordular ve kale.. Storyboard karesi yok.
+- Klip: `omni-flash-1-2-reference`, yedek `flux-3-max-i2v`. Karakter görseli seedream 5.5 (0,05 $): Zırhlı hayvan komutan, ordular ve kale.. Storyboard karesi yok.
 - Viral örnekler: doğrulanmadı: Rise of Kingdoms reklam kalıbı.
 
 ### Senaryo

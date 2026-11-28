@@ -6,7 +6,7 @@ grup: hayvan hikayesi
 rota:
   kare: seedream-5-5
   klip: omni-flash-1-2-reference
-  yedek_klip: h3-reference
+  yedek_klip: flux-3-max-i2v
   ses: yerlesik
 hareket: yogun
 altyazi: false
@@ -32,7 +32,7 @@ viral_sure: 10-30 sn
 Belgesel görünümlü tek nefes av ya da koruma anı; kan yok.
 
 - Grup: hayvan hikayesi. Hareket: yogun. Süre: 15 sn, 3 çekim. Altyazı: yok. Karakter tipi: gercekci-dogal. Anlatım: sessiz. Viral örnek uzunluğu: 10-30 sn. İnsan yok.
-- Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): Giysisiz gerçekçi hayvanlar, belgesel ışığı; maskot yok.. Storyboard karesi yok.
+- Klip: `omni-flash-1-2-reference`, yedek `flux-3-max-i2v`. Karakter görseli seedream 5.5 (0,05 $): Giysisiz gerçekçi hayvanlar, belgesel ışığı; maskot yok.. Storyboard karesi yok.
 - Viral örnekler: 7709597076178504983 15.8M, 7691941091737652494 5.1M, DeDP7vIPOW5 2.5M.
 
 ### Senaryo

@@ -3,7 +3,7 @@ tip: tur
 ad: ai-hayvan-hikaye
 rota:
   kare: seedream-5-5
-  klip: h3-reference
+  klip: flux-3-max-i2v
   yedek_klip: omni-flash-1-2-reference
   ses: yerlesik
 kurallar:
@@ -89,7 +89,7 @@ viral_sure: 60-140 sn
 Yoksul iki kardeş kedi, içeriden ışık sızan bir evi dışarıdan izler; biri çalışıp küçük bir mucize yaratır; son kare ilk karenin tersidir.
 
 - Grup: hayvan hikayesi. Hareket: orta. Süre: 15 sn, 7 çekim. Altyazı: var. Karakter tipi: stilize-insansi. Anlatım: altyazi. Viral örnek uzunluğu: 60-140 sn. İnsan yok.
-- Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): İki yavru kedi: turuncu tekir ağabey ve beyaz yavru; Pixar tarzı, iri yaşlı gözler, yırtık örgü kazak (yoksulluk), sonra temiz kıyafet. Yetişkin kediler ve diğer hayvanlar figüran.. Storyboard karesi yok.
+- Klip: `flux-3-max-i2v`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): İki yavru kedi: turuncu tekir ağabey ve beyaz yavru; Pixar tarzı, iri yaşlı gözler, yırtık örgü kazak (yoksulluk), sonra temiz kıyafet. Yetişkin kediler ve diğer hayvanlar figüran.. FLUX her çekimi o çekimin storyboard karesinden başlatır.
 - Viral örnekler: Dfaal04NcRF 27.2M, DfRkvMcvaH5 10.8M, 7705757016886742285 10M.
 
 ### Senaryo
@@ -124,5 +124,5 @@ Kompozitte ffmpeg drawtext, çekim başına bir satır, çok kısa İngilizce; k
 
 ### Varyantlar
 
-- **devamı var:** Son vuruş yeni bir tehlikeyle donar, 'TO BE CONTINUED' ya da 'Part 2'.
+- **son vuruş:** Son vuruş tuhaflığın beklenmedik sonucunu gösterir; hikâye kapanır, 'to be continued' yok.
 - **sessiz:** Yazısız, yalnız müzik; duygu yüzden

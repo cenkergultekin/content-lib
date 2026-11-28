@@ -170,7 +170,7 @@ export function sablondanTemplate(s: Sablon): Template {
     shots: Math.min(4, s.cekimler.length),
     length_s: s.sure,
     max_parts: s.parca,
-    structure: `${s.kalip} Reference cast samples (use their design language, invent a different cast): ${s.karakter}. Reference story in plain words: ${s.hikaye} Edit logic: ${s.kurgu} Viral examples run ${s.viral_sure}; the full story is ${s.parca} clip(s) of ${s.sure} s, this call writes the first clip from the first beats, in order.`,
+    structure: `${s.kalip} Reference cast samples (use their design language, invent a different cast): ${s.karakter}. Reference story in plain words: ${s.hikaye} Edit logic: ${s.kurgu} Viral examples run ${s.viral_sure}; scale this story to the requested total length (see "Scenario length" rule).`,
     visual_style: look,
     caption_pattern: !s.altyazi
       ? null
@@ -305,6 +305,9 @@ export function buildRequest(topic: Topic, template: Template, brand: Brand | nu
 
 # Hard rules
 - Output format: vertical 9:16, 720p. ${parts > 1 ? multipart : `Exactly ${template.shots} shots inside ONE video model call of ${template.length_s} s (the model's duration rule: "${durationRule}"). Shots are hard cuts inside that single clip: give each shot start_s and end_s, they run back to back from 0 to ${template.length_s}; duration_s = end_s - start_s.`}${template.beats?.length ? `
+- Scenario length: the whole story is ${length} seconds and must resolve inside them; never end on "to be continued" or a cliffhanger. ${length <= 15
+    ? "Short form: ONE conflict, hook → turn → payoff, at most two places, at most two speaking characters. Keep the reference's core conflict and payoff type, drop its sub-plots and side characters."
+    : `Long form: stretch the story, do not pad it. Hook, setup, two escalations, twist, payoff; each extra ${template.length_s} s clip adds a new escalation or consequence, not a repeat. More places and lines are fine.`}
 - Follow the template beats in this order${parts === 1 ? ", combine adjacent beats into shots when needed" : ""}, and put the topic into them: ${template.beats.map((b, i) => `(${i + 1}) ${b}`).join(" ")}` : ""}
 - video_prompt (one per shot, it becomes one "Shot N" paragraph of the clip prompt): first say which characters are in this shot and which are not ("X is not here"); then the place; then ONE action with cause and effect (e.g. "flies backwards in an arc and lands in the pan", never a jump inside the shot); end with "Ends on <pose>". A surprise character "appears for the first time" in its shot and is absent before.
 - image_prompt: a one-sentence storyboard still of the shot. It may be rendered for review only; keep it short.
@@ -322,7 +325,7 @@ export function buildRequest(topic: Topic, template: Template, brand: Brand | nu
 - Prompts are in English and follow the exact prompt structure of the model files below.
 - Voiceover/TTS is disabled. All speech instructions must be in shots[].dialogue only; do not put speech or simulated lip movement in video_prompt or sound. No drawn text.
 - Caption: ${audio === "captions" ? `Write short on-screen lines, maximum floor(seconds x 2.5) words per shot. Pattern: ${template.caption_pattern || "short story beats"}. Use the language of the creative direction or topic.` : "NO on-screen text: caption is null, on_screen_text empty."}
-- Sound: ${audio === "dialogue" ? "The video model generates native dialogue. In shots[].dialogue use {speaker,line}, speaker exactly matches a character name present in the shot. Write short natural lines in the user's language, keep silence where it works. If exact lines are supplied, use ALL of them verbatim in given order and do not invent other lines. Put each in a shot with enough time. Lower background sound under speech. The spoken lines are also burned in as subtitles, so every line must carry the story: a viewer reading only the lines understands what happens and why." : "No generated speech, dialogue or voiceover. Leave shots[].dialogue empty. A separate instrumental track is generated: write sound.track_hint as one English sentence (genre, tempo in BPM, instruments, mood arc from hook to payoff) that fits this template and this story's emotion."}
+- Sound: ${audio === "dialogue" ? "The video model generates native dialogue. In shots[].dialogue use {speaker,line}, speaker exactly matches a character name present in the shot. Write short natural lines in the user's language, keep silence where it works. If exact lines are supplied, use ALL of them verbatim in given order and do not invent other lines. Put each in a shot with enough time. Lower background sound under speech. At most one short line (max 6 words) per shot, by a character visible in that shot; shots with a line last at least 3.5 s. The spoken lines are also burned in as subtitles, so every line must carry the story: a viewer reading only the lines understands what happens and why." : "No generated speech, dialogue or voiceover. Leave shots[].dialogue empty. A separate instrumental track is generated: write sound.track_hint as one English sentence (genre, tempo in BPM, instruments, mood arc from hook to payoff) that fits this template and this story's emotion."}
 - Story logic: each shot is caused by the previous one and the payoff answers the hook. Never pack more events than the seconds allow; one clear event per shot. A character keeps the same body, head object and props everywhere unless the story changes them on screen.
 ${c.klip.ad.startsWith("omni") ? `- Omni safety filter: a girl or child-looking character in danger gets the clip refused (and still billed). Give such characters gender-neutral names, refer to them by name instead of she/her, keep danger cartoonish ("cartoon arc", "plops into"), no hugging or kissing (use high-five). Packaging and products are "plain unbranded", never a real brand.
 ` : ""}- Visual style comes from the TEMPLATE. Where a model file's example says "Live-action, cinematic" or another look, write the template's look instead (e.g. "Glossy 3D animated").${c.klip.veri.prompt_yapisi === "h3-uc-alan" ? `
@@ -448,7 +451,7 @@ export function clipPrompt(p: { shots: Shot[]; characters: { name: string; look:
     const b = s.end_s ?? a + Number(s.duration_s || 0);
     t = b;
     const dialogue = s.dialogue?.map(({ speaker, line }) => `${speaker} says exactly ${JSON.stringify(line)}`).join(" Then ");
-    const voice = dialogue ? ` Dialogue in this shot: ${dialogue}. Only the current speaker moves their mouth. Keep background sound low.` : speaking ? " No one speaks in this shot." : "";
+    const voice = dialogue ? ` Dialogue in this shot: ${dialogue}. The line starts after this shot begins and ends before the next cut; it is spoken once, never earlier or later. Only the current speaker moves their mouth. Keep background sound low.` : speaking ? " No one speaks in this shot." : "";
     return `Shot ${i + 1}, ${a} to ${b} seconds. ${s.video_prompt.replace(/^Shot \d+[^.]*\.\s*/i, "").trim()}${voice}`;
   });
   const ses = [p.sound?.sfx?.join(", "), p.sound?.track_hint].filter(Boolean).join("; ");

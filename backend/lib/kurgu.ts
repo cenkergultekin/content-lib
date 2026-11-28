@@ -1,5 +1,5 @@
 // Template kurgusu (ffmpeg, ücretsiz): altyazılı template'lerde altyazı, altyazısızlarda varyant olarak yavaş çekim siyah-beyaz son.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 
 const FONT = "C\\:/Windows/Fonts/arialbd.ttf";
 export type Satir = [bas: number, son: number, metin: string];
@@ -27,10 +27,30 @@ export function klipleriBirlestir(girdiler: string[], cikti: string) {
   return sureler;
 }
 
-// 1080x1920'ye ölçekler, satırları alt üçte bire basar.
+// Videodaki gerçek kesmeler (sahne değişimi). Model kesmeleri plandaki saniyeye koymayabilir.
+export function kesmeler(video: string): number[] {
+  const log = spawnSync("ffmpeg", ["-hide_banner", "-i", video, "-vf", "select='gt(scene,0.32)',showinfo", "-an", "-f", "null", "-"], { encoding: "utf-8" }).stderr ?? "";
+  return [...log.matchAll(/pts_time:([\d.]+)/g)].map((m) => Number(m[1]));
+}
+
+// Satırı ekrana sığacak parçalara böler (1080 genişlikte ~26 karakter).
+function sar(metin: string, en = 26) {
+  const satirlar: string[] = [];
+  for (const kelime of metin.split(/\s+/)) {
+    const son = satirlar.at(-1);
+    if (son && (son + " " + kelime).length <= en) satirlar[satirlar.length - 1] = son + " " + kelime;
+    else satirlar.push(kelime);
+  }
+  return satirlar;
+}
+
+// 1080x1920'ye ölçekler, satırları alt üçte bire basar; uzun satır alt alta kırılır.
 export function altyaziBas(girdi: string, cikti: string, satirlar: Satir[], sessiz = false) {
   const yazi = satirlar
-    .map(([a, b, t]) => `drawtext=fontfile='${FONT}':text='${kacis(t)}':fontsize=64:fontcolor=white:borderw=5:bordercolor=black:x=(w-text_w)/2:y=h*0.78:enable='between(t,${a},${b})'`)
+    .flatMap(([a, b, t]) => {
+      const parcalar = sar(t);
+      return parcalar.map((p, i) => `drawtext=fontfile='${FONT}':text='${kacis(p)}':fontsize=64:fontcolor=white:borderw=5:bordercolor=black:x=(w-text_w)/2:y=h*0.76-${(parcalar.length - 1 - i) * 80}:enable='between(t,${a},${b})'`);
+    })
     .join(",");
   execFileSync("ffmpeg", ["-v", "error", "-y", "-i", girdi, "-vf", `scale=1080:1920,setsar=1${yazi ? "," + yazi : ""}`, "-c:v", "libx264", "-crf", "20", ...(sessiz ? ["-an"] : ["-c:a", "aac"]), cikti]);
 }

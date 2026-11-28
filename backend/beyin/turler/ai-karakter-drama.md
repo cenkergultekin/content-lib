@@ -4,7 +4,7 @@ ad: ai-karakter-drama
 rota:
   kare: seedream-5-5
   klip: omni-flash-1-2-reference
-  yedek_klip: h3-reference
+  yedek_klip: flux-3-max-i2v
   ses: yerlesik
 kurallar:
   - sahne
@@ -149,7 +149,7 @@ Yemek ya da meyve nesnelerini yüz ve ifadeyle karakter yap. İlk 2-5 saniyede s
 İyilik, ihanet, aşağılanma, gizli seven kurtarıcı ve fedakarlık.
 
 - Grup: karakter dramı. Hareket: yogun. Süre: 15 sn, 7 çekim. Altyazı: var. Karakter tipi: obje-kafali. Anlatım: altyazi. Viral örnek uzunluğu: 28-44 sn. İnsan yok.
-- Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): Yiyecek kafalı insansı karakterler: fedakar kahraman (paket kafa, önlük), nankör sevgili (sebze kafa, sonra kaslı ve takım elbiseli), gizli seven kurtarıcı (altın kap kafa, zincir). Figüranlar kaşık, çatal, yumurta.. Storyboard karesi yok.
+- Klip: `omni-flash-1-2-reference`, yedek `flux-3-max-i2v`. Karakter görseli seedream 5.5 (0,05 $): Yiyecek kafalı insansı karakterler: fedakar kahraman (paket kafa, önlük), nankör sevgili (sebze kafa, sonra kaslı ve takım elbiseli), gizli seven kurtarıcı (altın kap kafa, zincir). Figüranlar kaşık, çatal, yumurta.. Storyboard karesi yok.
 - Viral örnekler: 7706053631392484616 32.2M, DfxH-CAMV5D 8.4M, DfulXQsqbSB 10M.
 
 ### Senaryo
@@ -186,5 +186,5 @@ Kompozitte ffmpeg drawtext, çekim başına bir satır, çok kısa İngilizce; k
 
 ### Varyantlar
 
-- **devamı var:** Son vuruş yeni bir tehlikeyle donar, 'TO BE CONTINUED' ya da 'Part 2'.
+- **son vuruş:** Son vuruş tuhaflığın beklenmedik sonucunu gösterir; hikâye kapanır, 'to be continued' yok.
 - **cinsiyetsiz ad:** Omni filtresi için kahramanın adı cinsiyetsiz

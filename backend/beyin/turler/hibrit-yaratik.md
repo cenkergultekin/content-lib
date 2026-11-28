@@ -5,7 +5,7 @@ etiket: hibrit yaratık
 grup: absürt
 rota:
   kare: seedream-5-5
-  klip: h3-reference
+  klip: flux-3-max-i2v
   yedek_klip: omni-flash-1-2-reference
   ses: yerlesik
 hareket: orta
@@ -32,7 +32,7 @@ viral_sure: ~25 sn
 Ekranda iki hayvan adı ve '+' yazısı, ardından karışım yaratık doğada görünür; birkaç tur arka arkaya.
 
 - Grup: absürt. Hareket: orta. Süre: 15 sn, 3 çekim. Altyazı: var. Karakter tipi: gercekci-dogal. Anlatım: altyazi. Viral örnek uzunluğu: ~25 sn. İnsan yok.
-- Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): İki hayvanın gerçekçi karışımı (aslan + ahtapot gibi), doğal ortam.. Storyboard karesi yok.
+- Klip: `flux-3-max-i2v`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): İki hayvanın gerçekçi karışımı (aslan + ahtapot gibi), doğal ortam.. FLUX her çekimi o çekimin storyboard karesinden başlatır.
 - Viral örnekler: DfPVCE2Ptyi 1.8M, 7704606891569057054 481.5K.
 
 ### Senaryo

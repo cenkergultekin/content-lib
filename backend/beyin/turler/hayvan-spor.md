@@ -6,7 +6,7 @@ grup: hayvan hikayesi
 rota:
   kare: seedream-5-5
   klip: omni-flash-1-2-reference
-  yedek_klip: h3-reference
+  yedek_klip: flux-3-max-i2v
   ses: yerlesik
 hareket: yogun
 altyazi: false
@@ -32,7 +32,7 @@ viral_sure: 10-20 sn
 Tek bir maç anı: hazırlık, şut, yavaş çekim kurtarış, tribün tepkisi.
 
 - Grup: hayvan hikayesi. Hareket: yogun. Süre: 13 sn, 4 çekim. Altyazı: yok. Karakter tipi: gercekci-dogal. Anlatım: sessiz. Viral örnek uzunluğu: 10-20 sn. İnsan yok.
-- Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): Gerçekçi savan hayvanları, giysisiz; yalnız sporun simgesi (eldiven, top). Seyirci hayvanlar.. Storyboard karesi yok.
+- Klip: `omni-flash-1-2-reference`, yedek `flux-3-max-i2v`. Karakter görseli seedream 5.5 (0,05 $): Gerçekçi savan hayvanları, giysisiz; yalnız sporun simgesi (eldiven, top). Seyirci hayvanlar.. Storyboard karesi yok.
 - Viral örnekler: DfTlayKJIlf 6.8M, 7712127591695518998 2M.
 
 ### Senaryo
