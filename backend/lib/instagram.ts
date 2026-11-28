@@ -16,9 +16,9 @@ export const IG = {
   publicBase: () => (env("PUBLIC_MEDIA_URL") || env("FRONTEND_URL") || "").replace(/\/$/, ""),
 };
 export const REQUIRED_SCOPES = ["instagram_business_basic", "instagram_business_content_publish"];
-// Views and reach need one more permission. It is off unless INSTAGRAM_INSIGHTS=1 (it adds to App Review).
+// Views and reach need the insights permission (asked by default; INSTAGRAM_INSIGHTS=0 leaves it out). It is part of App Review.
 export const INSIGHTS_SCOPE = "instagram_business_manage_insights";
-export const scopes = () => [...REQUIRED_SCOPES, ...(env("INSTAGRAM_INSIGHTS") === "1" ? [INSIGHTS_SCOPE] : [])];
+export const scopes = () => [...REQUIRED_SCOPES, ...(env("INSTAGRAM_INSIGHTS") === "0" ? [] : [INSIGHTS_SCOPE])];
 export const configured = () => FAKE_IG || Boolean(IG.appId() && IG.secret() && IG.redirect());
 export const DAILY_LIMIT = Number(env("INSTAGRAM_DAILY_LIMIT")) || 25; // Meta allows 50 published posts per 24 h
 
@@ -52,11 +52,11 @@ export function mediaOk(videoId: string, exp: string | null, sig: string | null)
 }
 
 // ---- OAuth state (one use, 10 minutes) --------------------------------------------------------------
-const states = new Map<string, { userId: string; brandId: string; exp: number }>();
-export function newState(userId: string, brandId: string) {
+const states = new Map<string, { userId: string; brandId: string; platform: "instagram" | "tiktok"; exp: number }>();
+export function newState(userId: string, brandId: string, platform: "instagram" | "tiktok" = "instagram") {
   const s = randomBytes(24).toString("base64url");
   for (const [k, v] of states) if (v.exp < Date.now()) states.delete(k);
-  states.set(s, { userId, brandId, exp: Date.now() + 10 * 60_000 });
+  states.set(s, { userId, brandId, platform, exp: Date.now() + 10 * 60_000 });
   return s;
 }
 export function takeState(s: string | null) {
@@ -149,6 +149,21 @@ export async function permalink(mediaId: string, token: string) {
   if (FAKE_IG) return `https://www.instagram.com/reel/${mediaId}/`;
   const j = await call(graph(mediaId) + "?fields=id,permalink", { headers: bearer(token) });
   return String(j.permalink ?? "");
+}
+// Account totals for the last 7 days (views, reach, profile views); only with the insights permission.
+export async function accountInsights(igUserId: string, token: string) {
+  if (FAKE_IG) return { views: null, reach: null, profileViews: null } as Record<string, number | null>;
+  const until = Math.floor(Date.now() / 1000), since = until - 7 * 86400;
+  const out: Record<string, number | null> = { views: null, reach: null, profileViews: null };
+  // One metric per call, so one unsupported metric doesn't hide the others.
+  for (const [k, metric] of [["views", "views"], ["reach", "reach"], ["profileViews", "profile_views"]] as const) {
+    try {
+      const j = await call(graph(`${igUserId}/insights`) + `?metric=${metric}&period=day&metric_type=total_value&since=${since}&until=${until}`, { headers: bearer(token) });
+      const m = (j.data ?? [])[0];
+      out[k] = m ? Number(m.total_value?.value ?? (m.values ?? []).reduce((s: number, v: any) => s + Number(v.value ?? 0), 0)) : null;
+    } catch { /* metric not available for this account or version */ }
+  }
+  return out;
 }
 // Views/reach of one Reel; only with the insights permission.
 export async function reelInsights(mediaId: string, token: string) {

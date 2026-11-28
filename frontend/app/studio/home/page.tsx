@@ -24,18 +24,21 @@ function BrandHome({ me }: { me: Me }) {
   const waiting = d.queue.filter((q) => q.status === "wait");
   const showReview = b.pmode === "safe" || waiting.length > 0;
   const acc = st?.connected ?? [];
-  const followers = acc.length && acc.every((a) => a.followers != null) ? acc.reduce((s, a) => s + (a.followers ?? 0), 0) : null;
+  const followers = st?.followers ?? null;
+  const net = (p: string) => (p === "tiktok" ? "TikTok" : "Instagram");
+  const who = acc.map((a) => `@${a.username} (${net(a.platform)})`).join(", ");
   const max = Math.max(1, ...(st?.days ?? []).map((x) => (st?.insights ? x.views ?? 0 : x.posts)));
   return <>
     <p className="note" style={{ margin: "-12px 0 16px" }}>Hi {me.brand?.name}. How your accounts are doing and what goes out next.</p>
-    {st?.reconnect.length ? <p className="err" style={{ marginBottom: 14 }}>Instagram @{st.reconnect.join(", @")} needs to be reconnected. <Link href="/studio/settings#social">Reconnect</Link></p> : null}
+    {st?.reconnect.length ? <p className="err" style={{ marginBottom: 14 }}>@{st.reconnect.join(", @")} needs to be reconnected. <Link href="/studio/settings#social">Reconnect</Link></p> : null}
+    {acc.some((a) => a.platform === "tiktok" && a.privateOnly) ? <p className="note" style={{ marginBottom: 14 }}>TikTok posts go up as private (only you see them) until TikTok approves our app, so TikTok views stay low for now.</p> : null}
     {st && !acc.length ? <div className="connect card">
-      <div><h2>Connect your Instagram to see your numbers</h2><p className="note">Views, followers and what we post for you show up here once your account is connected.</p></div>
-      <Link className="btn heat" href="/studio/settings#social">Connect Instagram</Link></div> : null}
+      <div><h2>Connect Instagram or TikTok to see your numbers</h2><p className="note">Views, followers and what we post for you show up here once your account is connected.</p></div>
+      <Link className="btn heat" href="/studio/settings#social">Connect an account</Link></div> : null}
     <div className="kpis">
-      <Kpi k={st?.insights ? num(st.views) : "–"} l="views" sub={!acc.length ? "connect an account" : !st?.insights ? "needs the insights permission" : "on posts we made"} />
-      <Kpi k={st?.insights ? num(st.reach) : "–"} l="accounts reached" sub={!acc.length ? "connect an account" : !st?.insights ? "needs the insights permission" : "on posts we made"} />
-      <Kpi k={num(followers)} l="followers" sub={acc.length ? acc.map((a) => "@" + a.username).join(", ") : "connect an account"} />
+      <Kpi k={st?.insights ? num(st.views) : "–"} l="views" sub={!acc.length ? "connect an account" : !st?.insights ? "needs the insights permission" : st.views == null ? "no numbers reported yet" : st.accountViews7d != null ? "last 7 days, all accounts" : "on posts we made"} />
+      <Kpi k={st?.insights ? num(st.reach) : "–"} l="accounts reached" sub={!acc.length ? "connect an account" : !st?.insights ? "needs the insights permission" : st.reach == null ? "no numbers reported yet" : st.accountReach7d != null ? "last 7 days (Instagram)" : "on posts we made"} />
+      <Kpi k={num(followers)} l="followers" sub={acc.length ? who : "connect an account"} />
       <Kpi k={st ? String(st.publishedWeek) : "…"} l="posts published this week" sub={st ? `${st.published} in total` : ""} />
     </div>
     <div className="grid2">
@@ -45,7 +48,7 @@ function BrandHome({ me }: { me: Me }) {
         {st && !st.published && <p className="note">Nothing posted yet. Published Reels show up here.</p>}</div>
       <div className="card"><div className="row" style={{ justifyContent: "space-between" }}><h2>Latest posts</h2><Link className="linkbtn" href="/studio/queue">Posting queue</Link></div>
         {st?.top.length ? <div className="list">{st.top.map((t) => <div key={t.videoId} className="item" style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}>
-          <div><div className="t">{t.title}</div><div className="s">{new Date(t.at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}{t.permalink ? <> · <a href={t.permalink} target="_blank" rel="noreferrer">Open on Instagram</a></> : null}</div></div>
+          <div><div className="t">{t.title}</div><div className="s">{new Date(t.at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}{t.permalink ? <> · <a href={t.permalink} target="_blank" rel="noreferrer">Open on {net(t.platform)}</a></> : null}</div></div>
           <div className="mom">{t.views != null ? num(t.views) : "–"}<small>views</small></div></div>)}</div>
           : <p className="note" style={{ marginTop: 10 }}>No published posts yet.</p>}</div>
     </div>

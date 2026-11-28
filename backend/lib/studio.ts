@@ -30,14 +30,17 @@ export type QueueItem = {
 };
 // Connected social accounts (Instagram API with Instagram Login). The token is stored encrypted, never sent to the browser.
 export type SocialAccount = {
-  id: string; brandId: string; userId: string; platform: "instagram"; platformUserId: string; username: string; accountType: string;
+  id: string; brandId: string; userId: string; platform: "instagram" | "tiktok"; platformUserId: string; username: string; accountType: string;
   picture?: string; tokenEnc: string | null; scopes: string[]; tokenExpiresAt: string | null; tokenIssuedAt: string | null;
+  refreshEnc?: string | null; refreshExpiresAt?: string | null; // TikTok: rotating refresh token
+  likes?: number | null; views7d?: number | null; reach7d?: number | null; profileViews7d?: number | null;
   status: "connected" | "reconnect_required" | "disconnected"; autoPublish: boolean; test?: boolean;
   followers?: number | null; mediaCount?: number | null; statsAt?: string; createdAt: string; updatedAt: string;
 };
 export type PublishJob = {
   id: string; accountId: string; brandId: string; videoId: string; queueId?: string; caption: string; idemKey: string;
   containerId?: string; mediaId?: string; permalink?: string; firstAttemptAt?: string; lastCheckAt?: string;
+  platform?: "instagram" | "tiktok"; publishId?: string; privacy?: string;
   insights?: Record<string, number>; insightsAt?: string;
   status: "queued" | "processing" | "publishing" | "published" | "failed" | "cancelled"; error?: string;
   createdAt: string; updatedAt: string;
