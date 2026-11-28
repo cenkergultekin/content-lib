@@ -33,6 +33,8 @@ export default function Login() {
           <p>Short videos for your brand, made from what is rising right now.</p></div>
       </div>
     </section>
+    <div className="entry-side">
+    <div className="aura" aria-hidden="true"><i className="aura-body" /><i className="aura-grain" /></div>
     <form className="entry-form" onSubmit={submit}>
       <h2>{mode === "in" ? "Sign in" : "Create your brand"}</h2>
       {mode === "up" && <label className="ofield">Brand name<input value={brand} onChange={(e) => setBrand(e.target.value)} required autoComplete="organization" /></label>}
@@ -49,5 +51,6 @@ export default function Login() {
         <button type="button" className="entry-admin" disabled={!!busy} onClick={() => go("/login", { email: DEMO.admin, password: DEMO.password }, "demo")}>Admin demo</button>
       </div>}
     </form>
+    </div>
   </div>;
 }
