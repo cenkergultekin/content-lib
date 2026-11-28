@@ -4,7 +4,7 @@ import { api, type Me, type QueueItem } from "../lib";
 import { Shell, VideoPhone, useToast } from "../ui";
 
 export default function Queue() {
-  return <Shell title="Posting queue" sub="What goes out, where and when. Posting to TikTok itself isn't connected yet, so scheduled posts stay here.">{(me) => <List me={me} />}</Shell>;
+  return <Shell title="Posting queue" sub="What goes out and when. With Instagram connected and auto-publish on, scheduled posts go out on their own.">{(me) => <List me={me} />}</Shell>;
 }
 function List({ me }: { me: Me }) {
   const [items, setItems] = useState<QueueItem[] | null>(null);
@@ -33,7 +33,9 @@ function List({ me }: { me: Me }) {
     <div className="card"><h2>Scheduled and posted</h2>
       {rest.length ? <table className="stack" style={{ marginTop: 8 }}><thead><tr><th>Video</th>{me.user.role === "admin" && <th>Brand</th>}<th>Account</th><th>When</th><th>Post caption</th><th>Status</th></tr></thead>
         <tbody>{rest.map((q) => <tr key={q.id}><td>{q.title}{q.sample ? " (sample)" : ""}</td>{me.user.role === "admin" && <td>{q.brand}</td>}<td className="n">{q.account}</td><td className="n">{q.when}</td><td className="note">{q.caption}</td>
-          <td><span className={"status " + (q.status === "live" ? "s-live" : "s-sched")}>{q.status === "live" ? "Posted" : "Scheduled"}</span></td></tr>)}</tbody></table>
+          <td><span className={"status " + (q.status === "live" ? "s-live" : q.publishError ? "s-wait" : "s-sched")}>{q.status === "live" ? "Posted" : q.posting ? "Posting…" : "Scheduled"}</span>
+            {q.permalink && <div><a className="linkbtn" href={q.permalink} target="_blank" rel="noreferrer">Open on Instagram</a></div>}
+            {q.publishError && <div className="err" style={{ fontSize: 12 }}>{q.publishError}</div>}</td></tr>)}</tbody></table>
         : <p className="note" style={{ marginTop: 8 }}>Nothing scheduled yet.</p>}</div>
     {toast}
   </>;

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, type Brand, type Options } from "../lib";
 import { STEPS, Section } from "../sections";
 import { Shell, useToast } from "../ui";
+import { SocialAccounts } from "../social";
 
 export default function Settings() {
   const [b, setB] = useState<Brand | null>(null), [opt, setOpt] = useState<Options | null>(null);
@@ -16,6 +17,7 @@ export default function Settings() {
     timer.current = setTimeout(() => api("/brand", next).then(() => say("Saved")).catch((e) => say((e as Error).message)), 600);
   };
   return <Shell title="Settings" sub="Everything you chose at sign-up. Changes save as you go.">{() => !b || !opt ? <span className="spin dark" /> : <>
+    <SocialAccounts say={say} />
     {STEPS.map(([k, name]) => <div key={k} className="card setsec"><h2 style={{ marginBottom: 12 }}>{name}</h2><Section k={k} b={b} set={set} opt={opt} /></div>)}
     {toast}
   </>}</Shell>;

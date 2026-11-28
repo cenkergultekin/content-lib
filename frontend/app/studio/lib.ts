@@ -14,7 +14,18 @@ export type Options = {
 };
 export type Topic = { id: string; name: string; about: string; category: string; stage: string; score: number; satire: boolean; markets: string[]; why: string };
 export type QueueItem = { id: string; brandId: string; brand?: string; title: string; account: string; when: string; videoId?: string;
-  status: "wait" | "sched" | "live"; caption: string; edited: boolean; sample: boolean };
+  status: "wait" | "sched" | "live"; caption: string; edited: boolean; sample: boolean;
+  at?: string; posting?: boolean; permalink?: string; publishedAt?: string; publishError?: string };
+export type SocialAccount = { id: string; platform: "instagram"; username: string; accountType: string; picture?: string; status: "connected" | "reconnect_required" | "disconnected";
+  autoPublish: boolean; test?: boolean; followers?: number | null; mediaCount?: number | null; tokenExpiresAt: string | null; insights: boolean };
+export type PublishJob = { id: string; accountId: string; videoId: string; status: "queued" | "processing" | "publishing" | "published" | "failed" | "cancelled"; error: string | null; permalink: string | null; createdAt: string; updatedAt: string };
+export type Stats = {
+  connected: { id: string; username: string; followers: number | null; mediaCount: number | null; autoPublish: boolean; test: boolean }[];
+  reconnect: string[]; insights: boolean; views: number | null; reach: number | null; engagement: number | null;
+  published: number; publishedWeek: number; days: { day: string; posts: number; views: number | null }[];
+  top: { title: string; permalink: string | null; at: string; views: number | null; videoId: string }[];
+  queue: { wait: number; sched: number; live: number } };
+export const num = (n: number | null | undefined) => n == null ? "–" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? Math.round(n / 1e3) + "K" : n.toLocaleString("en-US");
 export type Video = { id: string; brandId: string; brand?: string; ideaId: string; title: string; status: "making" | "review" | "ready" | "failed" | "approved";
   stage?: "storyboard" | "render"; step: string; error?: string; estUsd: number; storyboardUsd?: number; renderUsd?: number; routes?: string[];
   hasFile: boolean; hasStoryboard: boolean; auto?: boolean; postText: string; satire: boolean; account: string; createdAt: string };

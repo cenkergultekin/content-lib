@@ -24,6 +24,23 @@ export type Brand = {
 export type QueueItem = {
   id: string; brandId: string; title: string; account: string; when: string; videoId?: string;
   status: "wait" | "sched" | "live"; caption: string; edited: boolean; sample: boolean;
+  at?: string;                 // posting time (ISO); `when` is its label
+  posting?: boolean;           // a publish job is running for it
+  permalink?: string; publishedAt?: string; publishError?: string;
+};
+// Connected social accounts (Instagram API with Instagram Login). The token is stored encrypted, never sent to the browser.
+export type SocialAccount = {
+  id: string; brandId: string; userId: string; platform: "instagram"; platformUserId: string; username: string; accountType: string;
+  picture?: string; tokenEnc: string | null; scopes: string[]; tokenExpiresAt: string | null; tokenIssuedAt: string | null;
+  status: "connected" | "reconnect_required" | "disconnected"; autoPublish: boolean; test?: boolean;
+  followers?: number | null; mediaCount?: number | null; statsAt?: string; createdAt: string; updatedAt: string;
+};
+export type PublishJob = {
+  id: string; accountId: string; brandId: string; videoId: string; queueId?: string; caption: string; idemKey: string;
+  containerId?: string; mediaId?: string; permalink?: string; firstAttemptAt?: string; lastCheckAt?: string;
+  insights?: Record<string, number>; insightsAt?: string;
+  status: "queued" | "processing" | "publishing" | "published" | "failed" | "cancelled"; error?: string;
+  createdAt: string; updatedAt: string;
 };
 export type IdeaTopic = { label: string; about: string; kind: "news" | "story"; tier: "allow" | "satire_only"; markets: string[];
   source: string; category: string; stage: string; score: number; classic: boolean };
@@ -39,7 +56,8 @@ export type Video = {
   stage?: "storyboard" | "render"; step: string; error?: string; estUsd: number; storyboardUsd?: number; renderUsd?: number;
   hasStoryboard?: boolean; routes?: string[]; file?: string; auto?: boolean; postText: string; satire: boolean; account: string; createdAt: string;
 };
-type Db = { users: User[]; brands: Brand[]; queue: QueueItem[]; ideas: Idea[]; videos: Video[]; sessions: Record<string, { userId: string; at: string }> };
+type Db = { users: User[]; brands: Brand[]; queue: QueueItem[]; ideas: Idea[]; videos: Video[]; sessions: Record<string, { userId: string; at: string }>;
+  social: SocialAccount[]; publishJobs: PublishJob[] };
 
 // ---- options shown in brand setup -------------------------------------------------------
 // Each brand category maps to categories (and optionally markets / tiers) in the scored topic data.
@@ -127,7 +145,7 @@ function seed(): Db {
       sample("Cockroach raid: 95th-minute keeper", "@footy.loop", "Today 21:15", "wait", "95th minute. Everyone panics. The keeper just walks out of the smoke. #football #lastminute"),
       sample("Boss takeover: demo day", "@bigtech.daily", "Yesterday 12:00", "live", "When the demo works on the first try. #tech"),
     ],
-    ideas: [], videos: [],
+    ideas: [], videos: [], social: [], publishJobs: [],
     sessions: {},
   };
 }
@@ -138,7 +156,7 @@ export async function db(): Promise<Db> {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     cache = seed(); await save();
   }
-  cache!.ideas ??= []; cache!.videos ??= [];
+  cache!.ideas ??= []; cache!.videos ??= []; cache!.social ??= []; cache!.publishJobs ??= [];
   return cache!;
 }
 // Saves run one after another (jobs save while requests do), each through a temp file.
@@ -274,10 +292,10 @@ export function nextSlot(b: Brand, taken: string[]) {
       const at = new Date(day); at.setHours(h, m, 0, 0);
       if (at <= now) continue;
       const label = (d === 0 ? "Today" : d === 1 ? "Tomorrow" : at.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })) + " " + t;
-      if (!taken.includes(label)) return label;
+      if (!taken.includes(label) && !taken.includes(at.toISOString())) return { label, at: at.toISOString() };
     }
   }
-  return "Unscheduled";
+  return { label: "Unscheduled", at: undefined };
 }
 
 // Free idea suggestions: the hottest matching topics, each paired with one of the brand's formats in rotation,
