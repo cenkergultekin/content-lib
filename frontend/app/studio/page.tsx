@@ -34,7 +34,7 @@ export default function Login() {
       </div>
     </section>
     <div className="entry-side">
-    <div className="aura" aria-hidden="true"><i className="aura-body" /><i className="aura-grain" /></div>
+    <div className="aura" aria-hidden="true"><i className="glow ga" /><i className="glow gb" /><i className="glow gc" /><i className="aura-grain" /></div>
     <form className="entry-form" onSubmit={submit}>
       <h2>{mode === "in" ? "Sign in" : "Create your brand"}</h2>
       {mode === "up" && <label className="ofield">Brand name<input value={brand} onChange={(e) => setBrand(e.target.value)} required autoComplete="organization" /></label>}
