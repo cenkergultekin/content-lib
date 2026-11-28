@@ -6,7 +6,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { BACKEND_ROOT } from "../config.mjs";
-import { writePrompts, sablondanTemplate, loadBrand, estimateLlmUsd, buildRequest, PlanValidationError,
+import { AGENT_EFFORT, AGENT_MODEL, writePrompts, sablondanTemplate, loadBrand, estimateLlmUsd, buildRequest, PlanValidationError,
   type AudioMode, type Brand as AgentBrand, type BrandStyle, type Dialogue, type PromptPackage, type RunOptions, type Template, type Topic } from "./prompt-agent";
 import { formatDna, researchStory, type StoryResearch } from "./ajan-baglam";
 import { analizler } from "./cozumle";
@@ -18,7 +18,8 @@ import { yazDetay, jsonAl } from "./llm";
 import type { Brand } from "./studio";
 
 export const FAKE = process.env.STUDIO_FAKE_FAL === "1";
-export const STUDIO_MODEL = process.env.STUDIO_AGENT_MODEL || "anthropic/claude-haiku-5.5";
+// Senaryoyu içerik ajanıyla aynı model yazar (Sonnet, medium); Studio ayrı ve zayıf bir model kullanmaz.
+export const STUDIO_MODEL = process.env.STUDIO_AGENT_MODEL || AGENT_MODEL;
 export const OUT_DIR = path.join(BACKEND_ROOT, "ciktilar", "studio");
 
 const ANIMAL_NAME: Record<string, string> = { falcon: "Flash", fox: "Foxy", penguin: "Pip", cat: "Mochi", octopus: "Ollie", panda: "Bao", cheetah: "Dash" };
@@ -52,10 +53,8 @@ export function templateFor(id: string) {
   const s = sablon(id);
   if (!s) throw new Error("Unknown format " + id);
   const t = sablondanTemplate(s);
-  // The format notes say how many clips the full viral story runs; Studio tells the whole story in one clip.
-  const structure = t.structure.replace(/the full story is \d+ clip\(s\) of [\d.]+ s, this call writes the first clip from the first beats, in order\./,
-    `this video tells the complete story in ONE ${STUDIO_SECONDS} s clip: compress the beats, keep the hook, the turn and the payoff.`);
-  return { ...t, structure, length_s: STUDIO_SECONDS, max_parts: 1 };
+  // Senaryo süreye göre ölçeklenir (prompt-agent "Scenario length" kuralı); Studio tek 15 sn hikâye ister.
+  return { ...t, length_s: STUDIO_SECONDS, max_parts: 1 };
 }
 
 // Script options a person can set before writing (concepts from the content agent, lib/ajan.ts).
@@ -82,7 +81,7 @@ export function formatOptions(formatId: string) {
   const endpoint = coz(t.id).klip.veri.endpoint;
   const omni = endpoint.startsWith("google/gemini-omni-flash/");
   return {
-    seconds: t.length_s, maxParts: t.max_parts ?? 1, omni, multipart: omni || endpoint.startsWith("minimax/h3"),
+    seconds: t.length_s, maxParts: t.max_parts ?? 1, omni, multipart: omni || endpoint === FLUX_VIDEO,
     omniAvailable: t.length_s >= 3 && t.length_s <= 15, fluxAvailable: t.length_s >= 5 && t.length_s <= 20,
     defaultModel: coz(t.id).klip.ad, analyses: analizler(t.id).length,
   };
@@ -106,7 +105,7 @@ export function writeEstimate(topic: Topic, formatId: string, b: Brand, style: B
 export async function writeScript(topic: Topic, formatId: string, b: Brand, style: BrandStyle | null, brief: ScriptBrief = {}): Promise<PromptPackage> {
   const t = templateFor(formatId);
   const llm = FAKE ? fakeLlm(topic, t, brief, b) :
-    (s: string, u: string) => yazDetay(s, u, { model: STUDIO_MODEL, effort: "low", maxTokens: 8000 + (brief.parts ?? 1) * t.shots * 500 });
+    (s: string, u: string) => yazDetay(s, u, { model: STUDIO_MODEL, effort: AGENT_EFFORT, maxTokens: 8000 + (brief.parts ?? 1) * t.shots * 500 });
   // Format DNA: the shot-by-shot analyses of real viral videos in this format (local files, free).
   const dna = await formatDna(t.id).catch(() => []);
   let research: StoryResearch | undefined;
