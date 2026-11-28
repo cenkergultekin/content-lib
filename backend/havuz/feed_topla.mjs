@@ -36,7 +36,9 @@ let kredi = 0, eklenen = 0, kalan = null;
 for (const bolge of bolgeler) {
   let cursor;
   for (let sayfa = 0; sayfa < maxSayfa; sayfa++) {
-    const body = await feed(bolge, cursor);
+    let body;
+    try { body = await feed(bolge, cursor); }
+    catch (error) { console.error(bolge + " atlandı: " + error.message); break; } // feed bazen 500 döner (ücretsiz); diğer bölge yine çalışsın
     kredi += body.credits_charged ?? 1;
     kalan = body.credits_remaining ?? kalan;
     let bu = 0;
