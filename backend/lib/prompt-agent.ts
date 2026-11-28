@@ -140,9 +140,9 @@ export function sablondanTemplate(s: Sablon): Template {
     id: s.id,
     name: s.etiket,
     accepts: s.grup === "absürt" || s.grup === "oyun reklamı" ? "object" : "story",
-    shots: s.cekimler.length,
+    shots: Math.min(4, s.cekimler.length),
     length_s: s.sure,
-    structure: `${s.kalip} Characters: ${s.karakter}. Viral examples run ${s.viral_sure}; this clip is the ${s.sure} s core of that story.`,
+    structure: `${s.kalip} Characters: ${s.karakter}. Story in plain words: ${s.hikaye} Edit logic: ${s.kurgu} Viral examples run ${s.viral_sure}; the full story is ${s.parca} clip(s) of ${s.sure} s, this call writes the first clip from the first beats, in order.`,
     visual_style: look,
     caption_pattern: !s.altyazi
       ? null

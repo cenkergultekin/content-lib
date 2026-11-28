@@ -13,7 +13,7 @@ kurallar:
   - kompozit
   - maliyet
   - senaryo
-durum: sablon
+durum: kenarda
 etiket: 3D bilgi simülasyonu
 grup: insanlı
 hareket: dusuk

@@ -1,0 +1,130 @@
+{
+ "id": "DgMdfsfBleT",
+ "tur": "patron-darbesi",
+ "izlenme": "644.5K",
+ "sure": 108.4,
+ "cekim_sayisi": 51,
+ "ort_cekim_sn": 2.12,
+ "anlatim": {
+  "araclar": [
+   "muzik",
+   "ekran_yazisi",
+   "seslendirme"
+  ],
+  "dil": "tr",
+  "ozet": "Hayvan karakterli yapay zeka animasyonu: 'LILSAX' yazılı tişört ve altın zincir takan genç güvercin, flamingo şamandırasında havuzda keyif yapan böcek patronu 'RICH AF' bir saray daireden devirir, altın külçe piramidi olan şirketi ele geçirir ve en sonda patron altın sikkeler içinde gözyaşı döker."
+ },
+ "hikaye": {
+  "oncul": "Böcek patron altın zincirler, 'RICH AF' tişörtü ve pembe flamingo şamandırasıyla lüks içinde yaşıyor; altın külçe piramidi olan şirketin başında kalabalık hayvan çalışanlar var.",
+  "istek": "Genç güvercin (LILSAX) şirketi ve altınları ele geçirmek, patronun yerine geçmek istiyor.",
+  "ihtiyac": "Çalışanların desteğini kazanmak ve polis/güvenlik gibi yetkili figürleri yanına çekmek. Bu çıkarımın tamamı görüntüye dayanmıyor, kısmen belirsiz.",
+  "donus": "Güvercin polis şapkası takıp yetki kazanır, ekibi (mirket ve diğerleri) yönetir; patron soyunmuş halde şamandırasız kalır ve sonunda altınlar içinde ağlar.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 6.5,
+    "ne_olur": "Güneş gözlüklü, altın zincirli böcek patron yakın planda gösterilir; yatak odasında şamandırayla havalı poz verir ve altın savurur."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 6.5,
+    "son": 27.17,
+    "ne_olur": "Güvercin altın bandanayla ve anahtar zincirleriyle yatakta tanıtılır; altın piramidi çevreleyen kalabalık çalışanlar, su aygırı ve kunduz gösterilir, kalabalık piramide doğru uzanır."
+   },
+   {
+    "ad": "baski",
+    "bas": 27.17,
+    "son": 55.27,
+    "ne_olur": "Güvercin mikrofonla konuşur, fil sevinir, ağlayan rakun işçi görülür; 'GOLDEN ROCK' binasından kalabalık çıkar, patron havuzda şamandırada keyif yapar."
+   },
+   {
+    "ad": "donus",
+    "bas": 55.27,
+    "son": 82.83,
+    "ne_olur": "Bulldog polis şapkasını güvercine verir, cebinde para görülür; güvercin salonda şapkayla yürür, mirket ekibi dizilir ve yönetim ona geçer."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 82.83,
+    "son": 99.87,
+    "ne_olur": "Patron şamandırasını kaybedip pembe kumaşla tek başına kalır; güvercin telefonla kendinden emin poz verir; lama araba yıkar, güvercin rahatlar."
+   },
+   {
+    "ad": "odul",
+    "bas": 99.87,
+    "son": 103.57,
+    "ne_olur": "Güvercin gözleri kapalı, gülümseyerek zaferini yaşar."
+   },
+   {
+    "ad": "kapanis",
+    "bas": 103.57,
+    "son": 108.36,
+    "ne_olur": "Patron altın sikkeler ve zarflar içinde şamandırada şok olur, gözünden yaş akar; mirket yanında çalışır."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "anlati",
+  "aciklama": "Zengin patronun gösterişi, güvercinin tanıtımı, kalabalığın ve polisin kazanılması, yetkinin devri ve patronun düşüşü sırasıyla ilerler; her sahne yeni bir mekân ve karakter ekler.",
+  "basamaklar": []
+ },
+ "kesmeler": [
+  {
+   "zaman": 4.6,
+   "tur": "acilim",
+   "neden": "Patronun yakın planından geniş yatak odası görüntüsüne geçip lüksü ve ölçeği gösterir."
+  },
+  {
+   "zaman": 11.23,
+   "tur": "sert",
+   "neden": "Patrondan karşıt karakter olan güvercine geçilerek rekabet kurulur."
+  },
+  {
+   "zaman": 17.67,
+   "tur": "acilim",
+   "neden": "Altın piramit ve dev kalabalıkla şirketin büyüklüğü gösterilir."
+  },
+  {
+   "zaman": 21.07,
+   "tur": "tepki",
+   "neden": "Su aygırı ve kunduz yakın planlarıyla kalabalığın tepkisi verilir."
+  },
+  {
+   "zaman": 39.7,
+   "tur": "tepki",
+   "neden": "Ağlayan rakun işçi duygusal bir karşıt vuruş sağlar."
+  },
+  {
+   "zaman": 50.6,
+   "tur": "zaman_atlama",
+   "neden": "Patron farklı mekânda, havuz başında şamandırada gösterilir."
+  },
+  {
+   "zaman": 55.27,
+   "tur": "sert",
+   "neden": "Bulldog polisin şapkasını teslim etmesine geçilerek dönüşüm başlar."
+  },
+  {
+   "zaman": 82.83,
+   "tur": "eslesme",
+   "neden": "Patronun düşüşü ile güvercinin yükselişi karşılıklı gösterilir."
+  },
+  {
+   "zaman": 95.43,
+   "tur": "hizlanan_montaj",
+   "neden": "Kısa çekimlerle güvercinin lüks hayatı hızla gösterilir."
+  },
+  {
+   "zaman": 103.57,
+   "tur": "ayni_kadraj_yeni_durum",
+   "neden": "Patronun altınlar içinde şaşkın düşüşü kapanış olur."
+  }
+ ],
+ "ekran_yazisi": [
+  "RICH AF",
+  "LILSAX",
+  "GOLDEN ROCK"
+ ],
+ "tekrar_eden_kalip": "Karikatürize hayvan karakterlerle yapay zeka üretimi 'patron darbesi': 1) Zengin, gösterişli patron abartılı aksesuarlarla (altın zincir, güneş gözlüğü, şamandıra) kanca olarak açılır. 2) Aç ve kendinden emin genç rakip tanıtılır (altın bandana, tişört yazısı). 3) Devasa bir servet sembolü (altın piramit) ve kalabalık çalışanlarla ölçek kurulur. 4) Yan karakterlerin (polis, işçi, mirket ekibi) tepki yakın planlarıyla rakibe destek toplanır. 5) Yetki devri nesneyle simgelenir (polis şapkası). 6) Patronun mülkünü ve statüsünü kaybettiği anlar ile rakibin lüks hayatı karşılıklı kesilir. 7) Kapanışta patron çaresiz ve ağlarken, rakip rahat gösterilir. Hızlı kesmeler, parlak altın tonları ve müzikle 100 saniye boyunca sürdürülür."
+}

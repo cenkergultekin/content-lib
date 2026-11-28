@@ -1,0 +1,105 @@
+{
+ "id": "DfPVCE2Ptyi",
+ "tur": "hibrit-yaratik",
+ "izlenme": "1.8M",
+ "sure": 24.7,
+ "cekim_sayisi": 1,
+ "ort_cekim_sn": 24.73,
+ "anlatim": {
+  "araclar": [
+   "ekran_yazisi",
+   "muzik"
+  ],
+  "dil": "İngilizce (hayvan adları)",
+  "ozet": "Tek çekimde, her bölümde iki hayvanın adı '+' işaretiyle gösterilir ve ardından bu ikisinin karışımı AI yaratık ortaya çıkar. Aslan+ahtapot, zürafa+aslan balığı, gergedan+kaplumbağa ve yılan balığı+solucan çiftleri art arda işlenir."
+ },
+ "hikaye": {
+  "oncul": "Fırtınalı, kasvetli doğal ortamlarda (kayalık sahil, kumsal, yağmurlu nehir kıyısı) iki farklı hayvan yan yana durur.",
+  "istek": "İki hayvanın birleşince nasıl bir yaratığa dönüşeceğini göstermek; izleyicinin merakını gidermek.",
+  "ihtiyac": "Belirsiz. Anlatıda karakter ihtiyacı yok, izleyicinin merak ve şaşkınlık ihtiyacı var.",
+  "donus": "İki hayvan tek bir devasa, ürkütücü yaratığa dönüşür. Her bölümün sonunda yaratık ağzı açık, kükreyen bir pozla belirir.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 1.5,
+    "ne_olur": "Aslan ve ahtapot 'Lion + Octopus' yazısıyla kumsalda karşı karşıya durur."
+   },
+   {
+    "ad": "donus",
+    "bas": 1.5,
+    "son": 6.2,
+    "ne_olur": "Ahtapot dokunaçlı yeleli aslan hibriti belirir, gürleyerek kükrer."
+   },
+   {
+    "ad": "basamak",
+    "bas": 6.2,
+    "son": 8,
+    "ne_olur": "İkinci çift: 'Giraffe + Lion fish' yazısı gösterilir."
+   },
+   {
+    "ad": "donus",
+    "bas": 8,
+    "son": 11,
+    "ne_olur": "Dikenli, çizgili, zürafa boyunlu yaratık sahilde belirir."
+   },
+   {
+    "ad": "basamak",
+    "bas": 11,
+    "son": 14,
+    "ne_olur": "Üçüncü çift: 'Rhino + Turtle' kumsalda karşılaşır."
+   },
+   {
+    "ad": "donus",
+    "bas": 14,
+    "son": 17,
+    "ne_olur": "Kabuklu, boynuzlu gergedan-kaplumbağa yaratığı şimşekli dalgaların önünde kükrer."
+   },
+   {
+    "ad": "basamak",
+    "bas": 17,
+    "son": 20,
+    "ne_olur": "Dördüncü çift: 'Eel + Worm' yağmurlu nehir kıyısında."
+   },
+   {
+    "ad": "odul",
+    "bas": 20,
+    "son": 24.73,
+    "ne_olur": "Dev yılan benzeri yaratık yakın planda ağzını açıp dilini çıkarır; son ve en tehditkâr doruk."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "liste",
+  "aciklama": "Aynı kalıp dört kez tekrarlanır: iki hayvan + işareti ile tanıtılır, sonra hibrit yaratık gösterilir. Yaratıklar giderek daha büyük ve yakın planda görünür; son yaratık en yakın kadrajla biter.",
+  "basamaklar": [
+   "Lion + Octopus",
+   "Giraffe + Lion fish",
+   "Rhino + Turtle",
+   "Eel + Worm"
+  ]
+ },
+ "kesmeler": [
+  {
+   "zaman": 1.5,
+   "tur": "belirsiz",
+   "neden": "Çekim tek olarak bildirilmiş, kesme tespit edilmedi. Karelerde ilk çiftten hibride geçiş var; büyük olasılıkla AI morph veya geçiş efekti, kesin değil."
+  },
+  {
+   "zaman": 6.5,
+   "tur": "belirsiz",
+   "neden": "Hibritten bir sonraki çifte geçiş; geçiş biçimi karelerden anlaşılamıyor."
+  }
+ ],
+ "ekran_yazisi": [
+  "Lion",
+  "Octopus",
+  "Giraffe",
+  "Lion fish",
+  "Rhino",
+  "Turtle",
+  "Eel",
+  "Worm"
+ ],
+ "tekrar_eden_kalip": "Her bölüm aynı yapıyı izler: kasvetli, fırtınalı doğal sahnede iki hayvan yan yana durur, üzerlerinde İngilizce adlar ve ortada '+' işareti bulunur. Kısa bir bekleyişten sonra ikisinin karışımı hiper gerçekçi, korkutucu bir AI yaratık belirir ve kükreme pozuyla gösterilir. Bu bölümler art arda 3-4 kez tekrarlanır; her yeni çift, bir öncekinden daha tuhaf bir birleşim olarak seçilir. Son yaratık en yakın kadraj ve en dramatik ifadeyle verilir. Görsel tutarlılık için koyu bulutlu gökyüzü, ıslak zemin ve şimşek/dalga gibi atmosfer öğeleri korunur, 9:16 dikey kadraj kullanılır."
+}

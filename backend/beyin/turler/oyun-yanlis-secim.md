@@ -19,7 +19,7 @@ kurallar:
   - kompozit
   - maliyet
   - senaryo
-durum: sablon
+durum: kenarda
 karakter_tipi: stilize-insansi
 anlatim: altyazi
 viral_sure: 10-20 sn

@@ -2,12 +2,13 @@
 // Ham vidIQ metnini Haiku kayda çevirir ve sınıflandırır; mevcut kayıtlar kurallı okunur.
 import type { Kayit } from "./kaynak";
 import { yaz, jsonAl } from "./llm";
-import { SABLONLAR, SABLON_IDLER } from "./sablonlar";
+import { SABLONLAR, SABLON_IDLER, CIKARILAN } from "./sablonlar";
 
 const INSAN = /\b(person|man|woman|men|women|girl|boy|guy|creator|people|human|influencer|couple|mother|father|child|kid|host|he|she|her|his)\b/i;
 
 // Türler: 20 template (lib/sablonlar.ts) + kodla üretildiği için kenarda kalan üç tür (Cenker, 2026-11-28).
-export const KENARDA = ["kesim-sayac", "fizik-simulasyon", "surreal-asmr"] as const;
+// Cenker'in 2026-11-28'de çıkardıkları da (CIKARILAN) kenarda: havuz kaydı türünü korur, üretime girmez.
+export const KENARDA = ["kesim-sayac", "fizik-simulasyon", "surreal-asmr", ...CIKARILAN] as const;
 export const TURLER = [...SABLON_IDLER, ...KENARDA];
 const INSANLI = new Set(SABLONLAR.filter((s) => s.insan).map((s) => s.id));
 

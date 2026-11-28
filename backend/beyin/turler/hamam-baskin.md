@@ -77,29 +77,35 @@ Bir hayvan/böcek ailesini insan dramı gibi anlat: ilk ~10 sn'de aileyi ve tek 
 
 ## Şablon
 
-Hamam böceği ailesi insan dramı gibi: yuvada yiyecek kıtlığı ve aile derdi, baba insan mutfağına baskın yapar, böcek ilacı ya da terlik tehlikesi, eve dönüş; sonda insan ailesinin dolu sofrasıyla ironik kapanış. Anlatıcı ve karakter replikleri sürekli, altyazı 2-4 kelimelik vurgulu parçalar.
+Hamam böceği ailesi insan dramı gibi: yuvada açlık, baba insan mutfağına baskın yapar, ilaç ya da terlik tehlikesi, eve dönüş; son kare insan ailesinin dolu sofrası.
 
-- Grup: hamam böceği. Hareket: yogun. Süre: 15 sn, 4 çekim. Altyazı: var. Karakter tipi: stilize-insansi. Anlatım: seslendirme-diyalog. Viral örnek uzunluğu: ~75 sn. İnsan yok.
-- Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): Pixar tarzı insansı hamam böceği ailesi: baba, anne, çocuk; yüzlü, saçlı, giyimli (baba fal tişörtü + gpu poor şapka), adları var. Storyboard karesi yok.
-- Viral örnekler: 7702704272621800710 1.8M, DdB_ZtjMJeB 1M.
+- Grup: hamam böceği. Hareket: yogun. Süre: 15 sn, 7 çekim. Altyazı: var. Karakter tipi: stilize-insansi. Anlatım: seslendirme-diyalog. Viral örnek uzunluğu: ~75 sn. İnsan yok.
+- Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): Pixar tarzı hamam böcekleri: kahverengi parlak kabuk, kocaman yuvarlak parlak gözler, kalın kaşlar, geniş ağız, uzun kıvrık antenler, altı bacak ama iki kolu el gibi kullanır; kıyafet yok ya da minik aksesuar. Abartılı ifadeler: gözyaşlı panik, kocaman gülümseme. Aile: baba, anne, çocuk; adları var. Sıcak insan mutfağı arka planı.. Storyboard karesi yok.
+- Viral örnekler: 7702704272621800710 1.8M.
 
 ### Senaryo
 
-- Çekim 1, 0-3.8 sn: Yuvada aile, boş tabak: {çocuk} 'Dad, I'm hungry'
-- Çekim 2, 3.8-7.5 sn: Gece {baba} kask ve sırt çantası takar, {anne} endişeyle uğurlar
-- Çekim 3, 7.5-11.3 sn: Mutfakta {baba} yiyeceği kapar, ilaç spreyi ya da terlik iner, kaçış
-- Çekim 4, 11.3-15 sn: Yuvada aile yer; son kare insan ailesinin dolu sofrası (ironi)
+- Çekim 1, 0-2.1 sn: Yuvada aç aile: 'Dad, I'm hungry'
+- Çekim 2, 2.1-4.3 sn: Siyah ekranda duygusal kanca repliği
+- Çekim 3, 4.3-6.4 sn: Baba kask takar, anne endişeyle uğurlar
+- Çekim 4, 6.4-8.6 sn: Mutfakta lokmayı bulur
+- Çekim 5, 8.6-10.7 sn: İlaç sıkılır, gözyaşlı panik ve kaçış
+- Çekim 6, 10.7-12.9 sn: Yuvaya kırıntıyla döner, sarılma
+- Çekim 7, 12.9-15 sn: İnsan ailesinin dolu sofrası (ironi)
 
 ### Prompt iskeleti
 
 LLM senaryodaki süslü parantezleri (`{kahraman}` vb.) doldurur, her çekimi tek eylem ve bitiş pozuyla İngilizce yazar.
 
 ```text
-Vertical 9:16 hyperrealistic or Pixar-quality 3D video, 15 seconds, exactly 4 shots in this order with hard cuts. Characters look exactly like the reference images (Image 1, Image 2, ...) in every shot. No humans. No speech, no lip movement.
-Shot 1, 0 to 3.8 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
-Shot 2, 3.8 to 7.5 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
-Shot 3, 7.5 to 11.3 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
-Shot 4, 11.3 to 15 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Vertical 9:16 hyperrealistic or Pixar-quality 3D video, 15 seconds, exactly 7 shots in this order with hard cuts. Characters look exactly like the reference images (Image 1, Image 2, ...) in every shot. No humans. No speech, no lip movement.
+Shot 1, 0 to 2.1 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 2, 2.1 to 4.3 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 3, 4.3 to 6.4 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 4, 6.4 to 8.6 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 5, 8.6 to 10.7 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 6, 10.7 to 12.9 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 7, 12.9 to 15 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
 Sound: [diegetic sounds in order], [music].
 ```
 
@@ -111,6 +117,5 @@ Kompozitte ffmpeg drawtext, çekim başına bir satır, çok kısa İngilizce; k
 
 ### Varyantlar
 
-- **yavaş çekim siyah-beyaz son:** Son çekim 2-3 sn yavaş çekime iner, görüntü siyah-beyaza döner, ses tek bir notada kalır; yazı yok. ffmpeg ile kurguda: son 3 sn `setpts=2*PTS,hue=s=0`.
-- **Part 1:** Sprey anında donar, 'Part 2?'
-- **gerçekçi düğün tonu:** Gerçekçi giydirilmiş böceklerle aynı hikaye, sessiz
+- **yavaş çekim siyah-beyaz son:** Son çekim 2-3 sn yavaş çekime iner, siyah-beyaza döner, ses kısılır; yazı yok (lib/kurgu.ts sbSon).
+- **devamı var:** Son vuruş yeni bir tehlikeyle donar, 'TO BE CONTINUED' ya da 'Part 2'.

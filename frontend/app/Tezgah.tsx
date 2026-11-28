@@ -11,26 +11,24 @@ import Logo from "./Logo";
 
 // 20 template (backend/lib/sablonlar.ts); kesim, fizik ve ASMR pres kodla üretildiği için listede yok.
 const TUR: Record<string, string> = {
-  "ai-hayvan-hikaye": "hayvan duygusal",
+  "ai-hayvan-hikaye": "kedi hikayesi",
   "hayvan-pembe-dizi": "hayvan pembe dizi",
-  "hayvan-girisim": "hayvan girişim",
-  "hayvan-aksiyon": "hayvan aksiyon",
   "hayvan-spor": "hayvan spor",
   "vahsi-yasam": "vahşi yaşam",
+  "guvercin-cantina": "güvercin cantina",
   "ai-karakter-drama": "yemek melodramı",
   "yemek-intikam": "yemek intikam",
   "obje-tuhaf-dert": "obje tuhaf dert",
-  "imparatorluk-montaji": "imparatorluk",
+  "imparatorluk-montaji": "çöpten imparatorluk",
   "patron-darbesi": "patron darbesi",
-  "hamam-baskin": "hamam böceği baskın",
-  "hamam-dugun": "hamam böceği düğün",
-  "ai-absurd-surreal": "absürt",
+  "hamam-baskin": "hamam böceği ailesi",
   "minyatur-dunya": "minyatür",
   "hibrit-yaratik": "hibrit yaratık",
   "oyun-strateji": "strateji reklamı",
-  "oyun-yanlis-secim": "fail reklamı",
-  "insan-skec": "aile skeçleri",
-  "egitici-animasyon": "bilgi simülasyonu",
+  "sahte-zengin": "sahte zengin",
+  "ebeveyn-fedakarlik": "ebeveyn fedakarlığı",
+  "yillar-sonra": "yıllar sonra",
+  "trend-ceo": "trend CEO",
 };
 const tur = (k: string) => TUR[k] ?? k.replace(/-/g, " ");
 const MODEL = (m: string) => m.split("/").filter((p) => !/^(fal-ai|bytedance|text-to-image|image-to-video|edit)$/.test(p)).join(" ");

@@ -22,36 +22,42 @@ kurallar:
 durum: sablon
 karakter_tipi: stilize-insansi
 anlatim: seslendirme-diyalog
-viral_sure: bilinmiyor
+viral_sure: ~108 sn
 ---
 
 # patron darbesi
 
 ## Şablon
 
-Kurumsal güç savaşı absürt servet metaforlarıyla; replikler altyazıda, son darbe.
+Kibirli zengin patron ile sokaktan gelen genç; altın piramitli şirkette güç el değiştirir, patron her şeyini kaybedip ağlar.
 
-- Grup: karakter dramı. Hareket: orta. Süre: 15 sn, 4 çekim. Altyazı: var. Karakter tipi: stilize-insansi. Anlatım: seslendirme-diyalog. Viral örnek uzunluğu: bilinmiyor. İnsan yok.
-- Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): altın zincirli böcek patron ve genç güvercin çırak. Storyboard karesi yok.
-- Viral örnekler: DgMdfsfBleT 644.5K, 7682334344362396950 1.4M.
+- Grup: karakter dramı. Hareket: orta. Süre: 15 sn, 7 çekim. Altyazı: var. Karakter tipi: stilize-insansi. Anlatım: seslendirme-diyalog. Viral örnek uzunluğu: ~108 sn. İnsan yok.
+- Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): Kibirli patron: güneş gözlüklü, altın zincirli, 'RICH AF' tişörtlü böcek, pembe flamingo şamandıra. Genç güvercin: altın bandana, 'LILSAX' tişörtü, zincirler. Ofis hayvanları: su aygırı, kunduz, fil, mirket ekibi, bulldog polis.. Storyboard karesi yok.
+- Viral örnekler: DgMdfsfBleT 644.5K, Df-Ppr1hToM 2.1M.
 
 ### Senaryo
 
-- Çekim 1, 0-3.8 sn: Kanca: {patron} kameraya 'You need to learn business'
-- Çekim 2, 3.8-7.5 sn: {çırak} işi öğrenir, altın yığılır
-- Çekim 3, 7.5-11.3 sn: Toplantıda gerilim
-- Çekim 4, 11.3-15 sn: Darbe: {çırak} koltuğa oturur, {patron} kapı dışarı
+- Çekim 1, 0-2.1 sn: Patron şamandırayla altın saçar
+- Çekim 2, 2.1-4.3 sn: Güvercin altın yığınında mikrofonda
+- Çekim 3, 4.3-6.4 sn: Ofiste çalışanlar ve altın piramit
+- Çekim 4, 6.4-8.6 sn: Polis şapkası güvercine geçer
+- Çekim 5, 8.6-10.7 sn: Mirket ekibi ona dizilir
+- Çekim 6, 10.7-12.9 sn: Patron her şeyini kaybeder
+- Çekim 7, 12.9-15 sn: Altınların içinde ağlar
 
 ### Prompt iskeleti
 
 LLM senaryodaki süslü parantezleri (`{kahraman}` vb.) doldurur, her çekimi tek eylem ve bitiş pozuyla İngilizce yazar.
 
 ```text
-Vertical 9:16 hyperrealistic or Pixar-quality 3D video, 15 seconds, exactly 4 shots in this order with hard cuts. Characters look exactly like the reference images (Image 1, Image 2, ...) in every shot. No humans. No speech, no lip movement.
-Shot 1, 0 to 3.8 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
-Shot 2, 3.8 to 7.5 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
-Shot 3, 7.5 to 11.3 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
-Shot 4, 11.3 to 15 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Vertical 9:16 hyperrealistic or Pixar-quality 3D video, 15 seconds, exactly 7 shots in this order with hard cuts. Characters look exactly like the reference images (Image 1, Image 2, ...) in every shot. No humans. No speech, no lip movement.
+Shot 1, 0 to 2.1 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 2, 2.1 to 4.3 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 3, 4.3 to 6.4 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 4, 6.4 to 8.6 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 5, 8.6 to 10.7 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 6, 10.7 to 12.9 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 7, 12.9 to 15 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
 Sound: [diegetic sounds in order], [music].
 ```
 
@@ -61,5 +67,5 @@ Kompozitte ffmpeg drawtext, çekim başına bir satır, çok kısa İngilizce; k
 
 ### Varyantlar
 
-- **yavaş çekim siyah-beyaz son:** Son çekim 2-3 sn yavaş çekime iner, görüntü siyah-beyaza döner, ses tek bir notada kalır; yazı yok. ffmpeg ile kurguda: son 3 sn `setpts=2*PTS,hue=s=0`.
-- **iş görüşmesi:** Aynı dakikada işe alınıp emekli olma esprisi
+- **devamı var:** Son vuruş yeni bir tehlikeyle donar, 'TO BE CONTINUED' ya da 'Part 2'.
+- **yavaş çekim siyah-beyaz son:** Son çekim 2-3 sn yavaş çekime iner, siyah-beyaza döner, ses kısılır; yazı yok (lib/kurgu.ts sbSon).

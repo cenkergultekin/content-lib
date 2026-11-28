@@ -1,0 +1,132 @@
+{
+ "id": "7682334344362396950",
+ "tur": "hayvan-girisim",
+ "izlenme": "1.4M",
+ "sure": 73.5,
+ "cekim_sayisi": 24,
+ "ort_cekim_sn": 3.06,
+ "anlatim": {
+  "araclar": [
+   "muzik",
+   "ekran_yazisi"
+  ],
+  "dil": "belirsiz (karelerde diyalog veya altyazı görünmüyor; seslendirme olup olmadığı bilinmiyor)",
+  "ozet": "Çöplükte tavuk leşi bulan iki güvercin bunları fabrikada kızarmış tavuğa çevirip 'Pigeeno Fast Food' zincirini kurar, paraya boğulur; takım elbiseli kartallar evlerini basıp onları sokakta kovalar ve güvercinler çöp konteynerine sığınır."
+ },
+ "hikaye": {
+  "oncul": "İki kılıksız güvercin çöp yığını içinde dev bir tavuk yığınının arasında yaşıyor.",
+  "istek": "Buldukları tavukları değerlendirip çöpten kurtulmak ve zengin olmak.",
+  "ihtiyac": "Belirsiz; örtük olarak yoksulluktan çıkış ve güvenlik.",
+  "donus": "Zenginliğin tepesinde kartallar evi basar, güvercinler tekrar çöp konteynerine, başladıkları yere dönmek zorunda kalır.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 6.1,
+    "ne_olur": "Çöp kamyonu önünde dev bir güvercin, çiğ tavuk yığınının üstünde; absürt abartılı görüntü."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 6.1,
+    "son": 21.57,
+    "ne_olur": "İki güvercin tavukları el arabasıyla taşır, temiz mutfakta yığar; ortak girişim fikri kurulur."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 21.57,
+    "son": 30.43,
+    "ne_olur": "Fabrikada düğmeye basılır, tavuklar kızarır, bant üzerinde çıkar ve güvercin tadına bakar."
+   },
+   {
+    "ad": "odul",
+    "bas": 30.43,
+    "son": 46.73,
+    "ne_olur": "Pigeeno Fast Food açılışı kutlanır, ardından güvercinler havada uçuşan paraların içinde sevinir."
+   },
+   {
+    "ad": "baski",
+    "bas": 46.73,
+    "son": 57.77,
+    "ne_olur": "Takım elbiseli kartallar eve dalar, kapıyı kırar, yatak odasındaki altın ve paraları arar."
+   },
+   {
+    "ad": "donus",
+    "bas": 57.77,
+    "son": 68.5,
+    "ne_olur": "Güvercinler sokakta kaçar, kartallar peşlerinden koşar."
+   },
+   {
+    "ad": "kapanis",
+    "bas": 68.5,
+    "son": 73.47,
+    "ne_olur": "Güvercinler çöp konteynerinin önünde nefes nefese durur, yazı kartı ile bitiş."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "tirmanma",
+  "aciklama": "Çöpten fabrikaya, restorana ve servete yükselen güvercinler son bölümde düşüşe geçer; kovalamaca bölümü çöp başına dönüşle döngüyü kapatır.",
+  "basamaklar": [
+   "çöpte tavuk yığını",
+   "tavukları temiz mutfağa taşımak",
+   "fabrikada kızartma makinesi",
+   "Pigeeno Fast Food açılışı",
+   "para yağmuru ve lüks salon",
+   "kartalların baskını",
+   "sokakta kovalamaca ve çöpe dönüş"
+  ]
+ },
+ "kesmeler": [
+  {
+   "zaman": 6.1,
+   "tur": "acilim",
+   "neden": "Geniş çöplük kadrajından iki güvercinin yakın plan tepkisine geçilir."
+  },
+  {
+   "zaman": 14.37,
+   "tur": "zaman_atlama",
+   "neden": "Çöp alanından temiz mermer mutfağa geçerek mekân ve statü değişir."
+  },
+  {
+   "zaman": 24.33,
+   "tur": "hizlanan_montaj",
+   "neden": "Düğme, kızartma haznesi, bant ve tadım kısa çekimlerle makinenin sonucunu hızla gösterir."
+  },
+  {
+   "zaman": 30.43,
+   "tur": "zaman_atlama",
+   "neden": "Tadımdan doğrudan restoran açılışına atlanarak başarı gösterilir."
+  },
+  {
+   "zaman": 34.3,
+   "tur": "zaman_atlama",
+   "neden": "Dışarıdaki açılıştan para dolu lüks salona geçilir; zenginlik doruğu."
+  },
+  {
+   "zaman": 46.73,
+   "tur": "sert",
+   "neden": "Mutlu sahneden kartalların baskınına sert geçiş, gerilim başlar."
+  },
+  {
+   "zaman": 49.03,
+   "tur": "hizlanan_montaj",
+   "neden": "Kırılan kapı, içeri dalış, yatak odası ve dolap aramaları art arda hızlı kesilir."
+  },
+  {
+   "zaman": 57.77,
+   "tur": "zaman_atlama",
+   "neden": "Salondan sokağa geçilir, kovalamaca başlar."
+  },
+  {
+   "zaman": 68.5,
+   "tur": "tepki",
+   "neden": "Kovalamacadan konteynerin önünde duran güvercinlere kesilir; final tepkisi."
+  }
+ ],
+ "ekran_yazisi": [
+  "Made with canting",
+  "PIGEENO FAST FOOD",
+  "cantina"
+ ],
+ "tekrar_eden_kalip": "Yapay zekâ ile üretilmiş, hayvan karakterli kısa bir yükseliş-düşüş hikâyesi: Kılıksız ikili absürt bir kaynakla (çöpteki tavuk) başlar, makine ve işletme kurarak adım adım zenginleşir. Her adım kısa, tek eylemli çekimlerle gösterilir (düğmeye basma, bant, açılış, para yağmuru). Zirvede güçlü bir tehdit (takım elbiseli kartallar) sahneyi bozar, hızlı montajlı baskın ve kovalamaca gelir, son karede karakterler başlangıç yerine döner. Üstte hiç anlatım yazısı yok, görüntü ve müzik taşır; abartılı 3B çizgi film estetiği ve karakter yüz tepkileriyle duygu aktarılır."
+}

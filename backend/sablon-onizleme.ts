@@ -51,6 +51,7 @@ for (const s of SABLONLAR) {
       <dt>viral</dt><dd>${esc(s.viral_sure)}${o ? `, en iyisi ${o.views}` : ""}</dd>
     </dl>
     <p class="kalip">${esc(s.kalip)}</p>
+    <p class="kalip">${esc(s.hikaye)}</p>
     <div class="cekim">${s.cekimler.map((c) => `<p>${esc(c)}</p>`).join("")}</div>
     <p class="varyant">${s.varyantlar.map((v) => esc(v.ad)).join(" / ")}</p>
   </div>

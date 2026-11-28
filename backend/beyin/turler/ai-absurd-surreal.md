@@ -13,7 +13,7 @@ kurallar:
   - kompozit
   - maliyet
   - senaryo
-durum: sablon
+durum: kenarda
 kalip_kaynak:
   - DfFHbUWvNO8
   - DfMTYghR_fQ

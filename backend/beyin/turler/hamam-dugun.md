@@ -19,7 +19,7 @@ kurallar:
   - kompozit
   - maliyet
   - senaryo
-durum: sablon
+durum: kenarda
 kalip_kaynak:
   - DdB_ZtjMJeB
 karakter_tipi: gercekci-giydirilmis

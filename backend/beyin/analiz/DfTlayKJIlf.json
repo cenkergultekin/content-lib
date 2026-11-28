@@ -1,0 +1,85 @@
+{
+ "id": "DfTlayKJIlf",
+ "tur": "hayvan-spor",
+ "izlenme": "6.8M",
+ "sure": 12.9,
+ "cekim_sayisi": 4,
+ "ort_cekim_sn": 3.24,
+ "anlatim": {
+  "araclar": [
+   "muzik"
+  ],
+  "dil": "belirsiz",
+  "ozet": "AI üretimi savana maçında sırtlan penaltı atar, zürafa kaleci kurtarır, kanguru ve sırtlan tepki verir; karede okunur yazı yok, sesli anlatım da görülmüyor."
+ },
+ "hikaye": {
+  "oncul": "Savanada hayvanlar futbol oynuyor. Seyirci hayvanlar kenarda izliyor, sırtlan penaltı noktasında, zürafa kalede.",
+  "istek": "Sırtlan penaltıyı gole çevirmek, zürafa topu kurtarmak istiyor.",
+  "ihtiyac": "belirsiz",
+  "donus": "Zürafa uçarak topu kurtarır, ardından kanguru ile sırtlan birbirine tepki verir.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 1.2,
+    "ne_olur": "Garip bir sahne hemen görünür: zürafa kaleci, sırtlan topun başında, kanguru ve hakem sahada."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 1.2,
+    "son": 3.6,
+    "ne_olur": "Zürafa uçarak ve yatay uzanarak topa gider, sırtlan şaşkın bakar, kanguru yaklaşır."
+   },
+   {
+    "ad": "baski",
+    "bas": 3.6,
+    "son": 5.83,
+    "ne_olur": "Kanguru ile sırtlan topun başında karşı karşıya gelir, atış öncesi gerilim sürer."
+   },
+   {
+    "ad": "donus",
+    "bas": 5.83,
+    "son": 9.13,
+    "ne_olur": "Yeni açıdan sırtlan şut çeker, zürafa topu yakalar ve havada tutar."
+   },
+   {
+    "ad": "baski",
+    "bas": 9.13,
+    "son": 9.92,
+    "ne_olur": "Çok kısa alçak açıda kanguru topun başına geçer, zürafa kalede bekler."
+   },
+   {
+    "ad": "odul",
+    "bas": 9.92,
+    "son": 12.95,
+    "ne_olur": "Zürafa kanguru şutunu kurtarır, kanguru ve sırtlan tepki gösterip birbirine el çırpar gibi yaklaşır."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "anlati",
+  "aciklama": "Tek bir penaltı sahnesi farklı kadrajlarda tekrar oynanır: atış, kurtarış, tepki. Her çekim aynı olayı yeni açıdan veya yeni bir kurtarışla sürdürür.",
+  "basamaklar": []
+ },
+ "kesmeler": [
+  {
+   "zaman": 5.83,
+   "tur": "acilim",
+   "neden": "Dar kadrajdan seyirciyi de içeren geniş ve alçak kadraja geçilir; sahne ve ölçek yenilenir."
+  },
+  {
+   "zaman": 9.13,
+   "tur": "sert",
+   "neden": "Çok alçak, kaleyi ve zürafayı gösteren bir açıya geçilip kanguruyla yeni atış vurgulanır."
+  },
+  {
+   "zaman": 9.92,
+   "tur": "ayni_kadraj_yeni_durum",
+   "neden": "İlk kadraja dönülür; bu kez kanguru şut çeker ve zürafa kurtarır, sonrasında tepki gelir."
+  }
+ ],
+ "ekran_yazisi": [
+  "Zürafanın formasında okunamayan bir yazı var"
+ ],
+ "tekrar_eden_kalip": "Absürt bir hayvan spor sahnesi AI ile gerçekçi çekilir: beklenmedik bir hayvan (uzun boylu zürafa) kaleci olur. Her çekimde aynı penaltı yeni bir açıdan oynanır. Kısa süre içinde şut, abartılı kurtarış ve çevredeki hayvanların tepkisi gösterilir. Ses ve yazıya ihtiyaç yoktur, görsel komedi ve net aksiyon yeter. Kadraj geniş tutulur, seyirci hayvanlar önde yer alır ve final tepki anıyla bitirilir."
+}

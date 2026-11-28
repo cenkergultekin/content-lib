@@ -19,7 +19,7 @@ kurallar:
   - kompozit
   - maliyet
   - senaryo
-durum: sablon
+durum: kenarda
 karakter_tipi: cizgi-insan
 anlatim: sessiz
 viral_sure: ~93 sn derleme
