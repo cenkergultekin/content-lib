@@ -35,10 +35,26 @@ export default function Login() {
       {err && <p className="err" role="alert">{err}</p>}
       <button className="btn heat" disabled={!!busy}>{busy === "form" ? <span className="spin" /> : "Sign in"}</button>
       <div className="entry-demo">
-        <button type="button" className="btn ghost" disabled={!!busy} onClick={() => go(ADMIN_DEMO, "demo")}>
-          {busy === "demo" ? <span className="spin dark" /> : "Admin demo"}</button>
+        <button type="button" className="demo-bar" disabled={!!busy} onClick={() => go(ADMIN_DEMO, "demo")}>
+          <PixelField />
+          <span className="demo-bar-label">{busy === "demo" ? <span className="spin" /> : "Admin demo"}</span>
+        </button>
       </div>
     </form>
     </div>
   </div>;
+}
+
+// fal-style pixel field: squares get denser toward the right edge. Fixed seed, so it never shifts between renders.
+function PixelField() {
+  const cols = 44, rows = 12, cells: { x: number; y: number; c: string }[] = [];
+  let seed = 7;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let x = 0; x < cols; x++) for (let y = 0; y < rows; y++) {
+    const t = x / cols;
+    if (rand() < Math.pow(t, 2.2) * 0.85) cells.push({ x, y, c: ["#9ff3ff", "#3cc9dd", "#0f6f7f", "#e6fdff"][Math.floor(rand() * 4)] });
+  }
+  return <svg className="demo-bar-pixels" viewBox={`0 0 ${cols} ${rows}`} preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+    {cells.map((p, i) => <rect key={i} x={p.x} y={p.y} width="1" height="1" fill={p.c} />)}
+  </svg>;
 }

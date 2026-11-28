@@ -519,3 +519,13 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 .entry-side .ofield input{min-height:60px;font-size:17px;padding:0 18px;border-radius:16px}
 .entry-side .btn.heat{min-height:60px;font-size:17px;border-radius:16px}
 .entry-side .entry-demo .btn{min-height:54px;font-size:16px;border-radius:16px}
+.studio .entry-mark{margin-bottom:44px}
+
+/* Admin demo in the look of fal's promo bar: near-black, cyan pixel field, bold white label. */
+.entry-side .entry-demo{border-top:0;padding-top:4px;margin-top:6px}
+.demo-bar{position:relative;width:100%;min-height:76px;border:0;border-radius:14px;background:#171717;color:#fff;overflow:hidden;display:flex;align-items:center;padding:0 22px;text-align:left;
+  box-shadow:0 1px 2px #0000001f,0 12px 28px -14px #0000008c;transition:transform .15s,box-shadow .15s}
+.demo-bar:hover{transform:translateY(-1px);box-shadow:0 1px 2px #0000001f,0 16px 32px -14px #000000a6}
+.demo-bar:disabled{opacity:.8;cursor:default}
+.demo-bar-pixels{position:absolute;inset:0 0 0 auto;width:62%;height:100%;image-rendering:pixelated}
+.demo-bar-label{position:relative;font:700 20px var(--ts-sans);letter-spacing:-.01em}
