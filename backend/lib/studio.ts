@@ -28,11 +28,14 @@ export type IdeaTopic = { label: string; about: string; kind: "news" | "story"; 
 export type Idea = {
   id: string; brandId: string; topic: IdeaTopic; formatId: string; style: string;
   status: "suggested" | "writing" | "written" | "skipped" | "failed" | "dismissed"; error?: string;
-  estimate?: { llmUsd: number; model: string }; pkg?: unknown; llmUsd?: number | null; createdAt: string;
+  estimate?: { llmUsd: number | null; scriptUsd?: number | null; researchUsd?: number; model: string }; pkg?: unknown; llmUsd?: number | null;
+  brief?: Record<string, unknown>; createdAt: string;
 };
 export type Video = {
-  id: string; brandId: string; ideaId: string; title: string; status: "making" | "ready" | "failed" | "approved";
-  step: string; error?: string; estUsd: number; file?: string; postText: string; satire: boolean; account: string; createdAt: string;
+  id: string; brandId: string; ideaId: string; title: string; status: "making" | "review" | "ready" | "failed" | "approved";
+  // stage: what the running/last job does. "storyboard" = character sheets + one still per shot for the OK, "render" = the video.
+  stage?: "storyboard" | "render"; step: string; error?: string; estUsd: number; storyboardUsd?: number; renderUsd?: number;
+  hasStoryboard?: boolean; routes?: string[]; file?: string; postText: string; satire: boolean; account: string; createdAt: string;
 };
 type Db = { users: User[]; brands: Brand[]; queue: QueueItem[]; ideas: Idea[]; videos: Video[]; sessions: Record<string, { userId: string; at: string }> };
 
@@ -52,7 +55,7 @@ export const CATEGORIES = [
 ] as const;
 
 const GROUPS: Record<string, string> = {
-  "hayvan hikayesi": "Animal stories", "karakter dramı": "Character drama", "hamam böceği": "Cockroach",
+  "hayvan hikayesi": "Animal stories", "yeni konsept": "New concepts", "karakter dramı": "Character drama", "hamam böceği": "Cockroach",
   "absürt": "Absurd", "oyun reklamı": "Game-ad parody", "insanlı": "With people",
 };
 // English names for Cenker's 20 templates (backend/lib/sablonlar.ts stays the source of truth).
@@ -77,6 +80,12 @@ const EN: Record<string, [string, string]> = {
   "oyun-yanlis-secim": ["Wrong-choice game ad", "Fake game ad where the obvious choice fails"],
   "insan-skec": ["Family sketch", "Short family comedy sketch"],
   "egitici-animasyon": ["3D explainer", "Voiceover and 3D animation that explains something"],
+  "guvercin-cantina": ["Pigeon business empire", "Pigeons strike it rich in the trash, then lose it all"],
+  "sera-mirasi": ["Greenhouse inheritance", "Two-part plant family drama about a hidden inheritance"],
+  "sahte-zengin": ["Fake rich", "A show-off fakes wealth and gets exposed at the checkout"],
+  "ebeveyn-fedakarlik": ["Parent's sacrifice", "A parent gives everything, the kids forget, one comes back"],
+  "yillar-sonra": ["Years later", "The bullied kid comes back successful and the roles flip"],
+  "trend-ceo": ["Trend CEO soap", "Today's tech or business news as a soap opera with an animal CEO"],
 };
 export function formats() {
   return SABLONLAR.map((s) => ({ id: s.id, name: EN[s.id]?.[0] ?? s.etiket, d: EN[s.id]?.[1] ?? s.kalip,

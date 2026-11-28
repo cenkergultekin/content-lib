@@ -11,6 +11,20 @@ const FONT = (() => {
 })();
 export type Satir = [bas: number, son: number, metin: string];
 
+// Altyazı için drawtext (libfreetype) gerekir. Homebrew'un "ffmpeg" paketinde yok, "ffmpeg-full" paketinde var.
+// FFMPEG_CAPTIONS ile yol verilebilir; yoksa ffmpeg-full, yoksa PATH'teki ffmpeg. Hiçbiri drawtext içermiyorsa
+// video altyazısız yazılır (ücretli klip boşa gitmesin) ve uyarı basılır.
+const CAPTION_FFMPEG = (() => {
+  const aday = [process.env.FFMPEG_CAPTIONS, "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg", "/usr/local/opt/ffmpeg-full/bin/ffmpeg", "ffmpeg"].filter(Boolean) as string[];
+  for (const bin of aday) {
+    if (bin !== "ffmpeg" && !existsSync(bin)) continue;
+    try { if (/\bdrawtext\b/.test(execFileSync(bin, ["-hide_banner", "-filters"], { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] }))) return bin; }
+    catch { /* sonraki aday */ }
+  }
+  return null;
+})();
+export const altyaziVar = () => CAPTION_FFMPEG !== null;
+
 const kacis = (t: string) => t.replace(/\\/g, "\\\\").replace(/'/g, "\u2019").replace(/:/g, "\\:").replace(/%/g, "\\%");
 
 export function sure(video: string) {
@@ -36,10 +50,15 @@ export function klipleriBirlestir(girdiler: string[], cikti: string) {
 
 // 1080x1920'ye ölçekler, satırları alt üçte bire basar.
 export function altyaziBas(girdi: string, cikti: string, satirlar: Satir[], sessiz = false) {
+  if (satirlar.length && !CAPTION_FFMPEG) {
+    console.warn("uyarı: ffmpeg'de drawtext yok, video altyazısız yazıldı (brew install ffmpeg-full)");
+    satirlar = [];
+  }
+  const bin = satirlar.length ? CAPTION_FFMPEG! : "ffmpeg";
   const yazi = satirlar
     .map(([a, b, t]) => `drawtext=fontfile='${FONT}':text='${kacis(t)}':fontsize=64:fontcolor=white:borderw=5:bordercolor=black:x=(w-text_w)/2:y=h*0.78:enable='between(t,${a},${b})'`)
     .join(",");
-  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", girdi, "-vf", `scale=1080:1920,setsar=1${yazi ? "," + yazi : ""}`, "-c:v", "libx264", "-crf", "20", ...(sessiz ? ["-an"] : ["-c:a", "aac"]), cikti]);
+  execFileSync(bin, ["-v", "error", "-y", "-i", girdi, "-vf", `scale=1080:1920,setsar=1${yazi ? "," + yazi : ""}`, "-c:v", "libx264", "-crf", "20", ...(sessiz ? ["-an"] : ["-c:a", "aac"]), cikti]);
 }
 
 // Son `sn` saniye yarı hızda ve siyah-beyaz; ses de yavaşlar ve kısılarak biter. Sonuç: video + sn saniye uzar.

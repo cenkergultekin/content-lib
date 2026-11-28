@@ -5,9 +5,11 @@ import nodePath from "node:path";
 import { Readable } from "node:stream";
 import { ACCOUNTS, ANIMALS, CATEGORIES, CLASSIC_TOPICS, cleanBrand, db, formats, login, logout, newId, nextSlot, publicUser, save,
   sessionUser, signup, suggestIdeas, topicsFor, type Brand, type Idea, type User, type Video } from "../../lib/studio";
-import { FAKE, OUT_DIR, STUDIO_MODEL, makeVideo, mascotName, suggestMascots, writeEstimate, writeScript } from "../../lib/studio-make";
+import { FAKE, STUDIO_MODEL, cleanBrief, formatOptions, mascotName, runStage, stageCost, storyboardFile, suggestMascots, videoFile,
+  writeEstimate, writeScript, type Stage } from "../../lib/studio-make";
 import type { BrandStyle, PromptPackage } from "../../lib/prompt-agent";
 import { anahtar } from "../../lib/env";
+import { altyaziVar } from "../../lib/kurgu";
 import { TRENDS_DIR } from "../../config.mjs";
 
 const COOKIE = "ts_session";
@@ -92,7 +94,7 @@ export async function studio(request: Request, path: string): Promise<Response> 
   }
 
   if (route === "GET /status") {
-    return json({ testMode: FAKE, falKey: Boolean(anahtar("FAL_KEY")), model: STUDIO_MODEL });
+    return json({ testMode: FAKE, falKey: Boolean(anahtar("FAL_KEY")), model: STUDIO_MODEL, captions: altyaziVar() });
   }
 
   if (route === "GET /balance") {
@@ -119,7 +121,15 @@ export async function studio(request: Request, path: string): Promise<Response> 
       script: pkg ? { title: pkg.idea?.title, logline: pkg.idea?.logline, hook: pkg.idea?.hook, fit: pkg.fit, safety: pkg.safety,
         shots: pkg.shots?.map((x) => ({ n: x.n, beat: x.beat, action: x.action, start: x.start_s, end: x.end_s })) ?? [],
         captions: pkg.caption?.lines ?? [], brand: pkg.brand, postText: pkg.post_text, mediaUsd: pkg.estimated_media_usd,
-        seconds: pkg.clip?.seconds, warnings: pkg.warnings ?? [], video: pkg.route?.video_model } : null,
+        seconds: pkg.format?.length_s ?? pkg.clip?.seconds, warnings: pkg.warnings ?? [], video: pkg.route?.video_model,
+        image: pkg.route?.image_model, fallback: pkg.route?.fallback_video_endpoint ?? null, story: pkg.idea?.story ?? "",
+        dialogue: pkg.shots?.flatMap((x) => (x.dialogue ?? []).map((l) => ({ shot: x.n, ...l }))) ?? [],
+        characters: pkg.characters?.map((c) => ({ name: c.name, look: c.look })) ?? [], clips: pkg.clips?.length ?? 1,
+        research: pkg.input?.topic?.research ? { status: pkg.input.topic.research.status, fact: pkg.input.topic.research.fact ?? "",
+          sources: pkg.input.topic.research.sources ?? [] } : null,
+        cost: pkg.media_cost ? { characters: pkg.media_cost.character_usd, storyboard: pkg.media_cost.storyboard_usd, video: pkg.media_cost.video_usd,
+          seconds: pkg.media_cost.billed_video_seconds, storyboardStep: stageCost(pkg, "storyboard", false), direct: stageCost(pkg, "render", false),
+          afterStoryboard: stageCost(pkg, "render", true) } : null } : null,
     };
   };
   if (route === "GET /ideas") {
@@ -135,6 +145,8 @@ export async function studio(request: Request, path: string): Promise<Response> 
     const made = await suggestIdeas(b);
     return json({ added: made.length });
   }
+  const fmtOpt = route.match(/^GET \/formats\/([a-z0-9-]+)$/);
+  if (fmtOpt) { try { return json(formatOptions(fmtOpt[1])); } catch { return json({ error: "Unknown format." }, 404); } }
   const ideaAct = route.match(/^POST \/ideas\/(idea_[a-f0-9]+)\/(estimate|write|dismiss|make)$/);
   if (ideaAct) {
     const idea = d.ideas.find((i) => i.id === ideaAct[1] && (u.role === "admin" || i.brandId === u.brandId));
@@ -143,47 +155,52 @@ export async function studio(request: Request, path: string): Promise<Response> 
     const style = ({ prop: "prop", punch: "punchline", meta: "meta", mascot: "mascot" } as Record<string, BrandStyle>)[idea.style] ?? null;
     const topic = { label: idea.topic.label, about: idea.topic.about, kind: idea.topic.kind, tier: idea.topic.tier, markets: idea.topic.markets, source: idea.topic.source };
     if (ideaAct[2] === "dismiss") { idea.status = "dismissed"; await save(); return json({ ok: true }); }
+    const req = await body(request);
     if (ideaAct[2] === "estimate") {
-      idea.estimate = writeEstimate(topic, idea.formatId, b, style); await save();
-      return json({ estimate: idea.estimate, testMode: FAKE });
+      try { idea.estimate = writeEstimate(topic, idea.formatId, b, style, cleanBrief(req.brief)); }
+      catch (e) { return json({ error: (e as Error).message.slice(0, 200) }, 400); }
+      await save();
+      return json({ estimate: idea.estimate, testMode: FAKE, options: formatOptions(idea.formatId) });
     }
     if (ideaAct[2] === "write") {
-      if (!(await body(request)).confirm) return json({ error: "Confirm the cost first." }, 400);
+      if (!req.confirm) return json({ error: "Confirm the cost first." }, 400);
       if (idea.status === "writing") return json({ error: "Already writing." }, 409);
-      idea.status = "writing"; idea.error = undefined; await save();
+      const brief = cleanBrief(req.brief);
+      idea.status = "writing"; idea.error = undefined; idea.brief = brief; await save();
       try {
-        const pkg = await writeScript(topic, idea.formatId, b, style);
+        const pkg = await writeScript(topic, idea.formatId, b, style, brief);
         idea.pkg = pkg; idea.llmUsd = pkg.llm?.usage?.cost ?? null;
         idea.status = pkg.status === "skipped" ? "skipped" : "written";
         if (pkg.status === "skipped") idea.error = pkg.safety?.reason || "The writer skipped this topic.";
-      } catch (e) { idea.status = "failed"; idea.error = (e as Error).message.slice(0, 300); }
+      } catch (e) { console.error("studio write", (e as Error).message); idea.status = "failed"; idea.error = (e as Error).message.slice(0, 300); }
       await save();
       return json({ idea: ideaView(idea) });
     }
-    // make video
+    // make video: storyboard first (recommended, required for satire) or straight to the video
     const pkg = idea.pkg as PromptPackage | undefined;
     if (!pkg || idea.status !== "written") return json({ error: "Write the script first." }, 400);
-    if (!(await body(request)).confirm) return json({ error: "Confirm the cost first." }, 400);
-    if (d.videos.some((v) => v.ideaId === idea.id && v.status === "making")) return json({ error: "Already making this video." }, 409);
+    if (!req.confirm) return json({ error: "Confirm the cost first." }, 400);
+    if (d.videos.some((v) => v.ideaId === idea.id && ["making", "review"].includes(v.status))) return json({ error: "This idea already has a video in progress." }, 409);
+    const satire = pkg.safety?.tier === "satire_only";
+    const stage: Stage = req.storyboard === false && !satire ? "render" : "storyboard";
     const v: Video = { id: newId("vid"), brandId: b.id, ideaId: idea.id, title: pkg.idea?.title || idea.topic.label, status: "making",
-      step: "queued", estUsd: pkg.estimated_media_usd ?? 0, postText: pkg.post_text ?? "", satire: pkg.safety?.tier === "satire_only",
-      account: ACCOUNTS[idea.topic.category] ?? "@trendstudio", createdAt: new Date().toISOString() };
+      stage, step: "queued", estUsd: stage === "storyboard" ? stageCost(pkg, "storyboard", false) : stageCost(pkg, "render", false),
+      storyboardUsd: stage === "storyboard" ? stageCost(pkg, "storyboard", false) : 0, renderUsd: stageCost(pkg, "render", stage === "storyboard"),
+      postText: pkg.post_text ?? "", satire, account: ACCOUNTS[idea.topic.category] ?? "@trendstudio", createdAt: new Date().toISOString() };
     d.videos.unshift(v); await save();
-    const dir = nodePath.join(OUT_DIR, v.id);
-    makeVideo(pkg, dir, (step) => { v.step = step; void save(); })
-      .then((file) => { v.file = file; v.status = "ready"; })
-      .catch((e) => { v.status = "failed"; v.error = (e as Error).message.slice(0, 300); })
-      .finally(() => void save());
+    startStage(v, pkg, stage);
     return json({ video: v });
   }
 
   // ---- videos ------------------------------------------------------------------------------
   if (route === "GET /videos") {
     const list = d.videos.filter((v) => u.role === "admin" || v.brandId === u.brandId);
+    for (const v of list) if (v.status === "making" && !ACTIVE.has(v.id)) recover(v);
     return json({ videos: list.map((v) => ({ ...v, file: undefined, hasFile: Boolean(v.file && existsSync(v.file)),
+      hasStoryboard: existsSync(storyboardFile(v.id)),
       brand: d.brands.find((b) => b.id === v.brandId)?.name ?? "" })) });
   }
-  const vidAct = route.match(/^(GET|POST) \/videos\/(vid_[a-f0-9]+)\/(file|approve|discard)$/);
+  const vidAct = route.match(/^(GET|POST) \/videos\/(vid_[a-f0-9]+)\/(file|storyboard|render|approve|discard)$/);
   if (vidAct) {
     const v = d.videos.find((x) => x.id === vidAct[2] && (u.role === "admin" || x.brandId === u.brandId));
     if (!v) return json({ error: "Not found." }, 404);
@@ -198,8 +215,24 @@ export async function studio(request: Request, path: string): Promise<Response> 
       }
       return new Response(new Uint8Array(await readFile(v.file)), { headers: { "content-type": "video/mp4", "accept-ranges": "bytes", "content-length": String(size) } });
     }
+    if (vidAct[3] === "storyboard" && vidAct[1] === "GET") {
+      const f = storyboardFile(v.id);
+      if (!existsSync(f)) return json({ error: "No storyboard." }, 404);
+      return new Response(new Uint8Array(await readFile(f)), { headers: { "content-type": "image/jpeg", "cache-control": "private, no-store" } });
+    }
     if (vidAct[1] !== "POST") return json({ error: "Not found." }, 404);
-    if (vidAct[3] === "discard") { d.videos = d.videos.filter((x) => x !== v); await save(); return json({ ok: true }); }
+    if (vidAct[3] === "render") {
+      if (v.status !== "review") return json({ error: "Only a storyboard waiting for your OK can be made into a video." }, 409);
+      if (!(await body(request)).confirm) return json({ error: "Confirm the cost first." }, 400);
+      const pkg = d.ideas.find((i) => i.id === v.ideaId)?.pkg as PromptPackage | undefined;
+      if (!pkg) return json({ error: "The script for this video is gone." }, 404);
+      v.status = "making"; v.stage = "render"; v.step = "queued"; v.error = undefined; v.estUsd = (v.storyboardUsd ?? 0) + (v.renderUsd ?? 0);
+      await save();
+      startStage(v, pkg, "render");
+      return json({ video: v });
+    }
+    if (vidAct[3] === "discard") {
+      if (ACTIVE.has(v.id)) return json({ error: "Wait until this step finishes." }, 409); d.videos = d.videos.filter((x) => x !== v); await save(); return json({ ok: true }); }
     if (v.status !== "ready") return json({ error: "Only finished videos can be approved." }, 409);
     const b = d.brands.find((x) => x.id === v.brandId)!;
     const needsOk = b.pmode === "safe" || (b.pmode === "medium" && v.satire);
@@ -227,4 +260,24 @@ export async function studio(request: Request, path: string): Promise<Response> 
       setupDone: b.setupDone, waiting: d.queue.filter((q) => q.brandId === b.id && q.status === "wait").length })) });
   }
   return json({ error: "Not found." }, 404);
+}
+
+// ---- background media jobs ----------------------------------------------------------------------
+const ACTIVE = new Set<string>();
+function startStage(v: Video, pkg: PromptPackage, stage: Stage) {
+  ACTIVE.add(v.id);
+  runStage(pkg, v.id, stage, (step) => { v.step = step; void save(); })
+    .then((r) => {
+      if (stage === "storyboard") { v.status = "review"; v.hasStoryboard = true; v.step = "review"; }
+      else { v.status = "ready"; v.file = videoFile(v.id); v.routes = r.routes; v.step = "done"; }
+    })
+    .catch((e) => { console.error("studio video", v.id, (e as Error).message); v.status = "failed"; v.error = (e as Error).message.slice(0, 300); })
+    .finally(() => { ACTIVE.delete(v.id); void save(); });
+}
+// A job that was running when the server restarted: keep what finished, otherwise mark it failed.
+function recover(v: Video) {
+  if (v.stage === "render" && existsSync(videoFile(v.id))) { v.status = "ready"; v.file = videoFile(v.id); }
+  else if (v.stage === "storyboard" && existsSync(storyboardFile(v.id))) v.status = "review";
+  else { v.status = "failed"; v.error = "The server restarted while this was being made. Remove it and try again."; }
+  void save();
 }

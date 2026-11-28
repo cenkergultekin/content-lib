@@ -1,15 +1,18 @@
-// Trend Studio generation: idea -> script (prompt agent, one LLM call) -> video (fal: character image + one clip call,
-// then free ffmpeg captions). Mirrors uret-plan.ts as a server job. Paid steps only run when a person clicks them.
+// Trend Studio generation: idea -> script (format DNA + optional web research + prompt agent) -> storyboard (optional)
+// -> video, through Cenker's production step uret-plan.ts as a child process. Paid steps only run when a person clicks them.
 // STUDIO_FAKE_FAL=1 skips every paid call (canned script, local test video) for trying the flow without spending.
-import { existsSync, mkdirSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { BACKEND_ROOT } from "../config.mjs";
-import { writePrompts, sablondanTemplate, loadBrand, estimateLlmUsd, buildRequest,
-  type Brand as AgentBrand, type BrandStyle, type PromptPackage, type Topic } from "./prompt-agent";
+import { writePrompts, sablondanTemplate, loadBrand, estimateLlmUsd, buildRequest, PlanValidationError,
+  type AudioMode, type Brand as AgentBrand, type BrandStyle, type Dialogue, type PromptPackage, type RunOptions, type Template, type Topic } from "./prompt-agent";
+import { formatDna, researchStory, type StoryResearch } from "./ajan-baglam";
+import { analizler } from "./cozumle";
+import { FLUX_VIDEO } from "./klip";
 import { coz } from "./beyinler";
 import { sablon } from "./sablonlar";
-import { calis, indir, refUri, klipGirdisi } from "./klip";
 import { altyaziBas, type Satir } from "./kurgu";
 import { yazDetay, jsonAl } from "./llm";
 import type { Brand } from "./studio";
@@ -49,55 +52,127 @@ export function templateFor(id: string) {
   return sablondanTemplate(s);
 }
 
-// Free estimate before the person clicks "Write script".
-export function writeEstimate(topic: Topic, formatId: string, b: Brand, style: BrandStyle | null) {
+// Script options a person can set before writing (concepts from the content agent, lib/ajan.ts).
+export type ScriptBrief = { direction?: string; audio?: AudioMode; model?: "template" | "omni" | "flux"; parts?: number; lines?: Dialogue[]; research?: boolean };
+const AUDIO: AudioMode[] = ["auto", "dialogue", "captions", "silent"];
+export function cleanBrief(raw: unknown): ScriptBrief {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const str = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+  const lines = Array.isArray(r.lines) ? r.lines.slice(0, 20).map((l) => ({ speaker: str((l as Dialogue)?.speaker, 80), line: str((l as Dialogue)?.line, 240) }))
+    .filter((l) => l.speaker && l.line) : [];
+  return {
+    direction: str(r.direction, 2000) || undefined,
+    audio: AUDIO.includes(r.audio as AudioMode) ? (r.audio as AudioMode) : "auto",
+    model: r.model === "omni" || r.model === "flux" ? r.model : "template",
+    parts: Number.isInteger(r.parts) && (r.parts as number) >= 1 ? (r.parts as number) : 1,
+    lines, research: r.research === true,
+  };
+}
+const routeFor = (m: ScriptBrief["model"]) => m === "omni" ? { klip: "omni-flash-1-2-reference" } : m === "flux" ? { klip: "flux-3-max-i2v" } : undefined;
+
+// What a format can do: which video models fit its length, how many clips can be chained, which narration modes exist.
+export function formatOptions(formatId: string) {
   const t = templateFor(formatId);
-  const c = coz(t.id);
-  const req = buildRequest(topic, t, agentBrand(b), c, style);
-  return { llmUsd: estimateLlmUsd(req.system, req.user).usd, model: STUDIO_MODEL };
+  const endpoint = coz(t.id).klip.veri.endpoint;
+  const omni = endpoint.startsWith("google/gemini-omni-flash/");
+  return {
+    seconds: t.length_s, maxParts: t.max_parts ?? 1, omni, multipart: omni || endpoint.startsWith("minimax/h3"),
+    omniAvailable: t.length_s >= 3 && t.length_s <= 15, fluxAvailable: t.length_s >= 5 && t.length_s <= 20,
+    defaultModel: coz(t.id).klip.ad, analyses: analizler(t.id).length,
+  };
 }
 
-export async function writeScript(topic: Topic, formatId: string, b: Brand, style: BrandStyle | null): Promise<PromptPackage> {
+// Web research for a news topic: one LLM call with up to 2 web searches (~$0.007 each).
+const RESEARCH_USD = 0.02;
+const wantsResearch = (_topic: Topic, brief: ScriptBrief) => brief.research === true;
+
+// Free estimate before the person clicks "Write script".
+export function writeEstimate(topic: Topic, formatId: string, b: Brand, style: BrandStyle | null, brief: ScriptBrief = {}) {
   const t = templateFor(formatId);
-  const llm = FAKE ? fakeLlm(topic, t.shots, t.length_s, b) :
-    (s: string, u: string) => yazDetay(s, u, { model: STUDIO_MODEL, effort: "low", maxTokens: 8000 });
-  const { package: pkg } = await writePrompts(topic, t, agentBrand(b), { brandStyle: style, llm });
+  const c = coz(t.id, routeFor(brief.model) ?? {});
+  const parts = Math.min(brief.parts ?? 1, t.max_parts ?? 1);
+  const req = buildRequest(topic, t, agentBrand(b), c, style, parts, { direction: brief.direction, audio: brief.audio, lines: brief.lines });
+  const llm = estimateLlmUsd(req.system, req.user, t.shots * parts).usd ?? 0;
+  const research = wantsResearch(topic, brief) ? RESEARCH_USD : 0;
+  return { llmUsd: +(llm + research).toFixed(4), scriptUsd: llm, researchUsd: research, model: STUDIO_MODEL };
+}
+
+export async function writeScript(topic: Topic, formatId: string, b: Brand, style: BrandStyle | null, brief: ScriptBrief = {}): Promise<PromptPackage> {
+  const t = templateFor(formatId);
+  const llm = FAKE ? fakeLlm(topic, t, brief, b) :
+    (s: string, u: string) => yazDetay(s, u, { model: STUDIO_MODEL, effort: "low", maxTokens: 8000 + (brief.parts ?? 1) * t.shots * 500 });
+  // Format DNA: the shot-by-shot analyses of real viral videos in this format (local files, free).
+  const dna = await formatDna(t.id).catch(() => []);
+  let research: StoryResearch | undefined;
+  if (wantsResearch(topic, brief) && topic.tier !== "skip") {
+    research = FAKE ? { status: "no_match", sources: [] } : await researchStory(topic, t, brief.direction ?? "", dna).catch((e) => {
+      console.error("studio research", (e as Error).message);
+      return { status: "no_match" as const, sources: [] };
+    });
+  }
+  const opts: RunOptions = {
+    brandStyle: style, llm, parts: Math.min(brief.parts ?? 1, t.max_parts ?? 1), route: routeFor(brief.model), validateTimeline: true,
+    brief: { direction: brief.direction, audio: brief.audio, lines: brief.lines, dna },
+  };
+  const subject = research ? { ...topic, research } : topic;
+  const result = await writePrompts(subject, t, agentBrand(b), opts).catch((error) => {
+    if (!(error instanceof PlanValidationError)) throw error;
+    return writePrompts(subject, t, agentBrand(b), { ...opts, brief: { ...opts.brief, repair: error.message } });
+  });
+  const pkg = result.package;
   if (!pkg) throw new Error("The script writer returned nothing.");
+  if (research?.billing?.usage?.cost) pkg.llm.usage = { ...pkg.llm.usage, cost: (pkg.llm.usage.cost ?? 0) + research.billing.usage.cost };
   return pkg;
 }
 
-// ---- video job --------------------------------------------------------------------------------
-export type Step = "queued" | "characters" | "clip" | "captions" | "done";
-export async function makeVideo(pkg: PromptPackage, dir: string, onStep: (s: Step) => void): Promise<string> {
-  mkdirSync(dir, { recursive: true });
-  const out = path.join(dir, "video.mp4");
-  if (FAKE) return fakeVideo(pkg, dir, out, onStep);
-  if (pkg.status !== "ok" || !pkg.clip?.prompt) throw new Error("This script can't be made into a video.");
-  onStep("characters");
-  const IMG = pkg.route.image_endpoint || "bytedance/seedream/v5.5/text-to-image";
-  const refs: string[] = [];
-  for (const [i, ch] of pkg.characters.entries()) {
-    const file = path.join(dir, `character-${i + 1}.png`);
-    if (!existsSync(file)) {
-      const r = await calis(IMG, { prompt: ch.sheet_prompt, image_size: "portrait_4_3" });
-      await indir(r.images[0].url, file);
-    }
-    refs.push(refUri(file));
-  }
-  onStep("clip");
-  const r = await calis(pkg.route.video_endpoint, klipGirdisi(pkg.route.video_endpoint, pkg.clip.prompt, refs, pkg.clip.seconds));
-  if (!r.video?.url) throw new Error("The video model returned no video.");
-  const raw = await indir(r.video.url, path.join(dir, "raw.mp4"));
-  onStep("captions");
-  altyaziBas(raw, out, captionLines(pkg));
-  onStep("done");
-  return out;
+// ---- video job: Cenker's production step (uret-plan.ts) ------------------------------------------
+// Stage "storyboard": character sheets + one still per shot, for a person to OK (no video model call).
+// Stage "render": the clip call(s) on the package's route (Omni falls back to FLUX on any error), then captions.
+// Satire-only topics always get a storyboard first; uret-plan refuses to render them without the OK.
+export type Stage = "storyboard" | "render";
+export const jobDir = (videoId: string) => path.join(BACKEND_ROOT, "ciktilar", "uretim", `studio-${videoId}`);
+export const storyboardFile = (videoId: string) => path.join(jobDir(videoId), "storyboard.jpg");
+export const videoFile = (videoId: string) => path.join(jobDir(videoId), "sonuc.mp4");
+export function stageCost(pkg: PromptPackage, stage: Stage, storyboardDone: boolean) {
+  const m = pkg.media_cost;
+  if (!m) return pkg.estimated_media_usd ?? 0;
+  if (stage === "storyboard") return +(m.character_usd + m.storyboard_usd).toFixed(2);
+  // FLUX draws a storyboard anyway (it animates each still), so count it when none was made yet.
+  const flux = pkg.route.video_endpoint === FLUX_VIDEO;
+  return +((storyboardDone ? 0 : m.character_usd + (flux ? m.storyboard_usd : 0)) + m.video_usd).toFixed(2);
 }
-function captionLines(pkg: PromptPackage): Satir[] {
-  return (pkg.caption?.lines ?? []).map((l) => {
-    const s = pkg.shots.find((x) => x.n === l.shot);
-    return [Number(s?.start_s ?? 0), Number(s?.end_s ?? pkg.clip.seconds), l.text];
+
+export async function runStage(pkg: PromptPackage, videoId: string, stage: Stage, onStep: (s: string) => void): Promise<{ routes?: string[] }> {
+  mkdirSync(OUT_DIR, { recursive: true });
+  const file = path.join(OUT_DIR, `studio-${videoId}.json`);
+  writeFileSync(file, JSON.stringify(pkg, null, 2));
+  if (FAKE) return fakeStage(pkg, videoId, stage, onStep);
+  if (pkg.status !== "ok" || !pkg.clip?.prompt) throw new Error("This script can't be made into a video.");
+  onStep(stage === "storyboard" ? "storyboard" : "clip");
+  const tsx = createRequire(import.meta.url).resolve("tsx/cli");
+  const log = path.join(jobDir(videoId), "uretim.log");
+  mkdirSync(jobDir(videoId), { recursive: true });
+  await new Promise<void>((done, fail) => {
+    const child = spawn(process.execPath, [tsx, path.join(BACKEND_ROOT, "uret-plan.ts"), file, "--maliyet-atla",
+      stage === "storyboard" ? "--storyboard" : "--onaylandi"], { cwd: BACKEND_ROOT, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    let out = "";
+    const keep = (c: Buffer) => {
+      out += c.toString();
+      if (/karakter \d+:/.test(c.toString()) && stage === "render") onStep("clip");
+    };
+    child.stdout.on("data", keep); child.stderr.on("data", keep);
+    child.once("error", fail);
+    child.once("close", (code) => {
+      appendFileSync(log, `--- ${stage} ${new Date().toISOString()} (exit ${code})\n${out}\n`);
+      if (code === 0) return done();
+      const last = out.split("\n").map((l) => l.trim()).filter((l) => /error|hata|reddedildi|tamamlayamadı|failed/i.test(l)).pop();
+      fail(new Error(`fal could not finish the ${stage === "storyboard" ? "storyboard" : "video"}${last ? ": " + last.slice(0, 260) : "."}`));
+    });
   });
+  if (stage === "storyboard" && !existsSync(storyboardFile(videoId))) throw new Error("No storyboard was written.");
+  if (stage === "render" && !existsSync(videoFile(videoId))) throw new Error("No video file was written.");
+  const routesFile = path.join(jobDir(videoId), "klip-rotalari.json");
+  return { routes: stage === "render" && existsSync(routesFile) ? JSON.parse(readFileSync(routesFile, "utf-8")) : undefined };
 }
 
 // ---- mascot suggestion (one small LLM call, ~$0.001) ------------------------------------------
@@ -126,17 +201,28 @@ export async function suggestMascots(text: string, animals: string[]) {
 }
 
 // ---- test mode helpers --------------------------------------------------------------------------
-function fakeLlm(topic: Topic, shots: number, seconds: number, b: Brand) {
+function fakeLlm(topic: Topic, t: Template, brief: ScriptBrief, b: Brand) {
   return async () => {
-    const per = seconds / shots;
+    const parts = Math.min(brief.parts ?? 1, t.max_parts ?? 1);
+    const n = t.shots * parts, total = t.length_s * parts, per = t.length_s / t.shots;
+    const speakers = [...new Set((brief.lines ?? []).map((l) => l.speaker))];
+    const names = speakers.length ? speakers.slice(0, 3) : ["Hero"];
+    const exact = brief.lines ?? [];
+    const shots = Array.from({ length: n }, (_, i) => {
+      const start = +((Math.floor(i / t.shots) * t.length_s) + (i % t.shots) * per).toFixed(3);
+      const end = i % t.shots === t.shots - 1 ? (Math.floor(i / t.shots) + 1) * t.length_s : +(start + per).toFixed(3);
+      const dialogue = exact.length ? exact.filter((_, j) => j % n === i) : [{ speaker: names[0], line: "Wait for it." }];
+      return { n: i + 1, start_s: start, end_s: end, beat: `Beat ${i + 1}`, action: `Shot ${i + 1} about ${topic.label}`, camera: "medium",
+        on_screen_text: "", image_prompt: "test", video_prompt: "test", sound: "", continuity: "", ...(dialogue.length ? { dialogue } : {}) };
+    });
     const json = {
       safety: { tier: topic.tier === "satire_only" ? "satire_only" : "allow", reason: "test mode" },
       fit: { score: 72, why: "Test mode: no AI was called, this is a placeholder script." },
-      idea: { title: `${topic.label} (test script)`, logline: "Placeholder script written without AI.", hook: "Wait for it..." },
-      characters: [{ name: "Hero", look: "test character", sheet_prompt: "test" }],
-      shots: Array.from({ length: shots }, (_, i) => ({ n: i + 1, start_s: i * per, end_s: (i + 1) * per, beat: `Beat ${i + 1}`,
-        action: `Shot ${i + 1} about ${topic.label}`, camera: "medium", on_screen_text: "", image_prompt: "test", video_prompt: "test", sound: "", continuity: "" })),
-      caption: { pattern: "test", lines: Array.from({ length: shots }, (_, i) => ({ shot: i + 1, text: i === shots - 1 ? `made with ${b.name}` : `${topic.label}`.slice(0, 28) })) },
+      idea: { title: `${topic.label} (test script)`, logline: "Placeholder script written without AI.", hook: "Wait for it...",
+        story: `A placeholder ${total}s story about ${topic.label}${brief.direction ? ", following your direction: " + brief.direction : ""}.` },
+      characters: names.map((name) => ({ name, look: "test character", sheet_prompt: "test" })),
+      shots,
+      caption: { pattern: "test", lines: shots.map((s, i) => ({ shot: s.n, text: i === n - 1 ? `made with ${b.name}` : `${topic.label}`.slice(0, 18) })) },
       sound: { mode: "native-audio", track_hint: "", voiceover: [], sfx: [], mute_model_audio: false },
       brand: { style: "prop", how: `${b.name} appears in the last shot (test).` },
       public_figure: null,
@@ -145,14 +231,31 @@ function fakeLlm(topic: Topic, shots: number, seconds: number, b: Brand) {
     return { metin: JSON.stringify(json), model: "test-mode", kullanim: { cost: 0 } };
   };
 }
-function fakeVideo(pkg: PromptPackage, dir: string, out: string, onStep: (s: Step) => void) {
+function fakeStage(pkg: PromptPackage, videoId: string, stage: Stage, onStep: (s: string) => void) {
+  const dir = jobDir(videoId);
+  mkdirSync(dir, { recursive: true });
+  const ff = (...a: string[]) => execFileSync("ffmpeg", ["-v", "error", "-y", ...a]);
+  if (stage === "storyboard") {
+    onStep("storyboard");
+    const frames = pkg.shots.map((s) => {
+      const f = path.join(dir, `storyboard-${s.n}.png`);
+      ff("-f", "lavfi", "-i", `testsrc2=size=360x640:rate=1:duration=1`, "-vf", `hue=h=${s.n * 47}`, "-frames:v", "1", f);
+      return f;
+    });
+    ff(...frames.flatMap((f) => ["-i", f]), "-filter_complex", frames.length > 1 ? `${frames.map((_, i) => `[${i}]`).join("")}hstack=${frames.length}` : "null", storyboardFile(videoId));
+    return { routes: undefined };
+  }
   onStep("clip");
-  const raw = path.join(dir, "raw.mp4");
-  const secs = Math.max(3, Math.min(8, Math.round(pkg.clip?.seconds || 5)));
-  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", `testsrc2=size=720x1280:rate=24:duration=${secs}`,
-    "-f", "lavfi", "-i", `sine=frequency=440:duration=${secs}`, "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", raw]);
+  const secs = Math.max(3, Math.min(10, Math.round(pkg.format?.length_s || pkg.clip?.seconds || 5)));
+  const raw = path.join(dir, "ham.mp4");
+  ff("-f", "lavfi", "-i", `testsrc2=size=720x1280:rate=24:duration=${secs}`, "-f", "lavfi", "-i", `sine=frequency=440:duration=${secs}`,
+    "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", raw);
   onStep("captions");
-  altyaziBas(raw, out, captionLines(pkg).map(([a, , t], i, all) => [a * secs / (pkg.clip?.seconds || secs), (all[i + 1]?.[0] ?? secs) * secs / (pkg.clip?.seconds || secs), t]));
-  onStep("done");
-  return out;
+  const scale = secs / (pkg.format?.length_s || secs);
+  const lines: Satir[] = (pkg.caption?.lines ?? []).map((l) => {
+    const s = pkg.shots.find((x) => x.n === l.shot);
+    return [Number(s?.start_s ?? 0) * scale, Number(s?.end_s ?? secs) * scale, l.text];
+  });
+  altyaziBas(raw, videoFile(videoId), lines);
+  return { routes: ["test-mode"] };
 }

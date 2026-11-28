@@ -15,16 +15,24 @@ export type Options = {
 export type Topic = { id: string; name: string; about: string; category: string; stage: string; score: number; satire: boolean; markets: string[]; why: string };
 export type QueueItem = { id: string; brandId: string; brand?: string; title: string; account: string; when: string; videoId?: string;
   status: "wait" | "sched" | "live"; caption: string; edited: boolean; sample: boolean };
-export type Video = { id: string; brandId: string; brand?: string; ideaId: string; title: string; status: "making" | "ready" | "failed" | "approved";
-  step: string; error?: string; estUsd: number; hasFile: boolean; postText: string; satire: boolean; account: string; createdAt: string };
+export type Video = { id: string; brandId: string; brand?: string; ideaId: string; title: string; status: "making" | "review" | "ready" | "failed" | "approved";
+  stage?: "storyboard" | "render"; step: string; error?: string; estUsd: number; storyboardUsd?: number; renderUsd?: number; routes?: string[];
+  hasFile: boolean; hasStoryboard: boolean; postText: string; satire: boolean; account: string; createdAt: string };
+export type FormatOptions = { seconds: number; maxParts: number; omni: boolean; multipart: boolean; omniAvailable: boolean; fluxAvailable: boolean; defaultModel: string; analyses: number };
+export type Brief = { direction: string; audio: "auto" | "dialogue" | "captions" | "silent"; model: "template" | "omni" | "flux"; parts: number; lines: { speaker: string; line: string }[]; research: boolean };
+export type Estimate = { llmUsd: number | null; scriptUsd?: number | null; researchUsd?: number; model: string };
 export type Idea = {
   id: string; brandId: string; brand?: string; status: "suggested" | "writing" | "written" | "skipped" | "failed"; error?: string;
   topic: { label: string; about: string; category: string; stage: string; score: number; classic: boolean; tier: string; markets: string[] };
-  formatId: string; style: string; fmt: Options["formats"][number] | null; estimate?: { llmUsd: number; model: string }; llmUsd?: number | null;
+  formatId: string; style: string; fmt: Options["formats"][number] | null; estimate?: Estimate; llmUsd?: number | null;
   videoId: string | null;
   script: null | { title: string; logline: string; hook: string; fit: { score: number; why: string }; safety: { tier: string; reason: string };
     shots: { n: number; beat: string; action: string; start: number; end: number }[]; captions: { shot: number; text: string }[];
-    brand: { style: string; how: string } | null; postText: string; mediaUsd: number; seconds: number; warnings: string[]; video: string };
+    brand: { style: string; how: string } | null; postText: string; mediaUsd: number; seconds: number; warnings: string[]; video: string;
+    image: string; fallback: string | null; story: string; dialogue: { shot: number; speaker: string; line: string }[];
+    characters: { name: string; look: string }[]; clips: number;
+    research: null | { status: "match" | "no_match"; fact: string; sources: { url: string; title: string }[] };
+    cost: null | { characters: number; storyboard: number; video: number; seconds: number; storyboardStep: number; direct: number; afterStoryboard: number } };
 };
 
 export async function api<T = any>(path: string, body?: unknown): Promise<T> {
@@ -36,6 +44,9 @@ export async function api<T = any>(path: string, body?: unknown): Promise<T> {
   return data as T;
 }
 
+const MODEL_NAMES: [RegExp, string][] = [[/omni/, "Gemini Omni"], [/flux/, "FLUX 3 Max"], [/h3-max/, "MiniMax H3 Max"], [/h3/, "MiniMax H3"],
+  [/seedance/, "Seedance"], [/kling/, "Kling"], [/veo/, "Veo 3.1"], [/seedream/, "Seedream"], [/test-mode/, "Test mode"]];
+export const modelName = (id?: string | null) => !id ? "?" : MODEL_NAMES.find(([r]) => r.test(id))?.[1] ?? id;
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export const STYLE_NAMES: Record<string, string> = { prop: "Prop placement", punch: "Brand as punchline", punchline: "Brand as punchline", meta: "Self-aware meta", mascot: "Mascot" };
 export const MODES = [["safe", "Safe", "Every video waits for your OK before it posts."], ["medium", "Medium", "Light topics post on their own. Anything edgy waits for you."], ["danger", "Dangerous", "Everything posts on its own. Fastest, least control."]] as const;
