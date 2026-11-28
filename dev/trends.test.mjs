@@ -6,9 +6,44 @@ import { citationsFrom } from "./lib/trend-web.mjs";
 import { parseXTrends, xQueryCounts } from "./lib/trend-x.mjs";
 import { trendRecords } from "./trend-export.mjs";
 import { localDay, normalize, record, templateSummary, topicSummary } from "./lib/trend-model.mjs";
+import { apifyMeasurements, apifyTikTokSearch } from "./lib/trend-apify.mjs";
+import { recordWatch, watchCandidates, watchMetrics } from "./lib/trend-watch.mjs";
 
 const zone = "Europe/Istanbul";
 const state = () => ({ history: {}, health: {} });
+
+test("watch balances platforms and computes velocity only within one provider", () => {
+  const first = "2026-11-28T10:00:00.000Z";
+  const next = "2026-11-28T12:00:00.000Z";
+  const video = { platform: "tiktok", id: "21", capturedAt: first };
+  const reel = { platform: "instagram", id: "AZ123", capturedAt: first };
+  const watch = {};
+  assert.deepEqual(watchCandidates([video, { ...video, id: "22" }, reel], watch, next, 2, 3600000), [video, reel]);
+  recordWatch(watch, video, first, { at: first, views: 100, metric: "plays", provider: "scrapecreators" });
+  recordWatch(watch, video, next, { at: next, views: 800, metric: "plays", provider: "apify" });
+  assert.equal(watchMetrics(watch["tiktok:21"]).viewsPerHour, null);
+  const later = "2026-11-28T13:00:00.000Z";
+  recordWatch(watch, video, later, { at: later, views: 1200, metric: "plays", provider: "apify" });
+  assert.equal(watchMetrics(watch["tiktok:21"]).viewsPerHour, 400);
+});
+
+test("Apify uses capped metadata calls and ignores unrelated exact-URL rows", async () => {
+  const measure = await apifyMeasurements("instagram", [{ id: "AB_123" }], "test", async (url, options) => {
+    assert.match(url, /instagram-reel-scraper\/run-sync-get-dataset-items/);
+    assert.deepEqual(JSON.parse(options.body), { username: ["https://www.instagram.com/reel/AB_123/"] });
+    assert.equal(options.headers.Authorization, "Bearer test");
+    return Response.json([{ shortCode: "AB_123", videoPlayCount: 0 }, { shortCode: "unknown", videoPlayCount: 500 }]);
+  });
+  assert.equal(measure.size, 1);
+  assert.equal(measure.get("AB_123").views, 0);
+  const search = await apifyTikTokSearch("TR", "komedi", "test", async (url, options) => {
+    assert.match(url, /maxItems=15/);
+    assert.deepEqual(JSON.parse(options.body), { searchQueries: ["komedi"], resultsPerPage: 15,
+      proxyCountryCode: "TR", shouldDownloadVideos: false });
+    return Response.json([{ id: "123", authorMeta: { name: "film" }, text: "#komedi", playCount: 120 }]);
+  });
+  assert.deepEqual(search.items.map(({ sampleRegion, provider, tags }) => [sampleRegion, provider, tags]), [["TR", "apify", ["#komedi"]]]);
+});
 
 test("Google RSS decodes titles and keeps article links", () => {
   const xml = '<rss xmlns:ht="https://trends.google.com/trending/rss"><channel><title>Daily Search Trends</title><item>' +

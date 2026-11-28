@@ -1,3 +1,5 @@
+import { watchMetrics } from "./trend-watch.mjs";
+
 export const normalize = (text) => text.toLocaleLowerCase("tr").normalize("NFKD")
   .replace(/\p{M}/gu, "").replaceAll("ı", "i").replace(/['’]/g, "")
   .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -115,16 +117,17 @@ export function templateSummary(state, market) {
   const videoSource = rankedVideos?.items.length && (
     state.health["tiktok-videos"]?.status === "ok" || !feed?.items.length
   ) ? "tiktok-videos" : "tiktok-feed";
-  const videoSources = [videoSource, "instagram", "tiktok-search", "instagram-search"]
+  const videoSources = [videoSource, "instagram", "tiktok-search", "instagram-search", "tiktok-discovery", "instagram-discovery"]
     .filter((source) => latest(state, source)?.items.length);
   const clips = new Map();
   for (const source of videoSources) {
-    const snapshot = latest(state, source);
-    for (const item of snapshot.items) {
+    const snapshots = source.endsWith("-discovery") ? state.history[source].slice(-7) : [latest(state, source)];
+    for (const { item, collectedAt } of snapshots.flatMap((snapshot) =>
+      snapshot.items.map((item) => ({ item, collectedAt: snapshot.collectedAt })))) {
       const platform = item.platform ?? (source.startsWith("instagram") ? "instagram" : "tiktok");
       const id = platform + ":" + item.id;
       const prior = clips.get(id);
-      const capturedAt = item.capturedAt ?? snapshot.collectedAt;
+      const capturedAt = item.capturedAt ?? collectedAt;
       const newer = !prior || capturedAt >= prior.capturedAt;
       const preferred = newer ? { ...item, source, platform, capturedAt } : prior;
       clips.set(id, { ...preferred, query: item.query ?? prior?.query,
@@ -135,9 +138,11 @@ export function templateSummary(state, market) {
   const videos = [...clips.values()].map((video) => {
     const caption = normalize(video.caption ?? "");
     const format = formatRules.find(([, pattern]) => pattern.test(caption))?.[0] ?? null;
-    return { ...video, format };
+    const watch = watchMetrics(state.watch?.[video.platform + ":" + video.id]);
+    return { ...video, format, ...(watch && { watch }) };
   }).sort((a, b) => Number(b.region === market) - Number(a.region === market) ||
-    (b.viewsPerHour ?? -1) - (a.viewsPerHour ?? -1) || (b.views ?? 0) - (a.views ?? 0));
+    (b.watch?.viewsPerHour ?? b.viewsPerHour ?? -1) - (a.watch?.viewsPerHour ?? a.viewsPerHour ?? -1) ||
+    (b.views ?? 0) - (a.views ?? 0));
   const formats = new Map();
   const sounds = new Map();
   for (const video of videos) {
@@ -183,7 +188,7 @@ export function record(state, source, payload, collectedAt, timeZone) {
     items = items.map((item) => {
       const earlier = prior.get(item.id);
       const elapsed = (Date.parse(collectedAt) - Date.parse(earlier?.capturedAt ?? previous?.collectedAt)) / 3600000;
-      const views = typeof item.views === "number" && typeof earlier?.views === "number" && item.views >= earlier.views
+      const views = item.provider === earlier?.provider && typeof item.views === "number" && typeof earlier?.views === "number" && item.views >= earlier.views
         ? item.views - earlier.views : null;
       return { ...item, capturedAt: collectedAt,
         viewsPerHour: views !== null && elapsed >= 0.25 && elapsed <= 168 ? Math.round(views / elapsed) : null };

@@ -45,6 +45,13 @@ Zamanlayıcıdan örneğin her 15 dakikada `node trends.mjs --scheduled` çağı
 Hiçbir dış sağlayıcı çağrısı yapmaz. Kaynak sağlık verisi ve tarama zamanı korunur. Sonuç
 `node trend-export.mjs --market GLOBAL` ile ağ bağlantısı olmadan NDJSON'a çıkar.
 
+## Keşif genişletme ve video takibi
+
+- `node trends.mjs --market GLOBAL --expand` güncel Google ve varsa X konularından en fazla üç başlık seçer. Yeni başlıkları, farklı kategorileri ve örnek pazarları öne alır. Her başlığı TikTok ve Reels'ta arar, sonuçları sorguyla birlikte saklar. Son yedi başarılı günlük keşif kaydı Template özetine katılır. `TRENDS_EXPAND=1` zamanlayıcıya ekler, varsayılan `TRENDS_EXPAND_MINUTES=360`.
+- `node trends.mjs --market GLOBAL --watch` son yedi günde yayımlanan ya da yayın zamanı bilinmiyorsa bu aralıkta görülen videolardan iki platformu sırayla örnekler. `TRENDS_WATCH_LIMIT` varsayılan 6, aralık 1–20, pazar başına. `TRENDS_WATCH=1` zamanlayıcıya ekler, varsayılan `TRENDS_WATCH_MINUTES=120`. Aynı sağlayıcı ve ölçüm tipinden, aralarında en az 15 dakika olan iki sayaçla izlenme/saat hesaplanır. İlk ölçümden itibaren sağlayıcı, ölçüm zamanı ve örnek sayısı NDJSON'da `watch` alanında görünür.
+- Varsayılan video sağlayıcısı ScrapeCreators. `TRENDS_WATCH_PROVIDER=apify` ve `APIFY_TOKEN` ile iki platformun video takibi Apify'a geçer. `TRENDS_TIKTOK_DISCOVERY_PROVIDER=apify` otomatik genişletmenin TikTok metin aramasını değiştirir. Instagram keşfi ve ana ülke trend listeleri mevcut kaynakları kullanır. Apify'da [Clockworks TikTok](https://apify.com/clockworks/tiktok-scraper) ve [Apify Instagram Reels](https://apify.com/apify/instagram-reel-scraper) kullanılır. İstek başına en fazla 15 TikTok arama sonucu, takipte ise platform başına bir toplu çağrı vardır. Apify ve ScrapeCreators sayaçları aynı hız hesabında kullanılmaz.
+- Keşif ve takip ücretli otomasyonları varsayılan kapalıdır. Paneldeki ücretsiz Topic yenilemesi bu işleri çalıştırmaz. Başlangıç çağrı bütçesini pazar sayısı, çalışma sıklığı ve kullanılan Actor fiyatıyla birlikte hesapla.
+
 ## Topic
 
 [Google Trending Now RSS](https://trends.google.com/trending/rss?geo=TR) başlık, yaklaşık arama sayısı, başlangıç zamanı ve haber kaynağı sağlar. Kültürel sınıf başlık ve haber meta verisinden tahmin edilir. Türkiye takvim eşlemesi doğrulanmış seçili günleri kapsar. Başlıklar Unicode, Türkçe harf biçimleri ve noktalama üzerinden normalize edilir. Alias dosyasındaki varyantlar doğrudan kanonik başlığa bağlanır.

@@ -3,7 +3,9 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import { parseArgs } from "node:util";
-import { sources } from "./lib/trend-sources.mjs";
+import { sources, videoMeasurement } from "./lib/trend-sources.mjs";
+import { apifyMeasurements, apifyTikTokSearch } from "./lib/trend-apify.mjs";
+import { recordWatch, watchCandidates } from "./lib/trend-watch.mjs";
 import { xQueryCounts, xTrendSnapshot } from "./lib/trend-x.mjs";
 import { collectSamples, isTrendMarket, trendSamples } from "./lib/trend-markets.mjs";
 import { topicWebEvidence } from "./lib/trend-web.mjs";
@@ -27,6 +29,8 @@ const { values } = parseArgs({ options: {
   query: { type: "string" },
   "topic-only": { type: "boolean" },
   rebuild: { type: "boolean" },
+  watch: { type: "boolean" },
+  expand: { type: "boolean" },
 } });
 
 const market = (values.market ?? process.env.TRENDS_MARKET ?? "TR").toUpperCase();
@@ -38,7 +42,7 @@ if (values.query !== undefined && (!query || query.length > 100 || /[\p{Cc}]/u.t
 if (query && (values.scheduled || values["topic-only"])) throw new Error("Konu araması elle bir kez çalıştırılır.");
 if (values.all && (values.market || values.timezone)) throw new Error("--all TR ve GLOBAL varsayılan saat dilimlerini kullanır.");
 const rebuild = Boolean(values.rebuild);
-if (rebuild && (query || values.scheduled || values.templates || values.web || values["web-topic"] || values["topic-only"])) {
+if (rebuild && (query || values.scheduled || values.templates || values.web || values["web-topic"] || values["topic-only"] || values.watch || values.expand)) {
   throw new Error("--rebuild yalnızca kayıtlı veriyi yeniden işler.");
 }
 const publicTopicOnly = Boolean(values["topic-only"]);
@@ -64,6 +68,11 @@ const xEnabled = !publicTopicOnly && process.env.TRENDS_X === "1";
 const xWoeid = Number(process.env.TRENDS_X_WOEID);
 const xInterval = interval("TRENDS_X_MINUTES", 60);
 const templateInterval = interval("TRENDS_TEMPLATE_MINUTES", 1440);
+const watchInterval = interval("TRENDS_WATCH_MINUTES", 120);
+const expandInterval = interval("TRENDS_EXPAND_MINUTES", 360);
+const watchProvider = process.env.TRENDS_WATCH_PROVIDER ?? "scrapecreators";
+const tiktokDiscoveryProvider = process.env.TRENDS_TIKTOK_DISCOVERY_PROVIDER ?? "scrapecreators";
+const watchLimit = Number(process.env.TRENDS_WATCH_LIMIT ?? 6);
 const folder = resolve(here, process.env.TRENDS_DATA_DIR || "veri/trends");
 const sampleMarkets = !rebuild && (values.all || market === "GLOBAL") ? trendSamples(process.env.TRENDS_GLOBAL_SAMPLES) : [];
 const runRequests = new Map();
@@ -123,7 +132,9 @@ async function run(market) {
     const doTemplates = !rebuild && !query && templatesEnabled && due("templates", templateInterval);
     const doX = !rebuild && !query && xEnabled && due("x", xInterval);
     const doWeb = !query && market === "TR" && webEnabled && state.web?.attemptDay !== today;
-    if (!rebuild && !query && !doTopic && !doTemplates && !doWeb && !doX) {
+    const doWatch = !rebuild && !publicTopicOnly && !query && (values.watch || process.env.TRENDS_WATCH === "1") && due("watch", watchInterval);
+    const doExpand = !rebuild && !publicTopicOnly && !query && (values.expand || process.env.TRENDS_EXPAND === "1") && due("expand", expandInterval);
+    if (!rebuild && !query && !doTopic && !doTemplates && !doWeb && !doX && !doWatch && !doExpand) {
       console.log(market + " / sonraki tarama zamanı bekleniyor");
       return;
     }
@@ -208,8 +219,72 @@ async function run(market) {
     if (doTemplates) state.attempts.templates = now;
     const processedAt = new Date().toISOString();
     state.topic = topicSummary(state.history.google ?? [], market, timeZone, localDay(processedAt, timeZone), aliases);
-    state.template = templateSummary(state, market);
     state.xTopic = topicSummary(state.history.x ?? [], market, timeZone, localDay(processedAt, timeZone), aliases);
+    if (doExpand) {
+      if (!["apify", "scrapecreators"].includes(tiktokDiscoveryProvider)) throw new Error("TRENDS_TIKTOK_DISCOVERY_PROVIDER apify veya scrapecreators olmalı.");
+      if (tiktokDiscoveryProvider === "apify" && !process.env.APIFY_TOKEN) throw new Error("APIFY_TOKEN eksik");
+      const history = Object.assign(Object.create(null), state.expandedTopics);
+      const distinct = new Map([...state.topic.items, ...state.xTopic.items].filter((item) =>
+        item.latestDay === today && item.title.length <= 100).map((item) => [normalize(item.title), item]));
+      const seeds = [...distinct.values()].sort((a, b) => (history[normalize(a.title)] ?? "").localeCompare(history[normalize(b.title)] ?? ""));
+      const selected = seeds.filter((item, index) => seeds.findIndex((peer) =>
+        peer.category === item.category && peer.sampleMarkets?.[0] === item.sampleMarkets?.[0]) === index);
+      for (const item of seeds) if (!selected.includes(item)) selected.push(item);
+      const expanded = selected.slice(0, 3);
+      const discover = (platform) => async () => {
+        const results = await Promise.allSettled(expanded.map(async (item) => {
+          const region = market === "GLOBAL" ? item.volumeSampleMarket ?? item.sampleMarkets?.[0] ?? "US" : market;
+          const payload = platform === "tiktok" && tiktokDiscoveryProvider === "apify"
+            ? await apifyTikTokSearch(region, item.title, process.env.APIFY_TOKEN)
+            : await sources[platform + "-search"](region, item.title);
+          return payload.items.map((clip) => ({ ...clip, query: item.title }));
+        }));
+        if (results.length && results.every((result) => result.status === "rejected")) throw results[0].reason;
+        return { items: results.flatMap((result) => result.status === "fulfilled" ? result.value : []) };
+      };
+      if (expanded.length) {
+        const results = await Promise.all([collect("tiktok-discovery", discover("tiktok")), collect("instagram-discovery", discover("instagram"))]);
+        if (!results.some(Boolean)) process.exitCode = 1;
+        for (const item of expanded) history[normalize(item.title)] = now;
+        state.expandedTopics = Object.fromEntries(Object.entries(history).filter(([, at]) => Date.parse(now) - Date.parse(at) <= 7 * 86400_000));
+      }
+      state.attempts.expand = now;
+    }
+    if (doWatch) {
+      if (!Number.isSafeInteger(watchLimit) || watchLimit < 1 || watchLimit > 20) throw new Error("TRENDS_WATCH_LIMIT 1–20 olmalı.");
+      if (!["apify", "scrapecreators"].includes(watchProvider)) throw new Error("TRENDS_WATCH_PROVIDER apify veya scrapecreators olmalı.");
+      if (watchProvider === "apify" && !process.env.APIFY_TOKEN) throw new Error("APIFY_TOKEN eksik");
+      if (watchProvider === "scrapecreators" && !process.env.SC_KEY) throw new Error("SC_KEY eksik");
+      state.watch ??= {};
+      for (const [id, entry] of Object.entries(state.watch)) {
+        if (Date.parse(now) - Date.parse(entry.attemptedAt) > 7 * 86400_000) delete state.watch[id];
+      }
+      const candidates = watchCandidates(templateSummary(state, market).videos, state.watch, now, watchLimit, watchInterval);
+      const measured = async (video) => {
+        if (watchProvider === "scrapecreators") return videoMeasurement(video);
+        const batch = await once("apify-watch", market + ":" + video.platform, () => apifyMeasurements(video.platform,
+          candidates.filter((item) => item.platform === video.platform), process.env.APIFY_TOKEN));
+        return batch.get(video.id);
+      };
+      let count = 0;
+      const failures = new Set();
+      await Promise.all(candidates.map(async (video) => {
+        const sample = await measured(video).catch((error) => {
+          failures.add(video.platform + ": " + error.message);
+          return null;
+        });
+        recordWatch(state.watch, video, now, sample);
+        if (sample) count++;
+      }));
+      state.health["video-watch"] = { status: count ? "ok" : candidates.length ? "error" : "empty", count,
+        provider: watchProvider, checkedAt: now, lastSuccessAt: count ? now : state.health["video-watch"]?.lastSuccessAt ?? null,
+        ...(failures.size && { message: [...failures].join(" / ") }) };
+      state.attempts.watch = now;
+      console.log(market + " / " + watchProvider + " takip / " + count + "/" + candidates.length);
+      if (failures.size) console.log([...failures].join(" / "));
+      if (candidates.length && !count) process.exitCode = 1;
+    }
+    state.template = templateSummary(state, market);
     if (doWeb) {
       state.web ??= { evidence: {} };
       const recent = [...state.topic.items, ...state.xTopic.items].filter((item) => item.latestDay === today &&

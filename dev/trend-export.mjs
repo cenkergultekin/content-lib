@@ -53,7 +53,8 @@ export function trendRecords(state) {
       { views: video.views ?? null, viewsPerHour: video.viewsPerHour ?? null },
       refs([video], platform + "-post"), { platform, canonicalId: platform + ":" + video.id, scope: video.scope ?? null, query: video.query ?? null,
         sampleMarkets: video.sampleMarkets ?? [], postedAt: video.postedAt, originMarket: video.region || null,
-        format: video.format, tags: video.tags, formatEvidence: video.format ? "caption" : null, rights: "reference-only" }));
+        format: video.format, tags: video.tags, formatEvidence: video.format ? "caption" : null,
+        ...(video.provider && { dataProvider: video.provider }), ...(video.watch && { watch: video.watch }), rights: "reference-only" }));
   }
   for (const format of template.formats ?? []) {
     const platform = format.platform ?? "tiktok";

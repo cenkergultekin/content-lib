@@ -220,6 +220,31 @@ async function apple(market) {
   }) };
 }
 
+export async function videoMeasurement(video) {
+  let views;
+  let metric;
+  if (video.platform === "tiktok") {
+    const url = https(video.url, "tiktok.com");
+    if (!url || !/^\d+$/.test(video.id) || !["/video/" + video.id, "/player/v1/" + video.id]
+      .some((path) => new URL(url).pathname.replace(/\/$/, "").endsWith(path))) return null;
+    const { aweme_detail: item } = await scrapeCreators("/v2/tiktok/video", {
+      url: new URL(url).origin + new URL(url).pathname, region: countryCode(video.region || video.sampleRegion) || "US",
+    });
+    if (id(item?.aweme_id) !== video.id) return null;
+    views = number(item.statistics?.play_count);
+    metric = "tiktok-play-count";
+  } else if (video.platform === "instagram" && shortcode(video.id) === video.id && video.id) {
+    const { data } = await scrapeCreators("/v1/instagram/post", {
+      url: "https://www.instagram.com/reel/" + video.id + "/",
+    });
+    const item = data?.xdt_shortcode_media;
+    if (item?.shortcode !== video.id) return null;
+    views = number(item.video_play_count);
+    metric = "instagram-play-count";
+  }
+  return views >= 0 && views != null ? { views, metric, provider: "scrapecreators", at: new Date().toISOString() } : null;
+}
+
 export const sources = {
   google, apple, "tiktok-songs": songs, "tiktok-videos": popularVideos, "tiktok-feed": tiktokFeed,
   "tiktok-search": tiktokSearch, instagram, "instagram-search": instagramSearch,

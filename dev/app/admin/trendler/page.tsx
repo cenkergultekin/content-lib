@@ -9,7 +9,8 @@ type Health = { status: "ok" | "empty" | "error"; count?: number; message?: stri
 type Weekday = { weekday: number; hits: number; weeks: number; frequency: number };
 type Reference = { id: string; url: string; creator?: string; platform?: string; source?: string };
 type Track = { id: string; title: string; artist: string; url: string; rank?: number; rankGain?: number | null; newToChart?: boolean; videos?: Reference[]; platform?: string; source?: string };
-type Video = Reference & { caption: string; query?: string; region?: string | null; sampleMarkets?: string[]; views?: number | null; viewsPerHour?: number | null; duration?: number | null; format: string | null; tags: string[] };
+type Video = Reference & { caption: string; query?: string; region?: string | null; sampleMarkets?: string[]; views?: number | null; viewsPerHour?: number | null; duration?: number | null; format: string | null; tags: string[];
+  watch?: { viewsPerHour: number | null; provider: string; at: string } };
 type Topic = {
   id: string; title: string; url: string; startedAt: string; traffic: string; category: string;
   latestDay: string; aliases: string[]; observedWeeks: number; sampleMarkets?: string[]; volumeSampleMarket?: string; recurring: Weekday | null; weekdays: Weekday[];
@@ -45,8 +46,10 @@ const sourceLabels = {
   "tiktok-videos": "TikTok popüler videolar",
   "tiktok-feed": "ScrapeCreators / TikTok akışı",
   "tiktok-search": "TikTok konu araması",
+  "tiktok-discovery": "TikTok otomatik konu araması",
   instagram: "Instagram Reels keşfi",
   "instagram-search": "Instagram Reels konu araması",
+  "instagram-discovery": "Instagram Reels otomatik konu araması",
   apple: "Apple Music ülke listesi",
 };
 const topicSources = new Set(["google", "fal-web", "x", "x-search"]);
@@ -249,7 +252,9 @@ export default async function TrendsPage({ searchParams }: { searchParams: Promi
               marketSamples(samples),
               video.query && "Arama: " + video.query,
               video.views != null && number.format(video.views) + " izlenme",
-              video.viewsPerHour != null && "+" + number.format(video.viewsPerHour) + " izlenme/saat",
+              video.watch?.viewsPerHour != null
+                ? "+" + number.format(video.watch.viewsPerHour) + " izlenme/saat (" + (video.watch.provider === "apify" ? "Apify" : "ScrapeCreators") + ")"
+                : video.viewsPerHour != null && "+" + number.format(video.viewsPerHour) + " izlenme/saat",
               video.duration != null && video.duration + " sn", video.format && "Açıklamadan: " + video.format,
             ].filter(Boolean).join(" / ")}</p>
             {video.caption && <p>{video.caption}</p>}
