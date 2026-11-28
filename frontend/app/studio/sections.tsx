@@ -17,7 +17,7 @@ const Switch = ({ on, onClick, title, note, children }: { on: boolean; onClick: 
 export const STEPS = [
   ["brand", "Your brand", "Tell us about your brand", "This shapes the voice of every video we make for you."],
   ["topics", "What to talk about", "What should your videos talk about?", "We watch these topics and only use the ones rising right now."],
-  ["formats", "Video formats", "Which video formats do you like?", "A format is how the video is made. Pick the ones you like, or leave it empty and we use whichever fits the topic."],
+  ["formats", "Video formats", "Which formats do you like to start with?", "Let's get to know you. A format is how the video is made: pick the ones you like, or leave it empty and we use whichever fits the topic."],
   ["inside", "Brand in the video", "How should your brand appear?", "Pick a mascot and the ways your brand can show up inside a video."],
   ["posting", "Posting", "How and how often should we post?", "You can change all of this later in Settings."],
 ] as const;
@@ -79,6 +79,7 @@ const SCENE: Record<string, string> = { "Animal stories": "radial-gradient(circl
 function FormatsSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
   const groups = [...new Set(opt.formats.map((f) => f.group))];
   return <>
+    <p className="note learnnote">This is your starting point. Over time ContentHub adapts to what you skip, approve and what gets views.</p>
     {groups.map((g) => <div key={g} className="blk" style={{ marginTop: 14 }}><h3>{g}</h3>
       <div className="fmts" style={{ marginTop: 8 }}>{opt.formats.filter((f) => f.group === g).map((f) => <button type="button" key={f.id} className={"opt fmt" + (b.fmts.includes(f.id) ? " on" : "")} aria-pressed={b.fmts.includes(f.id)} onClick={() => set({ fmts: toggle(b.fmts, f.id) })}>
         <div className="mini" style={{ background: SCENE[g] }} /><div className="tx"><b>{f.name}</b><span>{f.d}</span></div></button>)}</div></div>)}

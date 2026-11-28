@@ -295,3 +295,4 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 .soon{opacity:.6}
 
 .opt.incl{box-shadow:none;border-color:var(--heat);opacity:.85}
+.learnnote{margin:0 0 4px;padding:10px 12px;border-radius:10px;background:var(--heatbg);color:var(--ink)}
