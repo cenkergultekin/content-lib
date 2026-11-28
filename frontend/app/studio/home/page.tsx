@@ -22,7 +22,6 @@ function BrandHome({ me }: { me: Me }) {
       posts: d.queue.filter((q) => q.at ? new Date(q.at).toDateString() === date.toDateString() : q.when.startsWith(label + " ")) };
   });
   const waiting = d.queue.filter((q) => q.status === "wait");
-  const showReview = b.pmode === "safe" || waiting.length > 0;
   const acc = st?.connected ?? [];
   const followers = st?.followers ?? null;
   const net = (p: string) => (p === "tiktok" ? "TikTok" : "Instagram");
@@ -31,16 +30,25 @@ function BrandHome({ me }: { me: Me }) {
   return <div className="brand-dashboard">
     {st?.reconnect.length ? <p className="err" style={{ marginBottom: 14 }}>@{st.reconnect.join(", @")} needs to be reconnected. <Link href="/studio/settings#social">Reconnect</Link></p> : null}
     {acc.some((a) => a.platform === "tiktok" && a.privateOnly) ? <p className="note" style={{ marginBottom: 14 }}>TikTok posts go up as private (only you see them) until TikTok approves our app, so TikTok views stay low for now.</p> : null}
-    {st && !acc.length ? <div className="connect card">
-      <h2>Connect Instagram or TikTok</h2>
-      <Link className="btn heat" href="/studio/settings#social">Connect an account</Link></div> : null}
-    <div className="kpis">
+    {waiting.length > 0 && <div className="card dashboard-review"><div className="row" style={{ justifyContent: "space-between" }}><h2>Ready to review</h2><Link className="linkbtn" href="/studio/queue">Review posts</Link></div>
+      {waiting.length ? <div className="dashboard-review-list">{waiting.slice(0, 4).map((q) => <Link key={q.id} href="/studio/queue" className="dashboard-preview" aria-label={`${q.title}, ${q.when}`} title={`${q.title} · ${q.when}`}>{q.videoId ? <video src={`/api/studio/videos/${q.videoId}/file`} muted playsInline preload="metadata" /> : <span style={{padding:8}}>{q.title}</span>}</Link>)}</div>
+        : <p className="note" style={{ marginTop: 10 }}>Nothing waiting for your OK.</p>}</div>}
+    <div className="card dashboard-week"><div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap" }}><h2>Next 7 days</h2>
+      <span className="note">{b.perDay} per posting day · {MODES.find((m) => m[0] === b.pmode)?.[1]} mode</span></div>
+      <div className="week">{week.map((w) => <div key={w.name + w.date} className={"day" + (w.today ? " today" : "")}><h4>{w.name}<span>{w.date}</span></h4>
+        {Array.from(new Set(w.posts.map(post => post.status))).map(status =>
+          <span key={status} className="note">{w.posts.filter(post => post.status === status).length} {status === "wait" ? "to review" : status === "live" ? "posted" : "scheduled"}</span>)}
+        {w.on && b.perDay > w.posts.length && <span className="note">{b.perDay - w.posts.length} planned</span>}
+        {!w.on && !w.posts.length && <span className="note">Off</span>}</div>)}</div></div>
+
+    {st && !acc.length && <p style={{marginBlock:16}}><Link href="/studio/settings#social">Connect Instagram or TikTok</Link></p>}
+    {acc.length > 0 && <div className="kpis">
       <Kpi k={st?.insights ? num(st.views) : "–"} l="views" sub={!acc.length ? "" : !st?.insights ? "needs the insights permission" : st.views == null ? "no numbers reported yet" : st.accountViews7d != null ? "last 7 days, all accounts" : "on posts we made"} />
       <Kpi k={st?.insights ? num(st.reach) : "–"} l="accounts reached" sub={!acc.length ? "" : !st?.insights ? "needs the insights permission" : st.reach == null ? "no numbers reported yet" : st.accountReach7d != null ? "last 7 days (Instagram)" : "on posts we made"} />
       <Kpi k={num(followers)} l="followers" sub={acc.length ? who : ""} />
       <Kpi k={st ? String(st.publishedWeek) : "…"} l="posts published this week" sub={st ? `${st.published} in total` : ""} />
-    </div>
-    <div className="grid2">
+    </div>}
+    {st && (st.published > 0 || st.days.some(day => (day.views ?? 0) > 0)) && <div className="grid2">
       <div className="card"><div className="row" style={{ justifyContent: "space-between" }}><h2>Last 7 days</h2><span className="note">{st?.insights ? "views per day" : "posts per day"}</span></div>
         <div className="bars7">{(st?.days ?? []).map((x, i) => { const v = st?.insights ? x.views ?? 0 : x.posts;
           return <div key={i} title={`${x.day}: ${st?.insights ? num(x.views) + " views" : x.posts + " posts"}`}><i style={{ height: `${Math.max(3, (v / max) * 100)}%` }} /><span>{x.day}</span></div>; })}</div>
@@ -50,18 +58,7 @@ function BrandHome({ me }: { me: Me }) {
           <div><div className="t">{t.title}</div><div className="s">{new Date(t.at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}{t.permalink ? <> · <a href={t.permalink} target="_blank" rel="noreferrer">Open on {net(t.platform)}</a></> : null}</div></div>
           <div className="mom">{t.views != null ? num(t.views) : "–"}<small>views</small></div></div>)}</div>
           : <p className="note" style={{ marginTop: 10 }}>No published posts yet.</p>}</div>
-    </div>
-    <div className="card dashboard-week"><div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap" }}><h2>Next 7 days</h2>
-      <span className="note">{b.perDay} per posting day · {MODES.find((m) => m[0] === b.pmode)?.[1]} mode</span></div>
-      <div className="week">{week.map((w) => <div key={w.name + w.date} className={"day" + (w.today ? " today" : "")}><h4>{w.name}<span>{w.date}</span></h4>
-        {!w.on ? <span className="note">Off</span> : Array.from({ length: Math.max(b.perDay, w.posts.length) }, (_, j) => {
-          const p = w.posts[j];
-          return p ? <div key={j} className={"slot " + (p.status === "wait" ? "sl-wait" : p.status === "live" ? "sl-live" : "sl-sched")} title={p.title}>{p.status === "wait" ? "Needs OK" : p.status === "live" ? "Posted" : "Scheduled"}</div>
-            : <div key={j} className="slot sl-make">Planned</div>;
-        })}</div>)}</div></div>
-    {showReview && <div className="card dashboard-review"><div className="row" style={{ justifyContent: "space-between" }}><h2>Ready to review</h2><Link className="linkbtn" href="/studio/queue">See all</Link></div>
-      {waiting.length ? <div className="dashboard-review-list">{waiting.slice(0, 4).map((q) => <Link key={q.id} href="/studio/queue" className="dashboard-preview" aria-label={`${q.title}, ${q.when}`} title={`${q.title} · ${q.when}`}>{q.videoId ? <video src={`/api/studio/videos/${q.videoId}/file`} muted playsInline preload="metadata" /> : <span>No preview</span>}</Link>)}</div>
-        : <p className="note" style={{ marginTop: 10 }}>Nothing waiting for your OK.</p>}</div>}
+    </div>}
   </div>;
 }
 function Kpi({ k, l, sub }: { k: string; l: string; sub?: string }) {

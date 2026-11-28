@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
-import { api, mascotPic, type Me, type Topic } from "./lib";
+import { api, type Me, type Topic } from "./lib";
 
 // ---- shell: left rail, title, test-mode bar --------------------------------------------------
 const BRAND_NAV = [
@@ -37,11 +37,7 @@ export function Shell({ title, sub, actions, children, badge }: { title: string 
         <div className="tsmark"><img src="/contenthub-icon.svg" alt="" />ContentHub</div>
         {nav.map(([href, label]) => {
           const active = path === href || (me.user.role === "brand" && href === "/studio/videos" && path === "/studio/queue");
-          const brand = href.endsWith("#mascot") ? me.brand : null;
-          const picture = brand && mascotPic(brand);
           return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={active ? "on" : ""}>
-            {brand && (picture ? <img className="rail-mascot" src={picture} alt="" /> :
-              <MascotArt className="rail-mascot" kind={brand.mascot.kind} animal={brand.mascot.animal} colors={brand.colors} />)}
             {label}{badge?.[href] ? <b>{badge[href]}</b> : null}
           </Link>;
         })}
