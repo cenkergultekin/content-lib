@@ -93,6 +93,17 @@ export async function studio(request: Request, path: string): Promise<Response> 
     return json({ item });
   }
 
+  if (route === "GET /autopilot" || route === "POST /autopilot/run") {
+    const b = brandOf(u, new URL(request.url).searchParams.get("brand"));
+    if (!b) return json({ error: "No brand." }, 404);
+    if (request.method === "POST") {
+      if (!b.autopilot) return json({ error: "Turn on autopilot in Settings first." }, 400);
+      if (!b.setupDone) return json({ error: "Finish setup first." }, 400);
+      void autopilotBrand(b, true);
+    }
+    return json(autopilotState(b));
+  }
+
   if (route === "GET /status") {
     return json({ testMode: FAKE, falKey: Boolean(anahtar("FAL_KEY")), model: STUDIO_MODEL, captions: altyaziVar() });
   }
@@ -165,15 +176,7 @@ export async function studio(request: Request, path: string): Promise<Response> 
     if (ideaAct[2] === "write") {
       if (!req.confirm) return json({ error: "Confirm the cost first." }, 400);
       if (idea.status === "writing") return json({ error: "Already writing." }, 409);
-      const brief = cleanBrief(req.brief);
-      idea.status = "writing"; idea.error = undefined; idea.brief = brief; await save();
-      try {
-        const pkg = await writeScript(topic, idea.formatId, b, style, brief);
-        idea.pkg = pkg; idea.llmUsd = pkg.llm?.usage?.cost ?? null;
-        idea.status = pkg.status === "skipped" ? "skipped" : "written";
-        if (pkg.status === "skipped") idea.error = pkg.safety?.reason || "The writer skipped this topic.";
-      } catch (e) { console.error("studio write", (e as Error).message); idea.status = "failed"; idea.error = (e as Error).message.slice(0, 300); }
-      await save();
+      await writeIdea(idea, b, cleanBrief(req.brief));
       return json({ idea: ideaView(idea) });
     }
     // make video: storyboard first (recommended, required for satire) or straight to the video
@@ -183,10 +186,7 @@ export async function studio(request: Request, path: string): Promise<Response> 
     if (d.videos.some((v) => v.ideaId === idea.id && ["making", "review"].includes(v.status))) return json({ error: "This idea already has a video in progress." }, 409);
     const satire = pkg.safety?.tier === "satire_only";
     const stage: Stage = req.storyboard === false && !satire ? "render" : "storyboard";
-    const v: Video = { id: newId("vid"), brandId: b.id, ideaId: idea.id, title: pkg.idea?.title || idea.topic.label, status: "making",
-      stage, step: "queued", estUsd: stage === "storyboard" ? stageCost(pkg, "storyboard", false) : stageCost(pkg, "render", false),
-      storyboardUsd: stage === "storyboard" ? stageCost(pkg, "storyboard", false) : 0, renderUsd: stageCost(pkg, "render", stage === "storyboard"),
-      postText: pkg.post_text ?? "", satire, account: ACCOUNTS[idea.topic.category] ?? "@trendstudio", createdAt: new Date().toISOString() };
+    const v = newVideo(b, idea, pkg, stage, false);
     d.videos.unshift(v); await save();
     startStage(v, pkg, stage);
     return json({ video: v });
@@ -234,13 +234,8 @@ export async function studio(request: Request, path: string): Promise<Response> 
     if (vidAct[3] === "discard") {
       if (ACTIVE.has(v.id)) return json({ error: "Wait until this step finishes." }, 409); d.videos = d.videos.filter((x) => x !== v); await save(); return json({ ok: true }); }
     if (v.status !== "ready") return json({ error: "Only finished videos can be approved." }, 409);
-    const b = d.brands.find((x) => x.id === v.brandId)!;
-    const needsOk = b.pmode === "safe" || (b.pmode === "medium" && v.satire);
-    const when = nextSlot(b, d.queue.filter((q) => q.brandId === b.id).map((q) => q.when));
-    d.queue.unshift({ id: newId("post"), brandId: b.id, title: v.title, account: v.account, when, videoId: v.id,
-      status: needsOk ? "wait" : "sched", caption: v.postText, edited: false, sample: false });
-    v.status = "approved"; await save();
-    return json({ ok: true, needsOk, when });
+    const r = await queueVideo(v);
+    return json({ ok: true, ...r });
   }
 
   // ---- admin: all trending topics ------------------------------------------------------------
@@ -264,7 +259,7 @@ export async function studio(request: Request, path: string): Promise<Response> 
 
 // ---- background media jobs ----------------------------------------------------------------------
 const ACTIVE = new Set<string>();
-function startStage(v: Video, pkg: PromptPackage, stage: Stage) {
+function startStage(v: Video, pkg: PromptPackage, stage: Stage, after?: () => void | Promise<void>) {
   ACTIVE.add(v.id);
   runStage(pkg, v.id, stage, (step) => { v.step = step; void save(); })
     .then((r) => {
@@ -272,7 +267,7 @@ function startStage(v: Video, pkg: PromptPackage, stage: Stage) {
       else { v.status = "ready"; v.file = videoFile(v.id); v.routes = r.routes; v.step = "done"; }
     })
     .catch((e) => { console.error("studio video", v.id, (e as Error).message); v.status = "failed"; v.error = (e as Error).message.slice(0, 300); })
-    .finally(() => { ACTIVE.delete(v.id); void save(); });
+    .finally(async () => { ACTIVE.delete(v.id); await save(); await after?.(); });
 }
 // A job that was running when the server restarted: keep what finished, otherwise mark it failed.
 function recover(v: Video) {
@@ -280,4 +275,87 @@ function recover(v: Video) {
   else if (v.stage === "storyboard" && existsSync(storyboardFile(v.id))) v.status = "review";
   else { v.status = "failed"; v.error = "The server restarted while this was being made. Remove it and try again."; }
   void save();
+}
+
+
+// ---- shared steps ---------------------------------------------------------------------------------
+const styleOf = (idea: Idea) => ({ prop: "prop", punch: "punchline", meta: "meta", mascot: "mascot" } as Record<string, BrandStyle>)[idea.style] ?? null;
+const topicOf = (idea: Idea) => ({ label: idea.topic.label, about: idea.topic.about, kind: idea.topic.kind, tier: idea.topic.tier, markets: idea.topic.markets, source: idea.topic.source });
+async function writeIdea(idea: Idea, b: Brand, brief: ReturnType<typeof cleanBrief>) {
+  idea.status = "writing"; idea.error = undefined; idea.brief = brief; await save();
+  try {
+    const pkg = await writeScript(topicOf(idea), idea.formatId, b, styleOf(idea), brief);
+    idea.pkg = pkg; idea.llmUsd = pkg.llm?.usage?.cost ?? null;
+    idea.status = pkg.status === "skipped" ? "skipped" : "written";
+    if (pkg.status === "skipped") idea.error = pkg.safety?.reason || "The writer skipped this topic.";
+  } catch (e) { console.error("studio write", (e as Error).message); idea.status = "failed"; idea.error = (e as Error).message.slice(0, 300); }
+  await save();
+}
+function newVideo(b: Brand, idea: Idea, pkg: PromptPackage, stage: Stage, auto: boolean): Video {
+  return { id: newId("vid"), brandId: b.id, ideaId: idea.id, title: pkg.idea?.title || idea.topic.label, status: "making", auto,
+    stage, step: "queued", estUsd: stage === "storyboard" ? stageCost(pkg, "storyboard", false) : stageCost(pkg, "render", false),
+    storyboardUsd: stage === "storyboard" ? stageCost(pkg, "storyboard", false) : 0, renderUsd: stageCost(pkg, "render", stage === "storyboard"),
+    postText: pkg.post_text ?? "", satire: pkg.safety?.tier === "satire_only", account: ACCOUNTS[idea.topic.category] ?? "@trendstudio",
+    createdAt: new Date().toISOString() };
+}
+// Into the posting queue. Safe: everything waits for the brand's OK. Medium: only satire waits. Dangerous: nothing waits.
+async function queueVideo(v: Video) {
+  const d = await db();
+  const b = d.brands.find((x) => x.id === v.brandId)!;
+  const needsOk = b.pmode === "safe" || (b.pmode === "medium" && v.satire);
+  const when = nextSlot(b, d.queue.filter((q) => q.brandId === b.id).map((q) => q.when));
+  d.queue.unshift({ id: newId("post"), brandId: b.id, title: v.title, account: v.account, when, videoId: v.id,
+    status: needsOk ? "wait" : "sched", caption: v.postText, edited: false, sample: false });
+  v.status = "approved"; await save();
+  return { needsOk, when };
+}
+
+// ---- autopilot -------------------------------------------------------------------------------------
+// On each of the brand's posting days it makes perDay videos, one at a time: best fresh idea -> script (with web check for
+// news) -> video straight away -> posting queue by mode. Runs only for brands that switched autopilot on in Settings.
+// STUDIO_AUTOPILOT=off stops it for the whole server. A day never gets more than perDay attempts plus 2 retries.
+const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const AUTO_BUSY = new Set<string>();
+const today = () => new Date().toDateString();
+const todayName = () => DAY_NAMES[(new Date().getDay() + 6) % 7];
+function autopilotState(b: Brand) {
+  const d = cache();
+  const mine = (d?.videos ?? []).filter((v) => v.brandId === b.id && v.auto && new Date(v.createdAt).toDateString() === today());
+  const made = mine.filter((v) => v.status !== "failed").length;
+  return { on: Boolean(b.autopilot), postingDay: b.days.includes(todayName()), target: b.perDay, made, failed: mine.length - made,
+    working: AUTO_BUSY.has(b.id), paused: process.env.STUDIO_AUTOPILOT === "off" };
+}
+let dbRef: Awaited<ReturnType<typeof db>> | null = null;
+const cache = () => dbRef;
+async function autopilotBrand(b: Brand, now = false) {
+  if (AUTO_BUSY.has(b.id) || process.env.STUDIO_AUTOPILOT === "off") return;
+  const d = (dbRef = await db());
+  if (!b.autopilot || !b.setupDone || (!now && !b.days.includes(todayName()))) return;
+  const st = autopilotState(b);
+  if (st.made >= b.perDay || st.made + st.failed >= b.perDay + 2) return;
+  AUTO_BUSY.add(b.id);
+  try {
+    let idea = pickIdea(d.ideas, b.id);
+    if (!idea) { await suggestIdeas(b); idea = pickIdea(d.ideas, b.id); }
+    if (!idea) { console.log(`autopilot ${b.name}: no topics today`); return; }
+    if (idea.status !== "written") await writeIdea(idea, b, cleanBrief({ research: !idea.topic.classic }));
+    const pkg = idea.pkg as PromptPackage | undefined;
+    if (idea.status !== "written" || !pkg) { console.log(`autopilot ${b.name}: ${idea.topic.label} ${idea.status}`); return; }
+    const v = newVideo(b, idea, pkg, "render", true);
+    d.videos.unshift(v); await save();
+    await new Promise<void>((done) => startStage(v, pkg, "render", async () => { if (v.status === "ready") await queueVideo(v); done(); }));
+  } catch (e) { console.error("autopilot", b.name, (e as Error).message); }
+  finally { AUTO_BUSY.delete(b.id); }
+}
+function pickIdea(ideas: Idea[], brandId: string) {
+  return ideas.filter((i) => i.brandId === brandId && (i.status === "suggested" || i.status === "written") && !(dbRef?.videos ?? []).some((v) => v.ideaId === i.id))
+    .sort((a, c) => Number(c.status === "written") - Number(a.status === "written") || c.topic.score - a.topic.score)[0];
+}
+async function autopilotTick() {
+  const d = (dbRef = await db());
+  for (const b of d.brands) if (b.autopilot) await autopilotBrand(b).catch(() => {});
+}
+if (process.env.STUDIO_AUTOPILOT !== "off") {
+  setTimeout(() => void autopilotTick(), 30_000);
+  setInterval(() => void autopilotTick(), Number(process.env.STUDIO_AUTOPILOT_EVERY_MS) || 10 * 60_000).unref();
 }

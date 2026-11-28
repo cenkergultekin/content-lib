@@ -18,6 +18,8 @@ export type Brand = {
   cats: string[]; never: string; fallback: boolean; ctops: string[]; fmts: string[]; autoFmt: boolean;
   mascot: Mascot; styles: Record<string, boolean>; pmode: "safe" | "medium" | "danger";
   perDay: number; days: string[]; setupDone: boolean; createdAt: string;
+  // Autopilot: on posting days the studio finds ideas, writes scripts and makes videos on its own, then queues them by pmode.
+  autopilot?: boolean;
 };
 export type QueueItem = {
   id: string; brandId: string; title: string; account: string; when: string; videoId?: string;
@@ -35,7 +37,7 @@ export type Video = {
   id: string; brandId: string; ideaId: string; title: string; status: "making" | "review" | "ready" | "failed" | "approved";
   // stage: what the running/last job does. "storyboard" = character sheets + one still per shot for the OK, "render" = the video.
   stage?: "storyboard" | "render"; step: string; error?: string; estUsd: number; storyboardUsd?: number; renderUsd?: number;
-  hasStoryboard?: boolean; routes?: string[]; file?: string; postText: string; satire: boolean; account: string; createdAt: string;
+  hasStoryboard?: boolean; routes?: string[]; file?: string; auto?: boolean; postText: string; satire: boolean; account: string; createdAt: string;
 };
 type Db = { users: User[]; brands: Brand[]; queue: QueueItem[]; ideas: Idea[]; videos: Video[]; sessions: Record<string, { userId: string; at: string }> };
 
@@ -206,7 +208,8 @@ export function cleanBrand(old: Brand, p: Record<string, unknown>): Brand {
     mascot: { kind, animal: ANIMALS.includes(m.animal as string) ? (m.animal as string) : old.mascot.animal, desc: str(m.desc, 300) },
     styles: Object.fromEntries(STYLES.map((k) => [k, Boolean((p.styles as Record<string, unknown> | undefined)?.[k])])),
     pmode: ["safe", "medium", "danger"].includes(p.pmode as string) ? (p.pmode as Brand["pmode"]) : old.pmode,
-    perDay: Math.min(5, Math.max(1, Math.round(Number(p.perDay) || old.perDay))),
+    perDay: Math.min(MAX_PER_DAY, Math.max(1, Math.round(Number(p.perDay) || old.perDay))),
+    autopilot: typeof p.autopilot === "boolean" ? p.autopilot : Boolean(old.autopilot),
     days: list(p.days, DAYS),
     setupDone: old.setupDone || Boolean(p.setupDone),
   };
@@ -251,14 +254,22 @@ export const ACCOUNTS: Record<string, string> = { "Big Tech": "@bigtech.daily", 
   "US politics": "@satire.desk", "Money & crypto": "@money.loop", Classic: "@story.loop" };
 
 // Next free posting slot for a brand, from its days and videos-per-day.
-const SLOT_TIMES = ["12:00", "15:00", "18:30", "21:00", "23:00"];
+export const MAX_PER_DAY = 10;
+// Posting times for n videos a day, spread from 12:00 to 23:00 (one video: 18:30).
+export function slotTimes(n: number) {
+  if (n <= 1) return ["18:30"];
+  return Array.from({ length: n }, (_, i) => {
+    const min = Math.round(12 * 60 + (11 * 60 * i) / (n - 1));
+    return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+  });
+}
 export function nextSlot(b: Brand, taken: string[]) {
   const now = new Date();
   for (let d = 0; d < 21; d++) {
     const day = new Date(now.getTime() + d * 86400000);
     const name = DAYS[(day.getDay() + 6) % 7];
     if (!b.days.includes(name)) continue;
-    for (const t of SLOT_TIMES.slice(0, b.perDay)) {
+    for (const t of slotTimes(b.perDay)) {
       const [h, m] = t.split(":").map(Number);
       const at = new Date(day); at.setHours(h, m, 0, 0);
       if (at <= now) continue;

@@ -10,7 +10,7 @@ const NEW_BRIEF = (i: Idea): Brief => ({ direction: "", audio: "auto", model: "t
 const AUDIO: [Brief["audio"], string][] = [["auto", "Let the format decide"], ["captions", "On-screen text"], ["dialogue", "Characters talk"], ["silent", "Sound only"]];
 
 export default function Ideas() {
-  return <Shell title="Ideas" sub="Each idea is one rising topic in one of your formats. Finding ideas is free. Writing a script, the storyboard and the video use fal credits, and always ask you first.">{(me) => <IdeaList me={me} />}</Shell>;
+  return <Shell title="Ideas" sub="Each idea is one rising topic in one of your formats. With autopilot on, we turn the best ones into videos for you. You can also pick one yourself.">{(me) => <IdeaList me={me} />}</Shell>;
 }
 
 function parseLines(text: string) {
@@ -69,14 +69,14 @@ function IdeaList({ me }: { me: Me }) {
   return <>
     <div className="row" style={{ marginBottom: 16, flexWrap: "wrap" }}>
       {!isAdmin && <button className="btn heat" onClick={find} disabled={busy === "find"}>{busy === "find" ? <><span className="spin" /> Looking…</> : "Find new ideas"}</button>}
-      <span className="cost free">Free</span><span className="note">Uses today&apos;s trend data and your topics and formats.</span>
+      <span className="note">Uses today&apos;s trend data and your topics and formats.</span>
     </div>
     {!ideas.length ? <div className="empty">No ideas yet.{!isAdmin && " Press \"Find new ideas\"."}</div> :
       <div className="pairs">{ideas.map((i) => <IdeaCard key={i.id} i={i} isAdmin={isAdmin} busy={busy === i.id}
         onWrite={() => askWrite(i)} onMake={() => setMake({ idea: i, storyboard: true })}
         onDismiss={async () => { await api(`/ideas/${i.id}/dismiss`, {}); load(); }} />)}</div>}
-    {write && <WriteModal w={write} change={change} onClose={() => setWrite(null)} onGo={() => runWrite(write)} />}
-    {make && <MakeModal m={make} set={setMake} onGo={() => runMake(make)} />}
+    {write && <WriteModal w={write} admin={isAdmin} change={change} onClose={() => setWrite(null)} onGo={() => runWrite(write)} />}
+    {make && <MakeModal m={make} admin={isAdmin} set={setMake} onGo={() => runMake(make)} />}
     {toast}
   </>;
 }
@@ -90,7 +90,7 @@ function IdeaCard({ i, isAdmin, busy, onWrite, onMake, onDismiss }: { i: Idea; i
       <p className="note" style={{ marginTop: 8 }}>{i.topic.about}</p>
       <div className="row" style={{ marginTop: 10, flexWrap: "wrap", gap: 8 }}>
         <Stage s={i.topic.stage} /><span className="note">{i.topic.category}{i.topic.classic ? "" : ` · heat ${i.topic.score}`}{i.topic.tier === "satire_only" ? " · satire only" : ""}</span>
-        <span className="tag">{STYLE_NAMES[i.style] ?? i.style}</span>{i.fmt && <span className="note">{i.fmt.seconds}s</span>}
+        <span className="tag">{STYLE_NAMES[i.style] ?? i.style}</span>
       </div>
       {s && <div className="blk" style={{ marginTop: 14 }}>
         <h3>{s.title}</h3>
@@ -115,11 +115,12 @@ function IdeaCard({ i, isAdmin, busy, onWrite, onMake, onDismiss }: { i: Idea; i
       {s ? <>
         <div className="kv"><span>AI fit score</span><b>{s.fit?.score ?? "?"}/100</b></div>
         <p className="note">{s.fit?.why}</p>
-        <div className="kv"><span>Length</span><b>{s.seconds}s{s.clips > 1 ? ` · ${s.clips} clips` : ""}</b></div>
+        <div className="kv"><span>Length</span><b>{s.seconds}s</b></div>
+        {isAdmin && <>
         <div className="kv"><span>Video model</span><b>{modelName(s.video)}</b></div>
         {s.fallback && <div className="kv"><span>Backup model</span><b>{modelName(s.fallback)}</b></div>}
-        <div className="kv"><span>Script cost</span><b>{usd(i.llmUsd)}</b></div>
-        {s.cost && <details><summary className="note">Video cost breakdown</summary>
+        <div className="kv"><span>Script cost</span><b>{usd(i.llmUsd)}</b></div></>}
+        {isAdmin && s.cost && <details><summary className="note">Video cost breakdown</summary>
           <div className="kv"><span>Characters ({modelName(s.image)})</span><b>{usd(s.cost.characters)}</b></div>
           <div className="kv"><span>Storyboard stills</span><b>{usd(s.cost.storyboard)}</b></div>
           <div className="kv"><span>Video, {s.cost.seconds}s</span><b>{usd(s.cost.video)}</b></div>
@@ -130,21 +131,20 @@ function IdeaCard({ i, isAdmin, busy, onWrite, onMake, onDismiss }: { i: Idea; i
         <button className="btn ghost" onClick={onDismiss}>Not for us</button>
       </> : i.status === "writing" ? <button className="btn" disabled><span className="spin" /> Writing…</button>
         : i.status === "written" ? (i.videoId ? <Link className="btn" href="/studio/videos">See the video</Link> :
-          <button className="btn heat" disabled={busy} onClick={onMake}>{busy ? <span className="spin" /> : <>Make video <span className="cost">from ~{usd(s?.cost?.storyboardStep ?? s?.mediaUsd)}</span></>}</button>)
+          <button className="btn heat" disabled={busy} onClick={onMake}>{busy ? <span className="spin" /> : isAdmin ? <>Make video <span className="cost">from ~{usd(s?.cost?.storyboardStep ?? s?.mediaUsd)}</span></> : "Make video"}</button>)
         : <p className="note">Skipped by the safety check.</p>}
     </div>
   </article>;
 }
 
-function WriteModal({ w, change, onClose, onGo }: { w: WriteAsk; change: (p: Partial<Brief>, linesText?: string) => void; onClose: () => void; onGo: () => void }) {
+function WriteModal({ w, admin, change, onClose, onGo }: { w: WriteAsk; admin: boolean; change: (p: Partial<Brief>, linesText?: string) => void; onClose: () => void; onGo: () => void }) {
   const o = w.options, b = w.brief;
   const omniRoute = b.model === "omni" || (b.model === "template" && o?.omni);
-  const maxParts = o ? (b.model !== "template" || o.multipart ? o.maxParts : 1) : 1;
   const parsed = parseLines(w.linesText);
   const blocked = b.audio === "dialogue" && parsed.bad;
   return <Modal onClose={onClose}>
     <h2>Write the script</h2>
-    <p className="note">{w.idea.topic.label} in the format {w.idea.fmt?.name}.{o?.analyses ? ` The writer studies ${o.analyses} real viral videos of this format first.` : ""}</p>
+    <p className="note">{w.idea.topic.label} in the format {w.idea.fmt?.name}, 15 seconds.{o?.analyses ? ` The writer studies ${o.analyses} real viral videos of this format first.` : ""}</p>
     <div className="brief">
       <label>Your direction <span className="note">(optional)</span>
         <textarea rows={2} maxLength={2000} placeholder="e.g. end on a twist, make the boss the villain, keep it wholesome" value={b.direction} onChange={(e) => change({ direction: e.target.value })} /></label>
@@ -156,45 +156,41 @@ function WriteModal({ w, change, onClose, onGo }: { w: WriteAsk; change: (p: Par
         <textarea rows={3} maxLength={5000} placeholder={"Mom: You forgot the cake?\nKid: I ate it."} value={w.linesText}
           onChange={(e) => { const p = parseLines(e.target.value); change({ lines: p.bad ? [] : p.lines }, e.target.value); }} />
         {parsed.bad && <span className="err">Write each row as Name: line</span>}</label>}
-      <label>Video model
+      {admin && <label>Video model
         <select value={b.model} onChange={(e) => {
           const m = e.target.value as Brief["model"];
           const dialogueOk = m === "omni" || (m === "template" && o?.omni);
-          change({ model: m, audio: !dialogueOk && b.audio === "dialogue" ? "auto" : b.audio, parts: m === "template" && !o?.multipart ? 1 : b.parts });
+          change({ model: m, audio: !dialogueOk && b.audio === "dialogue" ? "auto" : b.audio });
         }}>
           <option value="template">The format&apos;s own ({modelName(o?.defaultModel)})</option>
           {o && !o.omni && o.omniAvailable && <option value="omni">Gemini Omni (talking characters)</option>}
           {o?.fluxAvailable && <option value="flux">FLUX 3 Max (one still per shot, animated)</option>}
-        </select></label>
-      {maxParts > 1 && <label>Length
-        <select value={b.parts} onChange={(e) => change({ parts: Number(e.target.value) })}>
-          {Array.from({ length: maxParts }, (_, k) => <option key={k} value={k + 1}>{(k + 1) * (o?.seconds ?? 0)}s{k ? ` · ${k + 1} clips joined` : " · one clip"}</option>)}
         </select></label>}
       {!w.idea.topic.classic && <label className="check"><input type="checkbox" checked={b.research} onChange={(e) => change({ research: e.target.checked })} />
-        <span>Check the real story on the web first <span className="note">(~$0.02)</span></span></label>}
+        <span>Check the real story on the web first</span></label>}
     </div>
-    <p>This uses fal credits: about <b>{w.estimate ? usd(w.estimate.llmUsd) : "…"}</b>.</p>
+    {admin && <><p>This uses fal credits: about <b>{w.estimate ? usd(w.estimate.llmUsd) : "…"}</b>.</p>
     <p className="note">{w.testMode ? "Test mode is on, so nothing will actually be spent." :
-      `One AI call (${(w.estimate?.model ?? "").replace("anthropic/", "")}) through fal${w.estimate?.researchUsd ? ", plus a short web search" : ""}. Nothing is filmed yet.`}</p>
-    <div className="acts"><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn heat" disabled={!w.estimate || blocked} onClick={onGo}>Yes, write it</button></div>
+      `One AI call (${(w.estimate?.model ?? "").replace("anthropic/", "")}) through fal${w.estimate?.researchUsd ? ", plus a short web search" : ""}. Nothing is filmed yet.`}</p></>}
+    <div className="acts"><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn heat" disabled={(admin && !w.estimate) || blocked} onClick={onGo}>Write it</button></div>
   </Modal>;
 }
 
-function MakeModal({ m, set, onGo }: { m: MakeAsk; set: (m: MakeAsk | null) => void; onGo: () => void }) {
+function MakeModal({ m, admin, set, onGo }: { m: MakeAsk; admin: boolean; set: (m: MakeAsk | null) => void; onGo: () => void }) {
   const s = m.idea.script!, c = s.cost;
   const satire = s.safety?.tier === "satire_only";
   return <Modal onClose={() => set(null)}>
-    <h2>Make the video?</h2>
+    <h2>Make the video</h2>
     <div className="choice">
       <button type="button" className={m.storyboard ? "on" : ""} onClick={() => set({ ...m, storyboard: true })}>
         <b>Storyboard first</b><span>Draws the characters and one still per shot. You look, then OK the video.</span>
-        <em>now ~{usd(c?.storyboardStep)} · video later ~{usd(c?.afterStoryboard)}</em></button>
+        {admin && <em>now ~{usd(c?.storyboardStep)} · video later ~{usd(c?.afterStoryboard)}</em>}</button>
       <button type="button" disabled={satire} className={!m.storyboard ? "on" : ""} onClick={() => set({ ...m, storyboard: false })}>
         <b>Straight to video</b><span>{satire ? "Satire topics always get a storyboard first." : "Characters, then the video, no stop in between."}</span>
-        <em>~{usd(c?.direct ?? s.mediaUsd)}</em></button>
+        {admin && <em>~{usd(c?.direct ?? s.mediaUsd)}</em>}</button>
     </div>
-    <p className="note">{modelName(s.video)}, {s.seconds}s{s.clips > 1 ? ` in ${s.clips} clips` : ""}{s.fallback ? `. If it fails, ${modelName(s.fallback)} takes over` : ""}. Captions are added for free.</p>
+    {admin && <p className="note">{modelName(s.video)}, {s.seconds}s{s.fallback ? `. If it fails, ${modelName(s.fallback)} takes over` : ""}.</p>}
     <div className="acts"><button className="btn ghost" onClick={() => set(null)}>Cancel</button>
-      <button className="btn heat" onClick={onGo}>Yes, {m.storyboard ? "draw the storyboard" : "make it"}</button></div>
+      <button className="btn heat" onClick={onGo}>{m.storyboard ? "Draw the storyboard" : "Make it"}</button></div>
   </Modal>;
 }

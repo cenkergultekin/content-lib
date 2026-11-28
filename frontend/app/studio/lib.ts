@@ -4,7 +4,7 @@ export type Mascot = { kind: "animal" | "own" | "none"; animal: string; desc: st
 export type Brand = {
   id: string; name: string; logo: string; colors: string[]; tones: string[]; markets: string[]; cats: string[]; never: string;
   fallback: boolean; ctops: string[]; fmts: string[]; autoFmt: boolean; mascot: Mascot; styles: Record<string, boolean>;
-  pmode: "safe" | "medium" | "danger"; perDay: number; days: string[]; setupDone: boolean;
+  pmode: "safe" | "medium" | "danger"; perDay: number; days: string[]; setupDone: boolean; autopilot?: boolean;
 };
 export type Me = { user: { email: string; role: "admin" | "brand"; brandId: string | null }; brand: Brand | null };
 export type Options = {
@@ -17,7 +17,7 @@ export type QueueItem = { id: string; brandId: string; brand?: string; title: st
   status: "wait" | "sched" | "live"; caption: string; edited: boolean; sample: boolean };
 export type Video = { id: string; brandId: string; brand?: string; ideaId: string; title: string; status: "making" | "review" | "ready" | "failed" | "approved";
   stage?: "storyboard" | "render"; step: string; error?: string; estUsd: number; storyboardUsd?: number; renderUsd?: number; routes?: string[];
-  hasFile: boolean; hasStoryboard: boolean; postText: string; satire: boolean; account: string; createdAt: string };
+  hasFile: boolean; hasStoryboard: boolean; auto?: boolean; postText: string; satire: boolean; account: string; createdAt: string };
 export type FormatOptions = { seconds: number; maxParts: number; omni: boolean; multipart: boolean; omniAvailable: boolean; fluxAvailable: boolean; defaultModel: string; analyses: number };
 export type Brief = { direction: string; audio: "auto" | "dialogue" | "captions" | "silent"; model: "template" | "omni" | "flux"; parts: number; lines: { speaker: string; line: string }[]; research: boolean };
 export type Estimate = { llmUsd: number | null; scriptUsd?: number | null; researchUsd?: number; model: string };
@@ -47,6 +47,8 @@ export async function api<T = any>(path: string, body?: unknown): Promise<T> {
 const MODEL_NAMES: [RegExp, string][] = [[/omni/, "Gemini Omni"], [/flux/, "FLUX 3 Max"], [/h3-max/, "MiniMax H3 Max"], [/h3/, "MiniMax H3"],
   [/seedance/, "Seedance"], [/kling/, "Kling"], [/veo/, "Veo 3.1"], [/seedream/, "Seedream"], [/test-mode/, "Test mode"]];
 export const modelName = (id?: string | null) => !id ? "?" : MODEL_NAMES.find(([r]) => r.test(id))?.[1] ?? id;
+export const MAX_PER_DAY = 10;
+export type Autopilot = { on: boolean; postingDay: boolean; target: number; made: number; failed: number; working: boolean; paused: boolean };
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export const STYLE_NAMES: Record<string, string> = { prop: "Prop placement", punch: "Brand as punchline", punchline: "Brand as punchline", meta: "Self-aware meta", mascot: "Mascot" };
 export const MODES = [["safe", "Safe", "Every video waits for your OK before it posts."], ["medium", "Medium", "Light topics post on their own. Anything edgy waits for you."], ["danger", "Dangerous", "Everything posts on its own. Fastest, least control."]] as const;

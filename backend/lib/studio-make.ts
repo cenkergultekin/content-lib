@@ -46,10 +46,16 @@ export function agentBrand(b: Brand): AgentBrand {
   };
 }
 
+// Trend Studio videos are one 15-second clip; every format's route accepts 15 s.
+export const STUDIO_SECONDS = 15;
 export function templateFor(id: string) {
   const s = sablon(id);
   if (!s) throw new Error("Unknown format " + id);
-  return sablondanTemplate(s);
+  const t = sablondanTemplate(s);
+  // The format notes say how many clips the full viral story runs; Studio tells the whole story in one clip.
+  const structure = t.structure.replace(/the full story is \d+ clip\(s\) of [\d.]+ s, this call writes the first clip from the first beats, in order\./,
+    `this video tells the complete story in ONE ${STUDIO_SECONDS} s clip: compress the beats, keep the hook, the turn and the payoff.`);
+  return { ...t, structure, length_s: STUDIO_SECONDS, max_parts: 1 };
 }
 
 // Script options a person can set before writing (concepts from the content agent, lib/ajan.ts).

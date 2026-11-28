@@ -1,7 +1,7 @@
 "use client";
 // The five brand setup sections. Used step by step in /studio/setup and all together in /studio/settings.
-import { useState } from "react";
-import { ANIMAL_DESC, ANIMAL_NAMES, DAYS, MODES, STYLE_NAMES, api, logoColors, shrinkImage, usd, type Brand, type Options } from "./lib";
+import { useEffect, useState } from "react";
+import { ANIMAL_DESC, ANIMAL_NAMES, DAYS, MAX_PER_DAY, MODES, STYLE_NAMES, api, logoColors, shrinkImage, usd, type Brand, type Options } from "./lib";
 import { MascotArt } from "./ui";
 
 export type Set = (patch: Partial<Brand>) => void;
@@ -106,7 +106,6 @@ function InsideSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
             setBusy(false);
           }}>{busy ? <><span className="spin" /> Reading…</> : "Suggest mascots"}</button>
         </div>
-        <p style={{ marginTop: 6 }}><span className="cost">Uses AI, about $0.001 in fal credits</span></p>
         {err && <p className="err" style={{ marginTop: 8 }}>{err}</p>}
         {sug && <><p className="note" style={{ margin: "12px 0 8px" }}>{sug.summary}</p><div className="list">{sug.picks.map((p, i) => <div key={p.animal} className="sugg">
           <MascotArt className="pic" kind="animal" animal={p.animal} colors={b.colors} />
@@ -131,13 +130,28 @@ function InsideSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
 
 function PostingSec({ b, set }: { b: Brand; set: Set }) {
   const pw = b.perDay * b.days.length;
+  const [txt, setTxt] = useState(String(b.perDay));
+  useEffect(() => setTxt(String(b.perDay)), [b.perDay]);
+  const commit = (v: string) => {
+    const n = Math.round(Number(v));
+    if (Number.isFinite(n) && n >= 1) set({ perDay: Math.min(MAX_PER_DAY, n) });
+    else setTxt(String(b.perDay));
+  };
   return <>
-    <h3>How much do you want to check?</h3>
-    <div className="modes">{MODES.map(([k, n, d]) => <button type="button" key={k} className={"mode" + (b.pmode === k ? " on" : "")} style={{ textAlign: "left" }} onClick={() => set({ pmode: k })}><b>{n}</b><div className="note">{d}</div></button>)}</div>
+    <button type="button" className={"sty autop" + (b.autopilot ? " on" : "")} aria-pressed={Boolean(b.autopilot)} onClick={() => set({ autopilot: !b.autopilot })} style={{ textAlign: "left", width: "100%" }}>
+      <div className="sw">Autopilot<span className="tog" /></div>
+      <span className="note">{b.autopilot ? "On. Every posting day we pick the hottest topics, write the scripts and make the videos for you, then they go to your posting queue."
+        : "Off. Nothing is made until you turn this on or pick an idea yourself."}</span></button>
+    <div className="blk"><h3>How much do you want to check?</h3>
+    <div className="modes">{MODES.map(([k, n, d]) => <button type="button" key={k} className={"mode" + (b.pmode === k ? " on" : "")} style={{ textAlign: "left" }} onClick={() => set({ pmode: k })}><b>{n}</b><div className="note">{d}</div></button>)}</div></div>
     <div className="blk"><h3>How many videos?</h3><div className="vol"><div>
-      <label className="ofield" htmlFor="perDay">Videos per posting day: {b.perDay}</label>
-      <input type="range" id="perDay" min={1} max={5} value={b.perDay} onChange={(e) => set({ perDay: Number(e.target.value) })} />
-      <div className="chips" style={{ marginTop: 10 }}>{DAYS.map((d) => <Chip key={d} on={b.days.includes(d)} onClick={() => set({ days: toggle(b.days, d) })}>{d}</Chip>)}</div></div>
+      <label className="ofield perday" htmlFor="perDay"><span>Videos per posting day</span>
+        <input id="perDay" type="number" inputMode="numeric" min={1} max={MAX_PER_DAY} step={1} value={txt}
+          onChange={(e) => { setTxt(e.target.value); if (/^\d+$/.test(e.target.value) && Number(e.target.value) >= 1) commit(e.target.value); }}
+          onBlur={(e) => commit(e.target.value)} />
+        <small className="note">Up to {MAX_PER_DAY} a day. Each video is 15 seconds.</small></label>
+      <h3 style={{ margin: "16px 0 8px" }}>Posting days</h3>
+      <div className="chips">{DAYS.map((d) => <Chip key={d} on={b.days.includes(d)} onClick={() => set({ days: toggle(b.days, d) })}>{d}</Chip>)}</div></div>
       <div className="card" style={{ textAlign: "center" }}><div className="big">{pw}</div><div className="note">videos a week, about <b>{pw * 4}</b> a month</div></div></div></div>
   </>;
 }
@@ -149,6 +163,6 @@ export function summary(b: Brand, opt: Options) {
     ["When nothing is trending", b.fallback ? `Classic stories (${b.ctops.length})` : "Skip that day"],
     ["Mascot", b.mascot.kind === "animal" ? ANIMAL_NAMES[b.mascot.animal] : b.mascot.kind === "own" ? "Your own character" : "No mascot"],
     ["Brand styles", Object.keys(b.styles).filter((k) => b.styles[k]).map((k) => STYLE_NAMES[k]).join(", ") || "None"],
-    ["Posting", `${MODES.find((m) => m[0] === b.pmode)?.[1]} · ${b.perDay * b.days.length} videos a week`]];
+    ["Posting", `${b.autopilot ? "Autopilot on" : "Autopilot off"} · ${MODES.find((m) => m[0] === b.pmode)?.[1]} · ${b.perDay * b.days.length} videos a week`]];
 }
 export { usd };
