@@ -1,7 +1,7 @@
 "use client";
 // The five brand setup sections. Used step by step in /studio/setup and all together in /studio/settings.
-import { useEffect, useRef, useState } from "react";
-import { ANIMAL_DESC, ANIMAL_NAMES, DAYS, MAX_PER_DAY, MODES, STYLE_NAMES, api, logoColors, shrinkImage, usd, type Brand, type Options } from "./lib";
+import { useEffect, useState } from "react";
+import { ANIMAL_DESC, ANIMAL_NAMES, mascotPic, DAYS, MAX_PER_DAY, MODES, STYLE_NAMES, api, logoColors, shrinkImage, usd, type Brand, type Options } from "./lib";
 import { MascotArt } from "./ui";
 
 export type Set = (patch: Partial<Brand>) => void;
@@ -87,28 +87,37 @@ function FormatsSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
 }
 
 function InsideSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
-  const [tab, setTab] = useState<"pick" | "describe" | "suggest">("pick");
+  const [tab, setTab] = useState<"pick" | "suggest" | "upload">(b.mascot.kind === "own" ? "upload" : "pick");
   const [text, setText] = useState("");
   const [sug, setSug] = useState<{ summary: string; picks: { animal: string; why: string }[]; usd: number | null } | null>(null);
-  const [busy, setBusy] = useState(false), [err, setErr] = useState("");
-  const [saved, setSaved] = useState(false), savedT = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [busy, setBusy] = useState(false), [making, setMaking] = useState(false), [err, setErr] = useState("");
   const m = b.mascot;
   const pickAnimal = (animal: string) => set({ mascot: { ...m, kind: "animal", animal } });
+  // The picture shown is the one that belongs to the current choice (made for this animal, or uploaded for your own).
+  const pic = mascotPic(b);
+  async function create() {
+    setMaking(true); setErr("");
+    try { const r = await api<{ brand: Brand }>("/mascot/create", {}); set({ mascot: r.brand.mascot }); }
+    catch (e) { setErr((e as Error).message); }
+    setMaking(false);
+  }
+  async function upload(f: File | undefined) {
+    if (!f) return;
+    setMaking(true); setErr("");
+    try { const r = await api<{ brand: Brand }>("/mascot/upload", { image: await shrinkImage(f, 1024) }); set({ mascot: r.brand.mascot }); }
+    catch (e) { setErr((e as Error).message); }
+    setMaking(false);
+  }
   return <>
     <div className="mascwrap"><div>
-      <h3>Your mascot</h3><p className="note" style={{ margin: "4px 0 12px" }}>An animal character in a soft 3D animated look, in your brand colors. We describe it the same way in every video so it stays recognizable.</p>
-      <div className="seg" style={{ marginBottom: 14 }}>{([["pick", "Pick an animal"], ["describe", "Describe it"], ["suggest", "Suggest one for me"]] as const).map(([k, l]) => <button type="button" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}</div>
+      <h3>Your mascot</h3><p className="note" style={{ margin: "4px 0 12px" }}>A character that shows up in your videos. Pick an animal and we make it as a soft 3D mascot in your brand colors, or upload your own.</p>
+      <div className="seg" style={{ marginBottom: 14 }}>{([["pick", "Pick an animal"], ["suggest", "Suggest one for me"], ["upload", "Upload your own"]] as const).map(([k, l]) => <button type="button" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}</div>
       {tab === "pick" && <div className="mascs">{opt.animals.map((a) => <button type="button" key={a} className={"opt masc" + (m.kind === "animal" && m.animal === a ? " on" : "")} onClick={() => pickAnimal(a)}>
         <MascotArt className="pic" kind="animal" animal={a} colors={b.colors} /><div className="tx"><b>{ANIMAL_NAMES[a]}</b><span>{ANIMAL_DESC[a]}</span></div></button>)}</div>}
-      {tab === "describe" && <>
-        <div className="mbase"><span className="note">Start from</span>
-          {opt.animals.map((a) => <button type="button" key={a} className={"chip" + (m.kind === "animal" && m.animal === a ? " on" : "")} aria-pressed={m.kind === "animal" && m.animal === a} onClick={() => pickAnimal(a)}>{ANIMAL_NAMES[a].split(" the ")[1] ?? a}</button>)}
-          <button type="button" className={"chip" + (m.kind === "own" ? " on" : "")} aria-pressed={m.kind === "own"} onClick={() => set({ mascot: { ...m, kind: "own" } })}>Our own character</button></div>
-        {m.kind === "none" ? <p className="note mwarn">Pick an animal first, or choose &quot;Our own character&quot;.</p> : <>
-        <label className="ofield">{m.kind === "own" ? "Describe your character. We draw it from this in every video." : `Extra details for ${ANIMAL_NAMES[m.animal]}. Added every time it's drawn.`}
-          <textarea className="mta" rows={3} value={m.desc} placeholder={m.kind === "own" ? "e.g. a friendly robot with a round screen face and orange arms" : "e.g. round glasses, a tiny hoodie, always a bit sleepy"}
-            onChange={(e) => { set({ mascot: { ...m, desc: e.target.value } }); setSaved(false); clearTimeout(savedT.current); savedT.current = setTimeout(() => setSaved(true), 700); }} /></label>
-        <p className="note msaved" aria-live="polite">{saved && m.desc.trim() ? "Saved" : "\u00a0"}</p></>}</>}
+      {tab === "upload" && <div className="mup">
+        <label className="btn heat" style={{ cursor: "pointer" }}>{making ? <><span className="spin" /> Uploading…</> : pic && m.kind === "own" ? "Upload a different picture" : "Upload a picture"}
+          <input type="file" accept="image/png,image/jpeg,image/webp" hidden disabled={making} onChange={(e) => upload(e.target.files?.[0])} /></label>
+        <p className="note" style={{ marginTop: 8 }}>A clear picture of your character on a plain background works best. We use it as the reference every time it appears in a video.</p></div>}
       {tab === "suggest" && <>
         <div className="row" style={{ flexWrap: "wrap", alignItems: "flex-end" }}>
           <label className="ofield" style={{ flex: 1, minWidth: 200 }}>Your website or a few words about your brand<input value={text} onChange={(e) => setText(e.target.value)} placeholder="fal.ai" /></label>
@@ -118,22 +127,25 @@ function InsideSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
             setBusy(false);
           }}>{busy ? <><span className="spin" /> Reading…</> : "Suggest mascots"}</button>
         </div>
-        {err && <p className="err" style={{ marginTop: 8 }}>{err}</p>}
         {sug && <><p className="note" style={{ margin: "12px 0 8px" }}>{sug.summary}</p><div className="list">{sug.picks.map((p, i) => <div key={p.animal} className="sugg">
           <MascotArt className="pic" kind="animal" animal={p.animal} colors={b.colors} />
           <div><b>{ANIMAL_NAMES[p.animal]}{i === 0 && <> <span className="tag">Best match</span></>}</b><p className="note" style={{ margin: "4px 0 8px" }}>{p.why}</p>
             <button type="button" className={"btn" + (m.animal === p.animal && m.kind === "animal" ? " ghost" : "")} disabled={m.animal === p.animal && m.kind === "animal"} onClick={() => pickAnimal(p.animal)}>{m.animal === p.animal && m.kind === "animal" ? "Selected" : "Use this one"}</button></div>
         </div>)}</div></>}
       </>}
+      {err && <p className="err" style={{ marginTop: 8 }}>{err}</p>}
       <div className="row" style={{ marginTop: 14, flexWrap: "wrap" }}>
-        <button type="button" className="linkbtn" onClick={() => set({ mascot: { ...m, kind: "own" } })}>Use our own character</button>
         <button type="button" className="linkbtn" onClick={() => set({ mascot: { ...m, kind: "none" } })}>No mascot</button>
       </div>
     </div>
-    <div className="mstage">{m.kind === "own" && m.desc.trim() ? <div className="mown">&ldquo;{m.desc.trim()}&rdquo;</div> : <MascotArt className="mlive" kind={m.kind} animal={m.animal} colors={b.colors} />}
+    <div className="mstage">
+      {making && m.kind === "animal" ? <div className="mpic mwait"><span className="spin dark" /><span className="note">Making your mascot… about 30 seconds</span></div>
+        : pic ? <img className="mpic" src={pic} alt={m.kind === "animal" ? ANIMAL_NAMES[m.animal] : "Your mascot"} />
+        : <MascotArt className="mlive" kind={m.kind} animal={m.animal} colors={b.colors} />}
       <b>{m.kind === "animal" ? ANIMAL_NAMES[m.animal] : m.kind === "own" ? "Your own character" : "No mascot"}</b>
-      {m.kind === "animal" && m.desc.trim() && <span className="mcap">{m.desc.trim()}</span>}
-      <span className="note">{m.kind === "none" ? "Your brand shows up in other ways." : m.kind === "own" ? (m.desc.trim() ? "Drawn from your description in every video." : "Describe it in \"Describe it\".") : "Preview drawing. The real 3D look is made with your videos."}</span></div></div>
+      {m.kind === "animal" && <button type="button" className={"btn" + (pic ? " ghost" : " heat")} disabled={making} onClick={create}>{pic ? "Try another" : "Create my mascot"}</button>}
+      <span className="note">{m.kind === "none" ? "Your brand shows up in other ways." : m.kind === "own" ? (pic ? "This picture is used in your videos." : "Upload a picture of your character.")
+        : pic ? "This is how it appears in your videos." : "Sketch only. Press Create to see the real one in your colors."}</span></div></div>
     <div className="blk"><h3>How your brand shows up</h3><p className="note" style={{ margin: "0 0 4px" }}>We rotate these so your feed never feels like ads.</p>
       <div className="styles">{Object.keys(STYLE_NAMES).filter((k) => k !== "punchline").map((k) => <button type="button" key={k} className={"sty" + (b.styles[k] ? " on" : "")} aria-pressed={b.styles[k]} onClick={() => set({ styles: { ...b.styles, [k]: !b.styles[k] } })} style={{ textAlign: "left" }}>
         <div className="sw">{STYLE_NAMES[k]}<span className="tog" /></div>

@@ -1,7 +1,7 @@
 "use client";
 // "Your plan so far": a compact card with one row per setup step. Click a row to jump to that step.
 import type { ReactNode } from "react";
-import { ANIMAL_NAMES, DAYS, MODES, STYLE_NAMES, type Brand, type Options } from "../lib";
+import { ANIMAL_NAMES, DAYS, mascotPic, MODES, STYLE_NAMES, type Brand, type Options } from "../lib";
 import { STEPS } from "../sections";
 import { MascotArt } from "../ui";
 
@@ -35,9 +35,8 @@ function rows(b: Brand, opt: Options): Row[] {
       <span className="psub">{b.fallback ? `Classic stories on quiet days (${b.ctops.length})` : "Skip quiet days"}</span></> },
     { k: "formats", done: true, body: fm.length ? <Chips items={fm} max={3} /> : <span className="psub">Any format that fits the topic</span> },
     { k: "inside", done: styles.length > 0, body: <>
-      <span className="pmascot">{b.mascot.kind === "animal" ? <MascotArt className="pm" kind="animal" animal={b.mascot.animal} colors={b.colors} /> : null}
+      <span className="pmascot">{mascotPic(b) ? <img className="pm" src={mascotPic(b)!} alt="" /> : b.mascot.kind === "animal" ? <MascotArt className="pm" kind="animal" animal={b.mascot.animal} colors={b.colors} /> : null}
         {b.mascot.kind === "animal" ? ANIMAL_NAMES[b.mascot.animal] : b.mascot.kind === "own" ? "Your own character" : "No mascot"}</span>
-      {b.mascot.kind !== "none" && b.mascot.desc.trim() && <span className="psub">{b.mascot.desc.trim().slice(0, 80)}</span>}
       {styles.length ? <Chips items={styles} max={3} /> : none}</> },
     { k: "posting", done: b.days.length > 0, warn: !b.days.length ? "Pick at least one day" : undefined, body: <>
       <span className="pweek"><b>{b.perDay * b.days.length}</b> videos a week</span>

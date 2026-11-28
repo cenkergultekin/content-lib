@@ -30,3 +30,12 @@ test("a Studio script has 3 shots ending at 15 s and bills 15 video seconds on s
     assert.deepEqual(pkg.warnings.filter((w) => /shots|total length/.test(w)), [], s.id);
   }
 });
+
+test("the brand's mascot picture is passed to production as the mascot character's reference", async () => {
+  const { mascotArgs } = await import("./lib/studio-make");
+  const pkg = { characters: [{ name: "Foxy the fox" }, { name: "Barista" }] } as never;
+  assert.deepEqual(mascotArgs(pkg, { name: "Foxy the fox", file: "/m/brand.png" }), ["--karakter", "Foxy the fox=/m/brand.png"]);
+  assert.deepEqual(mascotArgs({ characters: [{ name: "Foxy" }] } as never, { name: "Foxy the fox", file: "/m/brand.png" }), ["--karakter", "Foxy=/m/brand.png"]);
+  assert.deepEqual(mascotArgs(pkg, { name: "Foxy the fox", file: null }), []);
+  assert.deepEqual(mascotArgs({ characters: [{ name: "Barista" }] } as never, { name: "Foxy the fox", file: "/m/brand.png" }), []);
+});

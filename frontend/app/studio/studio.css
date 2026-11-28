@@ -300,3 +300,6 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 .mwarn{background:var(--panel);border-radius:10px;padding:10px 12px}.msaved{margin:4px 0 0;color:var(--up,#18864b);font-weight:600;font-size:13px}
 .mcap{font-size:14px;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:4px 12px;max-width:100%}
 .mown{width:100%;min-height:150px;display:grid;place-items:center;padding:18px;border-radius:14px;background:var(--bg);border:1px dashed var(--line);font-size:16px;font-style:italic;line-height:1.4}
+.mpic{width:100%;max-width:280px;aspect-ratio:3/4;object-fit:cover;border-radius:14px;background:var(--bg);box-shadow:0 6px 24px -12px rgb(0 0 0/.35)}
+.mwait{display:grid;place-items:center;align-content:center;gap:10px;border:1px dashed var(--line);box-shadow:none}.mup{display:grid;justify-items:start}
+.pmascot img.pm{object-fit:cover}

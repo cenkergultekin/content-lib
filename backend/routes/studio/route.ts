@@ -5,6 +5,7 @@ import nodePath from "node:path";
 import { Readable } from "node:stream";
 import { ACCOUNTS, ANIMALS, CATEGORIES, CLASSIC_TOPICS, cleanBrand, db, formats, login, logout, newId, nextSlot, publicUser, save,
   sessionUser, signup, suggestIdeas, topicsFor, type Brand, type Idea, type User, type Video } from "../../lib/studio";
+import { MASCOT_USD, createMascot, mascotImage, saveUpload } from "../../lib/mascot";
 import { FAKE, STUDIO_MODEL, cleanBrief, formatOptions, mascotName, runStage, stageCost, storyboardFile, suggestMascots, videoFile,
   writeEstimate, writeScript, type Stage } from "../../lib/studio-make";
 import type { BrandStyle, PromptPackage } from "../../lib/prompt-agent";
@@ -162,6 +163,29 @@ export async function studio(request: Request, path: string): Promise<Response> 
     return json({ balance: c.current_balance ?? null, currency: c.currency ?? "USD" });
   }
 
+  // Mascot picture: make one with fal (paid, one image per click), upload one, or read it.
+  if (route === "POST /mascot/create" || route === "POST /mascot/upload" || route === "GET /mascot/image") {
+    const b = brandOf(u, new URL(request.url).searchParams.get("brand"));
+    if (!b) return json({ error: "No brand." }, 404);
+    if (request.method === "GET") {
+      const f = mascotImage(b);
+      if (!f) return json({ error: "No mascot picture yet." }, 404);
+      return new Response(new Uint8Array(await readFile(f)), { headers: { "content-type": "image/png", "cache-control": "private, no-cache" } });
+    }
+    try {
+      if (route === "POST /mascot/create") {
+        if (b.mascot.kind !== "animal") return json({ error: "Pick an animal first." }, 400);
+        if (MASCOT_BUSY.has(b.id)) return json({ error: "Your mascot is already being made." }, 409);
+        MASCOT_BUSY.add(b.id);
+        try { b.mascot.image = await createMascot(b); } finally { MASCOT_BUSY.delete(b.id); }
+      } else {
+        b.mascot.image = saveUpload(b, String((await body(request)).image ?? ""));
+        b.mascot.kind = "own";
+      }
+      await save();
+      return json({ brand: b, ...(u.role === "admin" ? { usd: route === "POST /mascot/create" ? MASCOT_USD : 0 } : {}) });
+    } catch (e) { return json({ error: (e as Error).message.slice(0, 200) }, 502); }
+  }
   if (route === "POST /mascot/suggest") {
     const text = String((await body(request)).text ?? "").slice(0, 300);
     if (!text.trim()) return json({ error: "Write a website or a few words." }, 400);
@@ -317,9 +341,11 @@ export async function studio(request: Request, path: string): Promise<Response> 
 
 // ---- background media jobs ----------------------------------------------------------------------
 const ACTIVE = new Set<string>();
+const MASCOT_BUSY = new Set<string>();
 function startStage(v: Video, pkg: PromptPackage, stage: Stage, after?: () => void | Promise<void>) {
   ACTIVE.add(v.id);
-  runStage(pkg, v.id, stage, (step) => { v.step = step; void save(); })
+  db().then((d) => { const b = d.brands.find((x) => x.id === v.brandId);
+    return runStage(pkg, v.id, stage, (step) => { v.step = step; void save(); }, b ? { name: mascotName(b), file: mascotImage(b) } : null); })
     .then((r) => {
       if (stage === "storyboard") { v.status = "review"; v.hasStoryboard = true; v.step = "review"; }
       else { v.status = "ready"; v.file = videoFile(v.id); v.routes = r.routes; v.step = "done"; }
