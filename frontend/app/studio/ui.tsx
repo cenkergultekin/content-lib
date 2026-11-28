@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { api, type Me, type Topic } from "./lib";
 
 // ---- shell: left rail, title, test-mode bar --------------------------------------------------
-const BRAND_NAV = [["/studio/home", "Dashboard"], ["/studio/ideas", "Ideas"], ["/studio/videos", "Videos"], ["/studio/queue", "Posting queue"], ["/studio/settings", "Settings"]];
+const BRAND_NAV = [["/studio/home", "Dashboard"], ["/studio/videos", "Videos"], ["/studio/queue", "Posting queue"], ["/studio/trends", "Trends"], ["/studio/ideas", "Ideas"], ["/studio/settings", "Settings"]];
 const ADMIN_NAV = [["/studio/home", "Overview"], ["/studio/trends", "Trend radar"], ["/studio/ideas", "Ideas"], ["/studio/videos", "Videos"], ["/studio/queue", "Posting queue"], ["/studio/brands", "Brands"]];
 
 export function useMe() {
