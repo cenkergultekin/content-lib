@@ -9,9 +9,38 @@ import { localDay, normalize, record, templateSummary, topicSummary } from "./li
 import { apifyMeasurements, apifyTikTokSearch } from "./lib/trend-apify.mjs";
 import { recordWatch, watchCandidates, watchMetrics } from "./lib/trend-watch.mjs";
 import { vidiqClips } from "./lib/trend-vidiq.mjs";
+import { pilotGraph, socialTags } from "./lib/topic-pilot.mjs";
+import { publicXTrends } from "./lib/topic-pilot-x.mjs";
 
 const zone = "Europe/Istanbul";
 const state = () => ({ history: {}, health: {} });
+
+test("X pilot preserves ordered ranks and absent post counts without producing view counts", () => {
+  const html = '<h3 class=title data-timestamp=1795860783.936>UTC</h3><ol class=trend-card__list>' +
+    '<a href="https://twitter.com/search?q=one" class=trend-link>One &amp; two</a><span class=tweet-count data-count=""></span>' +
+    '<a href="https://twitter.com/search?q=next" class=trend-link>Next</a><span class=tweet-count data-count=42>42</span></ol>';
+  const rows = publicXTrends(html, "TR", "https://trends24.in/turkey/");
+  assert.deepEqual(rows.map(({ topic, metric }) => [topic, metric.name, metric.value]), [
+    ["One & two", "reportedXTrend", { rank: 1, postsApprox: null }], ["Next", "reportedXTrend", { rank: 2, postsApprox: 42 }],
+  ]);
+});
+
+test("topic pilot keeps queries, topic evidence and formats independently linked", () => {
+  const keywords = socialTags("Watch #fyp #ASMR #asmr");
+  assert.deepEqual(keywords, ["#asmr"]);
+  const input = { source: "test", sourceId: "tiktok:1", audience: { kind: "country", code: "TR" },
+    observedAt: "2026-11-28T00:00:00Z", keywords, keywordTopics: ["asmr"], capture: "archive",
+    topic: "Köpük kesme", topicRelation: "retrieved_for_topic", sourceQuery: "ASMR", format: "Önce / sonra" };
+  const rows = pilotGraph([input, input, { ...input, observedAt: "2026-11-29T00:00:00Z" }]);
+  const ids = new Set(rows.map((row) => row.id));
+  assert.equal(ids.size, rows.length);
+  assert.equal(rows.filter((row) => row.kind === "observation").length, 2);
+  assert.equal(rows.filter((row) => row.kind === "topic").length, 2);
+  assert.equal(rows.filter((row) => row.kind === "keyword").length, 2);
+  assert.equal(rows.filter((row) => row.relation === "observed_topic").length, 0);
+  assert.ok(rows.filter((row) => row.kind === "relation").every((row) => ids.has(row.from) && ids.has(row.to) &&
+    (row.observationId === null || ids.has(row.observationId))));
+});
 
 test("current videos retain provider outlier evidence alongside same-provider measured velocity", () => {
   const now = "2026-11-28T12:00:00.000Z";
