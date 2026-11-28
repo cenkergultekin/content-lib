@@ -1,11 +1,10 @@
 // node uret.mjs "prompt" [model] [boyut]
 // model: fal-ai/z-image/turbo (varsayılan) | fal-ai/z-image/...
 import { fal } from "@fal-ai/client";
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, mkdirSync } from "node:fs";
 
-const key = readFileSync(new URL("./fal.txt", import.meta.url), "utf8").trim();
-if (!key) throw new Error("fal.txt boş");
-fal.config({ credentials: key });
+// FAL_KEY .env içinden gelir (node --env-file=.env), client kendisi okur.
+if (!process.env.FAL_KEY) throw new Error("FAL_KEY yok, .env dosyasına bak");
 
 const [prompt, model = "fal-ai/z-image/turbo", image_size = "square"] = process.argv.slice(2);
 if (!prompt) throw new Error('kullanım: node uret.mjs "prompt" [model] [boyut]');

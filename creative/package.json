@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "uret": "node uret.mjs"
+    "uret": "node --env-file=.env uret.mjs"
   },
   "dependencies": {
-    "@fal-ai/client": "1.11.0"
+    "@fal-ai/client": "1.11.0-alpha.4"
   }
 }
