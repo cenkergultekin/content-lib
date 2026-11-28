@@ -21,7 +21,7 @@ export function useMe() {
   return [me, setMe] as const;
 }
 
-export function Shell({ title, sub, actions, children, badge }: { title: string | ((me: Me) => string); sub?: string; actions?: React.ReactNode; children: (me: Me) => React.ReactNode; badge?: Record<string, number> }) {
+export function Shell({ title, sub, actions, children, badge }: { title?: string | ((me: Me) => string); sub?: string; actions?: React.ReactNode; children: (me: Me) => React.ReactNode; badge?: Record<string, number> }) {
   const [me] = useMe();
   const [test, setTest] = useState(false);
   const path = usePathname();
@@ -48,7 +48,7 @@ export function Shell({ title, sub, actions, children, badge }: { title: string 
         </div>
       </nav>
       <main>
-        <div className="top"><div><h1>{typeof title === "function" ? title(me) : title}</h1>{sub && <p>{sub}</p>}</div>{actions}</div>
+        {title && <div className="top"><div><h1>{typeof title === "function" ? title(me) : title}</h1>{sub && <p>{sub}</p>}</div>{actions}</div>}
         {me.user.role === "brand" && ["/studio/videos", "/studio/queue"].includes(path) &&
           <nav className="video-views" aria-label="Videos">
             {[["/studio/videos", "Production"], ["/studio/queue", "Publishing"]].map(([href, label]) =>

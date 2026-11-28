@@ -338,7 +338,6 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 }
 @media (min-width: 761px) {
   .brand-rail .tsmark { padding-bottom: 28px; }
-  .brand-rail a[href="/studio/trends"] { margin-top: 14px; }
   .brand-rail a[href="/studio/settings"] { margin-top: auto; }
   .brand-rail .who {
     margin-top: 8px;
@@ -377,7 +376,8 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 .brand-dashboard>p a{color:#564f49;text-underline-offset:4px}
 @media(max-width:850px){.home-spread{grid-template-columns:1fr}.proof-frame{max-height:32vh}.home-spread .week{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}.home-spread .day{display:grid}.proof-strip:has(.proof:nth-child(3)){grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-.connect-platforms { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 16px; }
+.home-greeting { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.connect-platforms { display: flex; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
 .platform-button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 42px; padding: 8px 16px; border-radius: 9px; font-size: 14px; font-weight: 600; text-decoration: none; color: white; }
 .platform-instagram { background: linear-gradient(110deg,#8134af,#ad236c 60%,#ae4430); }
 .platform-tiktok { background: #141417; }

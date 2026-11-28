@@ -9,7 +9,7 @@ type Dash = { brand: Brand; topics: { available: boolean; generatedAt: string | 
   counts: { wait: number; sched: number; live: number; perWeek: number; making: number; ready: number; ideas: number }; queue: QueueItem[] };
 
 export default function Home() {
-  return <Shell title={(me) => me.user.role === "admin" ? "Overview" : `Hi ${me.brand?.name ?? "there"}`}>{(me) => me.user.role === "admin" ? <Admin /> : <BrandHome me={me} />}</Shell>;
+  return <Shell>{(me) => me.user.role === "admin" ? <><header className="top"><h1>Overview</h1></header><Admin /></> : <BrandHome me={me} />}</Shell>;
 }
 
 function BrandHome({ me }: { me: Me }) {
@@ -29,6 +29,14 @@ function BrandHome({ me }: { me: Me }) {
   const who = acc.map((a) => `@${a.username} (${net(a.platform)})`).join(", ");
   const max = Math.max(1, ...(st?.days ?? []).map((x) => (st?.insights ? x.views ?? 0 : x.posts)));
   return <div className="brand-dashboard">
+    <header className="home-greeting"><h1>Hi {me.brand?.name ?? "there"}</h1>
+    {st && <div className="connect-platforms">
+      {(["instagram", "tiktok"] as const).filter(p => !acc.some(a => a.platform === p)).map(p =>
+        <Link key={p} href={`/studio/settings#connect-${p}`} aria-label={p === "instagram" ? "Connect Instagram" : "Connect TikTok"} className={`platform-button platform-${p}`}>
+          <SocialIcon platform={p} />Connect
+        </Link>)}
+    </div>}
+    </header>
     {st?.reconnect.length ? <p className="err" style={{ marginBottom: 14 }}>@{st.reconnect.join(", @")} needs to be reconnected. <Link href="/studio/settings#social">Reconnect</Link></p> : null}
     {acc.some((a) => a.platform === "tiktok" && a.privateOnly) ? <p className="note" style={{ marginBottom: 14 }}>TikTok posts go up as private (only you see them) until TikTok approves our app, so TikTok views stay low for now.</p> : null}
     <div className="home-spread">
@@ -52,12 +60,6 @@ function BrandHome({ me }: { me: Me }) {
         {!w.on && !w.posts.length && <span className="note">Off</span>}</div>)}</div></div>
     </div>
 
-    {st && <div className="connect-platforms">
-      {(["instagram", "tiktok"] as const).filter(p => !acc.some(a => a.platform === p)).map(p =>
-        <Link key={p} href={`/studio/settings#connect-${p}`} className={`platform-button platform-${p}`}>
-          <SocialIcon platform={p} />Connect {p === "instagram" ? "Instagram" : "TikTok"}
-        </Link>)}
-    </div>}
     {acc.length > 0 && <div className="kpis">
       <Kpi k={st?.insights ? num(st.views) : "–"} l="views" sub={!acc.length ? "" : !st?.insights ? "needs the insights permission" : st.views == null ? "no numbers reported yet" : st.accountViews7d != null ? "last 7 days, all accounts" : "on posts we made"} />
       <Kpi k={st?.insights ? num(st.reach) : "–"} l="accounts reached" sub={!acc.length ? "" : !st?.insights ? "needs the insights permission" : st.reach == null ? "no numbers reported yet" : st.accountReach7d != null ? "last 7 days (Instagram)" : "on posts we made"} />
