@@ -45,7 +45,7 @@ function BrandHome({ me }: { me: Me }) {
       <div className="card"><div className="row" style={{ justifyContent: "space-between" }}><h2>Last 7 days</h2><span className="note">{st?.insights ? "views per day" : "posts per day"}</span></div>
         <div className="bars7">{(st?.days ?? []).map((x, i) => { const v = st?.insights ? x.views ?? 0 : x.posts;
           return <div key={i} title={`${x.day}: ${st?.insights ? num(x.views) + " views" : x.posts + " posts"}`}><i style={{ height: `${Math.max(3, (v / max) * 100)}%` }} /><span>{x.day}</span></div>; })}</div>
-        {st && !st.published && <p className="note">Nothing posted yet. Published Reels show up here.</p>}</div>
+        {st && !st.published && <p className="note">Nothing posted yet. Published posts show up here.</p>}</div>
       <div className="card"><div className="row" style={{ justifyContent: "space-between" }}><h2>Latest posts</h2><Link className="linkbtn" href="/studio/queue">Posting queue</Link></div>
         {st?.top.length ? <div className="list">{st.top.map((t) => <div key={t.videoId} className="item" style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}>
           <div><div className="t">{t.title}</div><div className="s">{new Date(t.at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}{t.permalink ? <> · <a href={t.permalink} target="_blank" rel="noreferrer">Open on {net(t.platform)}</a></> : null}</div></div>

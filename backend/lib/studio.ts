@@ -318,7 +318,8 @@ export async function suggestIdeas(b: Brand, n = 6): Promise<Idea[]> {
     label: t.name, about: t.about, kind: "news", tier: t.satire ? "satire_only" : "allow", markets: t.markets,
     source: "scored-topics " + t.id, category: t.category, stage: t.stage, score: t.score, classic: false }));
   if (picks.length < 3 && b.fallback) {
-    for (const c of b.ctops.filter((c) => !used.has(c.toLowerCase())).slice(0, 3 - picks.length)) {
+    const never = b.never.toLowerCase().split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
+    for (const c of b.ctops.filter((c) => !used.has(c.toLowerCase()) && !never.some((w) => c.toLowerCase().includes(w))).slice(0, 3 - picks.length)) {
       picks.push({ label: c, about: "A classic story people always watch.", kind: "story", tier: "allow", markets: b.markets,
         source: "classic", category: "Classic", stage: "classic", score: 0, classic: true });
     }

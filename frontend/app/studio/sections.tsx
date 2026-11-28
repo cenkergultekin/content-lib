@@ -62,8 +62,8 @@ function TopicsSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
         onClick={() => set({ cats: all ? [c.k] : toggle(b.cats, c.k) })}>
       <div className="sw" style={{ background: sw[i % sw.length] }} />{c.flag && <span className="flag">{c.flag}</span>}
       <div className="tx"><b>{c.k}</b><span>{c.d}</span></div></button>)}</div>
-    <div className="blk"><h3>Never make videos about</h3><div className="ofield"><input value={b.never} placeholder="e.g. competitor names, alcohol" aria-label="Topics to avoid" onChange={(e) => set({ never: e.target.value })} /></div>
-      <p className="skipall">Always skipped for every brand, whatever you pick: wars, tragedies and conflicts, plus each country&apos;s banned topics.</p></div>
+    <div className="blk"><h3>Never make videos about</h3><div className="ofield"><input value={b.never} placeholder="Words, separated by commas: e.g. competitor names, alcohol" aria-label="Topics to avoid" onChange={(e) => set({ never: e.target.value })} /></div>
+      <p className="skipall">Always skipped for every brand, whatever you pick: wars, disasters and attacks, and for Turkey, Turkish domestic politics.</p></div>
     <div className="blk"><Switch on={b.fallback} onClick={() => set({ fallback: !b.fallback })} title="Classic stories when nothing is trending enough"
       note="Some days nothing in your topics is hot enough. Then we use a timeless story people always watch, so you still get your videos.">
       {b.fallback && <div className="chips" style={{ marginTop: 8 }}>{opt.classicTopics.map((t) => <Chip key={t} on={b.ctops.includes(t)} onClick={() => set({ ctops: toggle(b.ctops, t) })}>{t}</Chip>)}</div>}
@@ -94,7 +94,7 @@ function InsideSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
   const pickAnimal = (animal: string) => set({ mascot: { ...m, kind: "animal", animal } });
   return <>
     <div className="mascwrap"><div>
-      <h3>Your mascot</h3><p className="note" style={{ margin: "4px 0 12px" }}>An animal character in a soft 3D animated look, in your brand colors. It looks the same in every video.</p>
+      <h3>Your mascot</h3><p className="note" style={{ margin: "4px 0 12px" }}>An animal character in a soft 3D animated look, in your brand colors. We describe it the same way in every video so it stays recognizable.</p>
       <div className="seg" style={{ marginBottom: 14 }}>{([["pick", "Pick an animal"], ["describe", "Describe it"], ["suggest", "Suggest one for me"]] as const).map(([k, l]) => <button type="button" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}</div>
       {tab === "pick" && <div className="mascs">{opt.animals.map((a) => <button type="button" key={a} className={"opt masc" + (m.kind === "animal" && m.animal === a ? " on" : "")} onClick={() => pickAnimal(a)}>
         <MascotArt className="pic" kind="animal" animal={a} colors={b.colors} /><div className="tx"><b>{ANIMAL_NAMES[a]}</b><span>{ANIMAL_DESC[a]}</span></div></button>)}</div>}
