@@ -32,15 +32,17 @@ function Rack({ me }: { me: Me }) {
   }
   useEffect(() => { if (!vids?.some((v) => v.status === "making")) return; const t = setInterval(load, 3000); return () => clearInterval(t); }, [vids, load]);
   if (!vids) return <span className="spin dark" />;
+  // Brands don't switch this: videos are made automatically on posting days unless an admin or the server pauses it.
+  const running = auto ? auto.on && !auto.paused && !auto.adminPaused : false;
   const bar = auto && <div className="autobar">
-    <span><i className={"dot" + (auto.on ? " on" : "")} /><b>Autopilot {auto.on ? "on" : "off"}</b></span>
-    <span className="note">{!auto.on ? "Turn it on in Settings and we make your videos every posting day." : auto.paused ? "Paused on this server."
+    <span><i className={"dot" + (running ? " on" : "")} /><b>Automatic videos</b></span>
+    <span className="note">{!running ? "Paused right now. You can still pick an idea in Ideas and make it yourself."
       : auto.working ? "Making a video right now…" : !auto.postingDay ? "Today isn't one of your posting days." : `${auto.made} of ${auto.target} videos made today.`}</span>
-    {auto.on ? <button className="btn" disabled={auto.working || auto.made >= auto.target}
+    {running && <button className="btn" disabled={auto.working || auto.made >= auto.target}
       onClick={async () => { try { await api("/autopilot/run", {}); say("Making the next video"); setTimeout(() => { loadAuto(); load(); }, 800); } catch (e) { say((e as Error).message); } }}>
-      {auto.working ? <><span className="spin" /> Working…</> : "Make the next one now"}</button> : <Link className="btn" href="/studio/settings">Turn on</Link>}
+      {auto.working ? <><span className="spin" /> Working…</> : "Make the next one now"}</button>}
   </div>;
-  if (!vids.length) return <>{bar}<div className="empty">No videos yet. {auto?.on ? "Autopilot adds them here as they are made." : "Turn on autopilot, or pick an idea in Ideas and press \"Make video\"."}</div>{toast}</>;
+  if (!vids.length) return <>{bar}<div className="empty">No videos yet. {running ? "New videos show up here as they are made." : "Pick an idea in Ideas and press \"Make video\"."}</div>{toast}</>;
   return <>{bar}{admin && !captions && <p className="err" style={{ marginBottom: 14 }}>This computer&apos;s ffmpeg can&apos;t draw text, so videos come out without on-screen captions. Run <code>brew install ffmpeg-full</code> and restart the backend to turn them on.</p>}
   <div className="rack">{vids.map((v) => <div key={v.id} className="vid">
     {v.status === "making" ? <div className="phone"><div className="gen"><span className="spin" /><span>{stepText(v.step)}</span></div></div>

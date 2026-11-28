@@ -53,12 +53,12 @@ function BrandHome({ me }: { me: Me }) {
           : <p className="note" style={{ marginTop: 10 }}>No published posts yet.</p>}</div>
     </div>
     <div className="card" style={{ marginTop: 18 }}><div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap" }}><h2>Next 7 days</h2>
-      <span className="note">{b.autopilot ? "Autopilot on" : "Autopilot off"} · {b.perDay} per posting day · {MODES.find((m) => m[0] === b.pmode)?.[1]} mode</span></div>
+      <span className="note">{b.perDay} per posting day · {MODES.find((m) => m[0] === b.pmode)?.[1]} mode</span></div>
       <div className="week">{week.map((w) => <div key={w.name + w.date} className={"day" + (w.today ? " today" : "")}><h4>{w.name}<span>{w.date}</span></h4>
         {!w.on ? <span className="note">Off</span> : Array.from({ length: Math.max(b.perDay, w.posts.length) }, (_, j) => {
           const p = w.posts[j];
           return p ? <div key={j} className={"slot " + (p.status === "wait" ? "sl-wait" : p.status === "live" ? "sl-live" : "sl-sched")} title={p.title}>{p.status === "wait" ? "Needs OK" : p.status === "live" ? "Posted" : "Scheduled"}</div>
-            : <div key={j} className="slot sl-make">{b.autopilot ? "Planned" : "Open"}</div>;
+            : <div key={j} className="slot sl-make">Planned</div>;
         })}</div>)}</div></div>
     {showReview && <div className="card" style={{ marginTop: 18 }}><div className="row" style={{ justifyContent: "space-between" }}><h2>Ready to review</h2><Link className="linkbtn" href="/studio/queue">See all</Link></div>
       {waiting.length ? <div className="waitrack">{waiting.slice(0, 4).map((q) => <Link key={q.id} href="/studio/queue" className="vid" style={{ textDecoration: "none", color: "inherit" }}>

@@ -10,7 +10,7 @@ const NEW_BRIEF = (i: Idea): Brief => ({ direction: "", audio: "auto", model: "t
 const AUDIO: [Brief["audio"], string][] = [["auto", "Let the format decide"], ["captions", "On-screen text"], ["dialogue", "Characters talk"], ["silent", "Sound only"]];
 
 export default function Ideas() {
-  return <Shell title="Ideas" sub="Each idea is one rising topic in one of your formats. With autopilot on, we turn the best ones into videos for you. You can also pick one yourself.">{(me) => <IdeaList me={me} />}</Shell>;
+  return <Shell title="Ideas" sub="Each idea is one rising topic in one of your formats. We turn the best ones into videos for you on your posting days. You can also pick one yourself.">{(me) => <IdeaList me={me} />}</Shell>;
 }
 
 function parseLines(text: string) {

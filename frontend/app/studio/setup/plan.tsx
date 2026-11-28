@@ -42,7 +42,7 @@ function rows(b: Brand, opt: Options): Row[] {
     { k: "posting", done: b.days.length > 0, warn: !b.days.length ? "Pick at least one day" : undefined, body: <>
       <span className="pweek"><b>{b.perDay * b.days.length}</b> videos a week</span>
       <span className="pdays">{DAYS.map((d) => <i key={d} className={b.days.includes(d) ? "on" : ""} title={d}>{d[0]}</i>)}</span>
-      <span className="pchips"><span>{mode}</span><span className={b.autopilot ? "hot" : ""}>Autopilot {b.autopilot ? "on" : "off"}</span></span></> },
+      <span className="pchips"><span>{mode}</span></span></> },
   ];
 }
 

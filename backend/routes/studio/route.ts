@@ -142,7 +142,7 @@ export async function studio(request: Request, path: string): Promise<Response> 
     const b = brandOf(u, new URL(request.url).searchParams.get("brand"));
     if (!b) return json({ error: "No brand." }, 404);
     if (request.method === "POST") {
-      if (!b.autopilot) return json({ error: "Turn on autopilot in Settings first." }, 400);
+      if (process.env.STUDIO_AUTOPILOT === "off" || b.adminPaused) return json({ error: "Automatic videos are paused right now." }, 400);
       if (!b.setupDone) return json({ error: "Finish setup first." }, 400);
       void autopilotBrand(b, true);
     }
@@ -301,7 +301,16 @@ export async function studio(request: Request, path: string): Promise<Response> 
     if (u.role !== "admin") return json({ error: "Admins only." }, 403);
     return json({ brands: d.brands.map((b) => ({ id: b.id, name: b.name, cats: b.cats, pmode: b.pmode, perWeek: b.perDay * b.days.length, mascot: mascotName(b),
       videos: d.videos.filter((v) => v.brandId === b.id).length,
-      setupDone: b.setupDone, waiting: d.queue.filter((q) => q.brandId === b.id && q.status === "wait").length })) });
+      setupDone: b.setupDone, paused: Boolean(b.adminPaused), waiting: d.queue.filter((q) => q.brandId === b.id && q.status === "wait").length })),
+      serverOff: process.env.STUDIO_AUTOPILOT === "off" });
+  }
+  const pauseM = route.match(/^POST \/brands\/(brand_[a-f0-9]+)\/pause$/);
+  if (pauseM) {
+    if (u.role !== "admin") return json({ error: "Admins only." }, 403);
+    const b = d.brands.find((x) => x.id === pauseM[1]);
+    if (!b) return json({ error: "Not found." }, 404);
+    b.adminPaused = Boolean((await body(request)).paused); await save();
+    return json({ paused: b.adminPaused });
   }
   return json({ error: "Not found." }, 404);
 }
@@ -362,8 +371,8 @@ async function queueVideo(v: Video) {
 
 // ---- autopilot -------------------------------------------------------------------------------------
 // On each of the brand's posting days it makes perDay videos, one at a time: best fresh idea -> script (with web check for
-// news) -> video straight away -> posting queue by mode. Runs only for brands that switched autopilot on in Settings.
-// STUDIO_AUTOPILOT=off stops it for the whole server. A day never gets more than perDay attempts plus 2 retries.
+// news) -> video straight away -> posting queue by mode. Always on for brands that finished setup (Sude, 2026-11-28);
+// only an admin can pause a brand. STUDIO_AUTOPILOT=off stops it for the whole server. A day never gets more than perDay attempts plus 2 retries.
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const AUTO_BUSY = new Set<string>();
 const today = () => new Date().toDateString();
@@ -372,15 +381,15 @@ function autopilotState(b: Brand) {
   const d = cache();
   const mine = (d?.videos ?? []).filter((v) => v.brandId === b.id && v.auto && new Date(v.createdAt).toDateString() === today());
   const made = mine.filter((v) => v.status !== "failed").length;
-  return { on: Boolean(b.autopilot), postingDay: b.days.includes(todayName()), target: b.perDay, made, failed: mine.length - made,
-    working: AUTO_BUSY.has(b.id), paused: process.env.STUDIO_AUTOPILOT === "off" };
+  return { on: b.setupDone, postingDay: b.days.includes(todayName()), target: b.perDay, made, failed: mine.length - made,
+    working: AUTO_BUSY.has(b.id), paused: process.env.STUDIO_AUTOPILOT === "off", adminPaused: Boolean(b.adminPaused) };
 }
 let dbRef: Awaited<ReturnType<typeof db>> | null = null;
 const cache = () => dbRef;
 async function autopilotBrand(b: Brand, now = false) {
   if (AUTO_BUSY.has(b.id) || process.env.STUDIO_AUTOPILOT === "off") return;
   const d = (dbRef = await db());
-  if (!b.autopilot || !b.setupDone || (!now && !b.days.includes(todayName()))) return;
+  if (b.adminPaused || !b.setupDone || (!now && !b.days.includes(todayName()))) return;
   const st = autopilotState(b);
   if (st.made >= b.perDay || st.made + st.failed >= b.perDay + 2) return;
   AUTO_BUSY.add(b.id);
@@ -403,7 +412,7 @@ function pickIdea(ideas: Idea[], brandId: string) {
 }
 async function autopilotTick() {
   const d = (dbRef = await db());
-  for (const b of d.brands) if (b.autopilot) await autopilotBrand(b).catch(() => {});
+  for (const b of d.brands) if (b.setupDone && !b.adminPaused) await autopilotBrand(b).catch(() => {});
 }
 if (process.env.STUDIO_AUTOPILOT !== "off") {
   setTimeout(() => void autopilotTick(), 30_000);

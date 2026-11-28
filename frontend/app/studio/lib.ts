@@ -63,7 +63,7 @@ const MODEL_NAMES: [RegExp, string][] = [[/omni/, "Gemini Omni"], [/flux/, "FLUX
   [/seedance/, "Seedance"], [/kling/, "Kling"], [/veo/, "Veo 3.1"], [/seedream/, "Seedream"], [/test-mode/, "Test mode"]];
 export const modelName = (id?: string | null) => !id ? "?" : MODEL_NAMES.find(([r]) => r.test(id))?.[1] ?? id;
 export const MAX_PER_DAY = 10;
-export type Autopilot = { on: boolean; postingDay: boolean; target: number; made: number; failed: number; working: boolean; paused: boolean };
+export type Autopilot = { on: boolean; postingDay: boolean; target: number; made: number; failed: number; working: boolean; paused: boolean; adminPaused?: boolean };
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export const STYLE_NAMES: Record<string, string> = { prop: "Prop placement", punch: "Brand as punchline", punchline: "Brand as punchline", meta: "Self-aware meta", mascot: "Mascot" };
 export const MODES = [["safe", "Safe", "Every video waits for your OK before it posts."], ["medium", "Medium", "Light topics post on their own. Anything edgy waits for you."], ["danger", "Dangerous", "Everything posts on its own. Fastest, least control."]] as const;

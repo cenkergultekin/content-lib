@@ -19,7 +19,8 @@ export type Brand = {
   mascot: Mascot; styles: Record<string, boolean>; pmode: "safe" | "medium" | "danger";
   perDay: number; days: string[]; setupDone: boolean; createdAt: string;
   // Autopilot: on posting days the studio finds ideas, writes scripts and makes videos on its own, then queues them by pmode.
-  autopilot?: boolean;
+  autopilot?: boolean; // old brand switch, no longer used: autopilot is always on once setup is done
+  adminPaused?: boolean; // only admins pause/resume a brand's autopilot
 };
 export type QueueItem = {
   id: string; brandId: string; title: string; account: string; when: string; videoId?: string;
@@ -231,7 +232,7 @@ export function cleanBrand(old: Brand, p: Record<string, unknown>): Brand {
     styles: Object.fromEntries(STYLES.map((k) => [k, Boolean((p.styles as Record<string, unknown> | undefined)?.[k])])),
     pmode: ["safe", "medium", "danger"].includes(p.pmode as string) ? (p.pmode as Brand["pmode"]) : old.pmode,
     perDay: Math.min(MAX_PER_DAY, Math.max(1, Math.round(Number(p.perDay) || old.perDay))),
-    autopilot: typeof p.autopilot === "boolean" ? p.autopilot : Boolean(old.autopilot),
+    autopilot: old.autopilot, adminPaused: old.adminPaused, // brands can't change these
     days: list(p.days, DAYS),
     setupDone: old.setupDone || Boolean(p.setupDone),
   };

@@ -151,11 +151,7 @@ function PostingSec({ b, set }: { b: Brand; set: Set }) {
     else setTxt(String(b.perDay));
   };
   return <>
-    <button type="button" className={"sty autop" + (b.autopilot ? " on" : "")} aria-pressed={Boolean(b.autopilot)} onClick={() => set({ autopilot: !b.autopilot })} style={{ textAlign: "left", width: "100%" }}>
-      <div className="sw">Autopilot<span className="tog" /></div>
-      <span className="note">{b.autopilot ? "On. Every posting day we pick the hottest topics, write the scripts and make the videos for you, then they go to your posting queue."
-        : "Off. Nothing is made until you turn this on or pick an idea yourself."}</span></button>
-    <div className="blk"><h3>How much do you want to check?</h3>
+    <div className="blk" style={{ marginTop: 0 }}><h3>How much do you want to check?</h3>
     <div className="modes">{MODES.map(([k, n, d]) => <button type="button" key={k} className={"mode" + (b.pmode === k ? " on" : "")} style={{ textAlign: "left" }} onClick={() => set({ pmode: k })}><b>{n}</b><div className="note">{d}</div></button>)}</div></div>
     <div className="blk"><h3>How many videos?</h3><div className="vol"><div>
       <label className="ofield perday" htmlFor="perDay"><span>Videos per posting day</span>
@@ -176,6 +172,6 @@ export function summary(b: Brand, opt: Options) {
     ["When nothing is trending", b.fallback ? `Classic stories (${b.ctops.length})` : "Skip that day"],
     ["Mascot", b.mascot.kind === "animal" ? ANIMAL_NAMES[b.mascot.animal] : b.mascot.kind === "own" ? "Your own character" : "No mascot"],
     ["Brand styles", Object.keys(b.styles).filter((k) => b.styles[k]).map((k) => STYLE_NAMES[k]).join(", ") || "None"],
-    ["Posting", `${b.autopilot ? "Autopilot on" : "Autopilot off"} · ${MODES.find((m) => m[0] === b.pmode)?.[1]} · ${b.perDay * b.days.length} videos a week`]];
+    ["Posting", `${MODES.find((m) => m[0] === b.pmode)?.[1]} · ${b.perDay * b.days.length} videos a week`]];
 }
 export { usd };
