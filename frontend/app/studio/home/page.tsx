@@ -60,7 +60,7 @@ function BrandHome({ me }: { me: Me }) {
             : <div key={j} className="slot sl-make">Planned</div>;
         })}</div>)}</div></div>
     {showReview && <div className="card dashboard-review"><div className="row" style={{ justifyContent: "space-between" }}><h2>Ready to review</h2><Link className="linkbtn" href="/studio/queue">See all</Link></div>
-      {waiting.length ? <div className="dashboard-review-list">{waiting.slice(0, 4).map((q) => <Link key={q.id} href="/studio/queue"><b>{q.title}</b><span className="note">{q.when}</span></Link>)}</div>
+      {waiting.length ? <div className="dashboard-review-list">{waiting.slice(0, 4).map((q) => <Link key={q.id} href="/studio/queue" className="dashboard-preview" aria-label={`${q.title}, ${q.when}`} title={`${q.title} · ${q.when}`}>{q.videoId ? <video src={`/api/studio/videos/${q.videoId}/file`} muted playsInline preload="metadata" /> : <span>No preview</span>}</Link>)}</div>
         : <p className="note" style={{ marginTop: 10 }}>Nothing waiting for your OK.</p>}</div>}
   </div>;
 }
