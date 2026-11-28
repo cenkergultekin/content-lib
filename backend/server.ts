@@ -11,6 +11,7 @@ import { GET as readBrain, POST as writeBrain } from "./routes/beyin/[tur]/route
 import { GET as video } from "./routes/video/[id]/route";
 import { POST as scan } from "./routes/trendler/tara/route";
 import { studio } from "./routes/studio/route";
+import { social } from "./routes/social/route";
 
 import { createAgentRoute } from "./lib/ajan";
 
@@ -55,6 +56,7 @@ async function dispatch(request: Request) {
     case "POST /api/trendler/tara": return scan(request);
   }
   if (path.startsWith("/api/studio/")) return studio(request, path);
+  if (path.startsWith("/api/integrations/") || path.startsWith("/api/publish-jobs/") || path.startsWith("/api/media/")) return social(request, path);
   const brain = path.match(/^\/api\/beyin\/([a-z0-9-]+)$/);
   if (brain && ["GET", "POST"].includes(request.method)) {
     const handler = request.method === "GET" ? readBrain : writeBrain;
