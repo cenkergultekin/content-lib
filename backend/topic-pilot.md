@@ -26,3 +26,12 @@
 - `--ai`: fal OpenRouter üzerinden Haiku (`TOPIC_CLEANUP_MODEL`) ile 25'lik gruplar halinde kategori, birleştirme ve guardrail. `FAL_KEY` gerekir. İlk koşu: 744 konu, 30 çağrı, $0.085. Cevaplar `ai-cleanup-cache.json` içinde saklanır, tekrar koşuda yalnız yeni konular gönderilir.
 - Haber sonuçları (`google-news-query`) yalnız bağlamdır, viral kanıt sayılmaz ve AI'a gönderilmez.
 - Kural `skip` kararını AI gevşetemez. Birleştirilen grupta en sıkı seviye geçerlidir.
+
+## Momentum (Content Brain adım 2)
+
+`npm run trends:topic-momentum` (ücretsiz, ağ çağrısı yok) `clean-topics.ndjson` ve `records.ndjson` okur, `scored-topics.ndjson` ve `momentum-summary.json` yazar. Her konuya aşama (`stage`: emerging / rising / peaking / steady / declining / unknown), 0–100 `score` ve düz dilde `reasons` verilir.
+
+- X: saatlik Trends24 anlık görüntülerinde sıra değişimi. Listeye yeni giren = emerging, ≥5 sıra yükselen = rising, listeden düşen = declining, ilk 10'da sabit = peaking.
+- Google Trending Now: başlangıçtan bu yana geçen süre ve hacim (≤2 saat ve 500+ = emerging).
+- Wikipedia: günlük izlenme değişimi (≥+50% rising, <−30% declining).
+- Skor = 0.6 × momentum + 0.25 × kanıt gücü + 0.15 × pazar yayılımı. `skip` ve yalnız-haber konular sıralanmaz.

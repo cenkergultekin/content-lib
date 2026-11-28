@@ -10,6 +10,7 @@
     "dev:frontend": "npm --prefix frontend run dev",
     "check": "npm --prefix backend run check && npm --prefix backend run test:trends && npm --prefix frontend run build",
     "trends:topic-pilot": "npm --prefix backend run trends:topic-pilot",
-    "trends:topic-cleanup": "npm --prefix backend run trends:topic-cleanup --"
+    "trends:topic-cleanup": "npm --prefix backend run trends:topic-cleanup --",
+    "trends:topic-momentum": "npm --prefix backend run trends:topic-momentum --"
   }
 }
