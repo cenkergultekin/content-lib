@@ -27,6 +27,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       {Object.entries(GRUPLAR).map(([key, ad]) =>
         <Link key={key} href={key === "genel" ? "/admin" : "/admin?grup=" + key} aria-current={key === grup ? "page" : undefined}>{ad}</Link>
       )}
+      <Link href="/admin/trendler">Trendler</Link>
       <Link className={styles.mapLink} href="/admin/akis">Akış haritası</Link>
     </nav>
     {grup !== "genel" && <section className={styles.requests} aria-label="Video talepleri">

@@ -1,0 +1,151 @@
+import { XMLParser, XMLValidator } from "fast-xml-parser";
+
+export const googleUrl = (market) => "https://trends.google.com/trending/rss?geo=" + market;
+export const appleUrl = (market) => "https://rss.marketingtools.apple.com/api/v2/" + market.toLowerCase() + "/music/most-played/25/songs.json";
+
+const list = (value) => Array.isArray(value) ? value : value == null ? [] : [value];
+const clean = (value) => typeof value === "string" ? value.trim() : "";
+const number = (value) => typeof value === "number" && Number.isFinite(value) ? value : null;
+const id = (value) => typeof value === "string" && /^\d+$/.test(value) ? value : Number.isSafeInteger(value) && value >= 0 ? String(value) : null;
+const dateTime = (value) => {
+  const time = typeof value === "number" ? value : Date.parse(value);
+  return Number.isFinite(time) ? new Date(time).toISOString() : null;
+};
+
+export function https(value, domain) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password) return null;
+    if (domain && url.hostname !== domain && !url.hostname.endsWith("." + domain)) return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
+async function request(url, key) {
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(18000),
+    headers: key ? { "x-api-key": key } : {},
+    redirect: key ? "error" : "follow",
+  });
+  if (!key) {
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    return response;
+  }
+  const body = await response.json();
+  if (!response.ok || body.success === false) {
+    const code = clean(body.error);
+    throw new Error(/^\w+$/.test(code) ? code + " (" + (number(body.errorStatus) ?? response.status) + ")" : "HTTP " + response.status);
+  }
+  return body;
+}
+
+function scrapers(path, params) {
+  const key = process.env.SC_KEY;
+  if (!key) throw new Error("SC_KEY eksik");
+  const url = new URL("/v1/tiktok/" + path, "https://api.scrapecreators.com");
+  url.search = new URLSearchParams(params).toString();
+  return request(url, key);
+}
+
+const tags = (caption) => [...new Set((caption.match(/#[\p{L}\p{M}\p{N}_]+/gu) ?? []).map((tag) => tag.toLowerCase()))];
+const tiktokVideo = /^\/@([^/]+)\/video\/\d+\/?$/;
+
+function videoLink(value, handle, videoId) {
+  const url = https(value, "tiktok.com");
+  if (url && tiktokVideo.test(new URL(url).pathname)) return url;
+  if (handle && /^[\w.]+$/.test(handle) && videoId) return "https://www.tiktok.com/@" + handle + "/video/" + videoId;
+  return null;
+}
+
+export function parseGoogle(xml, market) {
+  if (/<!DOCTYPE|<!ENTITY/i.test(xml) || XMLValidator.validate(xml) !== true) throw new Error("RSS şeması değişti");
+  const channel = new XMLParser({ parseTagValue: false }).parse(xml)?.rss?.channel;
+  if (!channel?.title) throw new Error("RSS şeması değişti");
+  return list(channel.item).flatMap((entry) => {
+    const title = clean(entry.title);
+    const startedAt = dateTime(entry.pubDate);
+    if (!title || !startedAt) return [];
+    const news = list(entry["ht:news_item"]).flatMap((item) => {
+      const url = https(item["ht:news_item_url"]);
+      const title = clean(item["ht:news_item_title"]);
+      return url && title ? [{ title, url, publisher: clean(item["ht:news_item_source"]) }] : [];
+    }).slice(0, 3);
+    return [{ title, startedAt, traffic: clean(entry["ht:approx_traffic"]), news,
+      url: "https://trends.google.com/trending?geo=" + market + "&q=" + encodeURIComponent(title) }];
+  });
+}
+
+async function google(market) {
+  const xml = await (await request(googleUrl(market))).text();
+  return { items: parseGoogle(xml, market) };
+}
+
+async function songs(market) {
+  const body = await scrapers("songs/popular", { countryCode: market, timePeriod: 7, rankType: "surging", page: 1 });
+  if (!Array.isArray(body.sound_list)) throw new Error("sound_list eksik");
+  return { items: body.sound_list.flatMap((item) => {
+    const songId = id(item.clip_id) ?? id(item.song_id);
+    const url = https(item.link, "tiktok.com");
+    if (!songId || !url || !clean(item.title) || item.country_code !== market) return [];
+    const videos = list(item.related_items).flatMap((video) => {
+      const videoId = id(video.item_id);
+      return videoId ? [{ id: videoId, url: "https://www.tiktok.com/player/v1/" + videoId }] : [];
+    });
+    return [{ id: songId, title: clean(item.title), artist: clean(item.author), url, rank: number(item.rank), videos }];
+  }) };
+}
+
+async function popularVideos(market) {
+  const body = await scrapers("videos/popular", { countryCode: market, period: 7, orderBy: "hot", page: 1 });
+  if (!Array.isArray(body.videos)) throw new Error("videos eksik");
+  return { items: body.videos.flatMap((item) => {
+    const videoId = id(item.item_id) ?? id(item.id);
+    const url = videoLink(item.item_url, null, videoId);
+    if (!videoId || !url || item.country_code !== market) return [];
+    const caption = clean(item.title);
+    return [{ id: videoId, url, caption, creator: new URL(url).pathname.match(tiktokVideo)[1],
+      region: item.country_code, duration: number(item.duration), tags: tags(caption) }];
+  }) };
+}
+
+async function tiktokFeed(market) {
+  const body = await scrapers("get-trending-feed", { region: market });
+  if (!Array.isArray(body.aweme_list)) throw new Error("aweme_list eksik");
+  return { items: body.aweme_list.flatMap((item) => {
+    const creator = clean(item.author?.unique_id);
+    const videoId = id(item.aweme_id);
+    const url = videoLink(item.url, creator, videoId);
+    if (!videoId || !url || !item.video || list(item.image_post_info?.images).length > 0 || item.is_ad) return [];
+    const caption = clean(item.desc).slice(0, 700);
+    const soundId = id(item.music?.id_str) ?? id(item.music?.id);
+    const soundTitle = clean(item.music?.title);
+    return [{ id: videoId, url, caption, creator: creator || new URL(url).pathname.match(tiktokVideo)[1],
+      region: clean(item.region), views: number(item.statistics?.play_count),
+      postedAt: number(item.create_time) == null ? null : dateTime(item.create_time * 1000),
+      duration: number(item.video.duration) == null ? null : Math.round(item.video.duration / 1000),
+      tags: tags(caption),
+      mediaReference: list(item.video.play_addr?.url_list).some((value) => https(value)),
+      sound: soundId && soundTitle ? { id: soundId, title: soundTitle, artist: clean(item.music.author),
+        original: item.music.is_original_sound === true, url: "https://www.tiktok.com/music/sound-" + soundId } : null }];
+  }) };
+}
+
+async function apple(market) {
+  const body = await (await request(appleUrl(market))).json();
+  const feed = body.feed;
+  const updatedAt = dateTime(feed?.updated);
+  if (feed?.country?.toUpperCase() !== market || !Array.isArray(feed?.results) || !updatedAt) throw new Error("Apple liste şeması değişti");
+  return { updatedAt, items: feed.results.flatMap((item, index) => {
+    const songId = id(item.id);
+    const url = https(item.url, "music.apple.com");
+    if (!songId || !url || !clean(item.name)) return [];
+    return [{ id: songId, title: clean(item.name), artist: clean(item.artistName), url, rank: index + 1 }];
+  }) };
+}
+
+export const sources = {
+  google, apple, "tiktok-songs": songs, "tiktok-videos": popularVideos, "tiktok-feed": tiktokFeed,
+};

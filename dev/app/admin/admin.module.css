@@ -38,3 +38,18 @@
 .diagram .branch { padding-inline-start: 18px; }
 .join { max-width: 640px; }
 .join li { display: flex; justify-content: space-between; gap: 18px; }
+.trends { max-width: 1000px; }
+.trends section { margin-block: 34px; }
+.trends a { color: inherit; text-underline-offset: 3px; }
+.trends p { margin-block: 7px; overflow-wrap: anywhere; }
+.trendTabs { display: flex; gap: 10px; margin-bottom: 12px; }
+.trendTabs a { border-radius: 4px; padding: 7px 12px; text-decoration: none; }
+.trendTabs a[aria-current="page"] { background: #241a17; color: #f7eddf; }
+.trendList, .trendRefs { list-style: none; margin: 0; padding: 0; }
+.trendList > li { border-bottom: 1px solid #241a1736; padding-block: 13px; overflow-wrap: anywhere; }
+.trendRefs { margin-block: 7px; }
+.trendRefs li + li { margin-top: 5px; }
+.trendTitle { font-size: 1.12rem; font-weight: 720; }
+.trendMeta { font-size: .875rem; color: #594440; }
+.trends summary { cursor: pointer; }
+.sourceHealth { margin-top: 26px; }

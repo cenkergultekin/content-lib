@@ -4,9 +4,13 @@
   "scripts": {
     "dev": "next dev -p 3220",
     "build": "next build",
-    "start": "next start -p 3220"
+    "start": "next start -p 3220",
+    "trends": "node trends.mjs",
+    "trends:tick": "node trends.mjs --scheduled",
+    "test:trends": "node --test trends.test.mjs"
   },
   "dependencies": {
+    "fast-xml-parser": "^5.12.1",
     "gray-matter": "^4.0.3",
     "next": "^16.4.6",
     "react": "^19.3.1",

@@ -1,0 +1,161 @@
+export const normalize = (text) => text.toLocaleLowerCase("tr").normalize("NFKD")
+  .replace(/\p{M}/gu, "").replaceAll("ı", "i").replace(/['’]/g, "")
+  .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+export const localDay = (time, timeZone) => new Intl.DateTimeFormat("sv-SE", {
+  year: "numeric", month: "2-digit", day: "2-digit", timeZone,
+}).format(new Date(time));
+
+const shift = (day, offset) => {
+  const date = new Date(day);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+};
+const weekday = (day) => new Date(day).getUTCDay();
+const monday = (day) => shift(day, -((weekday(day) + 6) % 7));
+
+const classes = [
+  ["Spor", /\b(futbol|fenerbahce|galatasaray|besiktas|trabzonspor|uefa|fifa|spor|mac(?:i|inda)?|lig(?:i)?|basketbol|voleybol|aspor|fanatik|sports?)\b/],
+  ["Eğlence / dizi", /\b(dizi(?:si)?|bolum(?:u)?|fragman|oyuncu|sinema|film|festival|sarki|muzik|tiyatro|konser|yarisma|show tv|magazin|episode|series|movie|music)\b/],
+  ["Ekonomi", /\b(dolar|borsa|altin|faiz|ekonomi|enflasyon|kur|kredi|bitcoin|stocks?)\b/],
+  ["Kamu / gündem", /\b(bakan|bakanlik|meclis|secim|deprem|valilik|yargi|hukumet|parlamento|election)\b/],
+];
+
+const trCalendar = [
+  ["10-29", "Cumhuriyet Bayramı", /\b(29 ekim|cumhuriyet bayrami)\b/, "https://www.mfa.gov.tr/ulusal-gunler--kronolojik.tr.mfa"],
+  ["11-24", "Öğretmenler Günü", /\b(24 kasim|ogretmenler gunu)\b/, "https://www.meb.gov.tr/24-kasim-ogretmenler-gunu-cesitli-etkinliklerle-kutlanacak/haber/42570/tr"],
+];
+
+function calendarFor(day, text, market) {
+  if (market !== "TR") return null;
+  for (const [monthDay, name, pattern, url] of trCalendar) {
+    const date = day.slice(0, 5) + monthDay;
+    if (date >= shift(day, -7) && date <= shift(day, 7) && pattern.test(text)) return { name, date, url };
+  }
+  return null;
+}
+
+export function topicSummary(snapshots, market, timeZone, today, aliases) {
+  const cutoff = shift(monday(today), -77);
+  const byTopic = new Map();
+  const sampled = new Set();
+  for (const snapshot of snapshots) {
+    if (snapshot.day < cutoff) continue;
+    sampled.add(snapshot.day);
+    for (const item of snapshot.items) {
+      const normalized = normalize(item.title);
+      const key = aliases[normalized] ?? normalized;
+      const day = localDay(item.startedAt, timeZone);
+      if (!key || day < cutoff || day > today) continue;
+      sampled.add(day);
+      const group = byTopic.get(key) ?? { observations: new Map(), aliases: new Set() };
+      group.aliases.add(item.title);
+      const prior = group.observations.get(day);
+      if (!prior || item.startedAt >= prior.startedAt) group.observations.set(day, item);
+      byTopic.set(key, group);
+    }
+  }
+  const coverage = Array.from({ length: 7 }, (_, index) => new Set([...sampled].filter((day) => weekday(day) === index).map(monday)));
+  const items = [...byTopic.entries()].map(([id, group]) => {
+    const days = [...group.observations.keys()].sort();
+    const latestDay = days.at(-1);
+    const item = group.observations.get(latestDay);
+    const weekdays = coverage.map((weeks, index) => {
+      const hits = new Set(days.filter((day) => weekday(day) === index).map(monday)).size;
+      return { weekday: index, hits, weeks: weeks.size, frequency: weeks.size ? hits / weeks.size : null };
+    }).filter((entry) => entry.hits);
+    const recurring = weekdays.filter((entry) => entry.hits >= 3)
+      .sort((a, b) => b.hits - a.hits || b.frequency - a.frequency)[0] ?? null;
+    const evidence = normalize([item.title, ...item.news.flatMap((news) => [news.title, news.publisher])].join(" "));
+    const calendar = calendarFor(latestDay, evidence, market);
+    const category = classes.find(([, pattern]) => pattern.test(evidence))?.[0] ?? (calendar ? "Takvim" : "Genel");
+    return { ...item, id, category, calendar, aliases: [...group.aliases].filter((title) => title !== item.title),
+      latestDay, observedDays: days.length, observedWeeks: new Set(days.map(monday)).size, weekdays, recurring };
+  }).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  return { items, observedWeeks: new Set([...sampled].map(monday)).size, observedDays: sampled.size };
+}
+
+const formatRules = [
+  ["Nasıl yapılır", /\b(how to|tutorial|nasil yapilir|adim adim)\b/],
+  ["Kamera arkası", /\b(behind the scenes|behindthescenes|kamera arkasi)\b/],
+  ["Önce / sonra", /\b(before and after|beforeafter|once sonra|oncesi sonrasi)\b/],
+  ["POV", /\bpov\b/],
+  ["Tepki", /\b(reaction|tepki videosu)\b/],
+  ["Hızlandırılmış çekim", /\b(timelapse|time lapse)\b/],
+  ["Dans koreografisi", /\b(dance challenge|dance cover|dans koreografisi)\b/],
+];
+const genericTag = /^#(?:fyp.*|fy|foryou.*|viral.*|trend.*|kesfet.*|explore.*|tiktok.*|reels|shorts)$/;
+
+const latest = (state, source) => state.history[source]?.at(-1);
+const chartRanks = (items) => JSON.stringify(items.map(({ id, rank }) => [id, rank]));
+
+export function templateSummary(state, market) {
+  const rankedSongs = latest(state, "tiktok-songs");
+  const chart = latest(state, "apple");
+  const currentRanks = chart ? chartRanks(chart.items) : null;
+  const priorChart = state.history.apple?.findLast((entry) => entry.updatedAt !== chart?.updatedAt &&
+    chartRanks(entry.items) !== currentRanks);
+  const priorRanks = new Map(priorChart?.items.map((item) => [item.id, item.rank]));
+  const chartSongs = (chart?.items ?? []).map((item) => ({ ...item, source: "apple",
+    rankGain: priorRanks.has(item.id) ? priorRanks.get(item.id) - item.rank : null,
+    newToChart: Boolean(priorChart) && !priorRanks.has(item.id),
+  })).sort((a, b) => (b.rankGain ?? 0) - (a.rankGain ?? 0) || a.rank - b.rank);
+
+  const rankedVideos = latest(state, "tiktok-videos");
+  const feed = latest(state, "tiktok-feed");
+  const videoSource = rankedVideos?.items.length && (
+    state.health["tiktok-videos"]?.status === "ok" || !feed?.items.length
+  ) ? "tiktok-videos" : "tiktok-feed";
+  const videos = (latest(state, videoSource)?.items ?? []).map((video) => {
+    const caption = normalize(video.caption);
+    const format = formatRules.find(([, pattern]) => pattern.test(caption))?.[0] ?? null;
+    return { ...video, format };
+  }).sort((a, b) => Number(b.region === market) - Number(a.region === market) || (b.views ?? 0) - (a.views ?? 0));
+  const formats = new Map();
+  const sounds = new Map();
+  for (const video of videos) {
+    const labels = video.tags.filter((tag) => !genericTag.test("#" + normalize(tag).replaceAll(" ", "")));
+    if (video.format) labels.push(video.format);
+    for (const label of labels) {
+      const refs = formats.get(label) ?? [];
+      refs.push(video);
+      formats.set(label, refs);
+    }
+    if (video.sound) {
+      const item = sounds.get(video.sound.id) ?? { ...video.sound, videos: [] };
+      item.videos.push({ id: video.id, url: video.url, creator: video.creator });
+      sounds.set(item.id, item);
+    }
+  }
+  return {
+    songs: (rankedSongs?.items ?? []).map((item) => ({ ...item, source: "tiktok-songs" })),
+    chart: chartSongs,
+    chartUpdatedAt: chart?.updatedAt ?? null,
+    chartPreviousAt: priorChart?.updatedAt ?? null,
+    videoSource,
+    videoCollectedAt: latest(state, videoSource)?.collectedAt ?? null,
+    videos,
+    formats: [...formats.entries()].flatMap(([label, refs]) => {
+      const creators = new Set(refs.map((video) => video.creator)).size;
+      return creators >= 2 ? [{ label, creators, videos: refs }] : [];
+    }).sort((a, b) => b.creators - a.creators),
+    sounds: [...sounds.values()].sort((a, b) => b.videos.length - a.videos.length),
+  };
+}
+
+export function record(state, source, payload, collectedAt, timeZone) {
+  const day = localDay(collectedAt, timeZone);
+  const history = state.history[source] ?? [];
+  const previous = history.at(-1);
+  let items = [...new Map(payload.items.map((item) => [item.id ?? (item.title + "|" + item.startedAt), item])).values()];
+  if (source === "google" && previous?.day === day) {
+    items = [...new Map([...previous.items, ...items].map((item) => [item.title + "|" + item.startedAt, item])).values()];
+  }
+  const snapshot = { day, ...payload, collectedAt, items };
+  // Apple can refresh its timestamp without changing the chart.
+  if (source === "apple" && previous &&
+    (previous.updatedAt === payload.updatedAt || chartRanks(previous.items) === chartRanks(items))) return;
+  if (previous?.day === day && source !== "apple") history[history.length - 1] = snapshot;
+  else history.push(snapshot);
+  state.history[source] = history;
+}
