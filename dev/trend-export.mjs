@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { isTrendMarket } from "./lib/trend-markets.mjs";
-import { normalize, topicKey } from "./lib/trend-model.mjs";
+import { normalize, templateSummary, topicKey } from "./lib/trend-model.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -54,7 +54,9 @@ export function trendRecords(state) {
       refs([video], platform + "-post"), { platform, canonicalId: platform + ":" + video.id, scope: video.scope ?? null, query: video.query ?? null,
         sampleMarkets: video.sampleMarkets ?? [], postedAt: video.postedAt, originMarket: video.region || null,
         format: video.format, tags: video.tags, formatEvidence: video.format ? "caption" : null,
-        ...(video.provider && { dataProvider: video.provider }), ...(video.watch && { watch: video.watch }), rights: "reference-only" }));
+        ...(video.provider && { dataProvider: video.provider }), ...(video.watch && { watch: video.watch }),
+        ...(video.outlier && { outlier: video.outlier }), ...(video.viralEvidence?.length && { viralEvidence: video.viralEvidence }),
+        rights: "reference-only" }));
   }
   for (const format of template.formats ?? []) {
     const platform = format.platform ?? "tiktok";
@@ -82,12 +84,15 @@ export function trendRecords(state) {
 async function main() {
   try { process.loadEnvFile(resolve(here, ".env")); }
   catch (error) { if (error.code !== "ENOENT") throw error; }
-  const { values } = parseArgs({ options: { market: { type: "string" } } });
+  const { values } = parseArgs({ options: { market: { type: "string" }, viral: { type: "boolean" } } });
   const market = (values.market ?? process.env.TRENDS_MARKET ?? "TR").toUpperCase();
   if (!isTrendMarket(market)) throw new Error("Pazar GLOBAL veya iki harfli ülke kodu olmalı.");
   const file = resolve(here, process.env.TRENDS_DATA_DIR || "veri/trends", market + ".json");
   const state = JSON.parse(await readFile(file, "utf8"));
-  for (const record of trendRecords(state)) console.log(JSON.stringify(record));
+  if (values.viral) state.template = templateSummary(state, market);
+  for (const record of trendRecords(state)) {
+    if (!values.viral || (record.kind === "video" && record.viralEvidence?.length)) console.log(JSON.stringify(record));
+  }
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) await main();

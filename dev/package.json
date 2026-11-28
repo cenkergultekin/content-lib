@@ -7,6 +7,7 @@
     "start": "next start -p 3220",
     "trends": "node trends.mjs",
     "trends:tick": "node trends.mjs --scheduled",
+    "trends:live": "node trends.mjs --all --live",
     "test:trends": "node --test trends.test.mjs"
   },
   "dependencies": {

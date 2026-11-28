@@ -3,6 +3,7 @@
 // VIDIQ_KEY: app.vidiq.com > Account Settings > MCP altında açılan salt okunur anahtar.
 // Her outlier araması 5 kredi; ham yanıt ciktilar/vidiq/ altına yazılır, tekrar çağırmadan okunur.
 import { writeFileSync, mkdirSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 
 const URL_MCP = "https://mcp.vidiq.com/mcp";
 const KEY = process.env.VIDIQ_KEY;
@@ -14,6 +15,8 @@ async function rpc(method, params, bildirim = false) {
   const govde = { jsonrpc: "2.0", method, ...(params && { params }), ...(!bildirim && { id: ++sira }) };
   const r = await fetch(URL_MCP, {
     method: "POST",
+    signal: AbortSignal.timeout(45_000),
+    redirect: "error",
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json, text/event-stream",
@@ -68,7 +71,7 @@ export async function outlier(query, { platformlar = ["tiktok"], adet = 10, tur 
 
 export const bakiye = () => arac("vidiq_balance", {});
 
-if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, "/")}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [query, p = "tiktok", adet = "10"] = process.argv.slice(2);
   if (query === "bakiye") {
     console.log((await bakiye()).content?.[0]?.text);

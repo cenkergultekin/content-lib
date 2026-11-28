@@ -100,7 +100,7 @@ const genericTag = /^#(?:fyp.*|fy|foryou.*|viral.*|trend.*|kesfet.*|explore.*|ti
 const latest = (state, source) => state.history[source]?.at(-1);
 const chartRanks = (items) => JSON.stringify(items.map(({ id, rank }) => [id, rank]));
 
-export function templateSummary(state, market) {
+export function templateSummary(state, market, now = new Date().toISOString()) {
   const rankedSongs = latest(state, "tiktok-songs");
   const chart = latest(state, "apple");
   const currentRanks = chart ? chartRanks(chart.items) : null;
@@ -117,11 +117,11 @@ export function templateSummary(state, market) {
   const videoSource = rankedVideos?.items.length && (
     state.health["tiktok-videos"]?.status === "ok" || !feed?.items.length
   ) ? "tiktok-videos" : "tiktok-feed";
-  const videoSources = [videoSource, "instagram", "tiktok-search", "instagram-search", "tiktok-discovery", "instagram-discovery"]
+  const videoSources = [videoSource, "instagram", "tiktok-search", "instagram-search", "tiktok-discovery", "instagram-discovery", "vidiq-outliers"]
     .filter((source) => latest(state, source)?.items.length);
   const clips = new Map();
   for (const source of videoSources) {
-    const snapshots = source.endsWith("-discovery") ? state.history[source].slice(-7) : [latest(state, source)];
+    const snapshots = source.endsWith("-discovery") || source === "vidiq-outliers" ? state.history[source].slice(-7) : [latest(state, source)];
     for (const { item, collectedAt } of snapshots.flatMap((snapshot) =>
       snapshot.items.map((item) => ({ item, collectedAt: snapshot.collectedAt })))) {
       const platform = item.platform ?? (source.startsWith("instagram") ? "instagram" : "tiktok");
@@ -130,17 +130,26 @@ export function templateSummary(state, market) {
       const capturedAt = item.capturedAt ?? collectedAt;
       const newer = !prior || capturedAt >= prior.capturedAt;
       const preferred = newer ? { ...item, source, platform, capturedAt } : prior;
-      clips.set(id, { ...preferred, query: item.query ?? prior?.query,
+      clips.set(id, { ...preferred, query: item.query ?? prior?.query, outlier: item.outlier ?? prior?.outlier,
         sampleMarkets: [...new Set([...(prior?.sampleMarkets ?? []), ...(item.sampleMarkets ?? []),
           ...(item.sampleRegion ? [item.sampleRegion] : [])])] });
     }
   }
+  const within = (date, hours) => {
+    const age = Date.parse(now) - Date.parse(date);
+    return age >= 0 && age <= hours * 3_600_000;
+  };
   const videos = [...clips.values()].map((video) => {
     const caption = normalize(video.caption ?? "");
     const format = formatRules.find(([, pattern]) => pattern.test(caption))?.[0] ?? null;
     const watch = watchMetrics(state.watch?.[video.platform + ":" + video.id]);
-    return { ...video, format, ...(watch && { watch }) };
-  }).sort((a, b) => Number(b.region === market) - Number(a.region === market) ||
+    const viralEvidence = [];
+    if (within(video.postedAt, 168)) {
+      if (within(video.outlier?.observedAt, 48) && video.outlier?.multiple >= 3) viralEvidence.push("creator-outlier");
+      if (within(watch?.at, 24) && watch.viewsPerHour >= 100) viralEvidence.push("observed-velocity");
+    }
+    return { ...video, format, viralEvidence, ...(watch && { watch }) };
+  }).sort((a, b) => b.viralEvidence.length - a.viralEvidence.length || Number(b.region === market) - Number(a.region === market) ||
     (b.watch?.viewsPerHour ?? b.viewsPerHour ?? -1) - (a.watch?.viewsPerHour ?? a.viewsPerHour ?? -1) ||
     (b.views ?? 0) - (a.views ?? 0));
   const formats = new Map();

@@ -7,6 +7,7 @@ Node 22 ile `dev/` içinde:
 | `npm run trends` | Google Trending Now Topic taraması |
 | `node trends.mjs --templates` | Topic ve Template taraması. TikTok çağrıları için `dev/.env` içinde `SC_KEY` |
 | `npm run trends:tick` | Zamanı gelen taramaları bir kez çalıştırır |
+| `npm run trends:live` | TR ve Global için, erişimi ve zamanı uygun kaynakları tek çalıştırmada toplar |
 | `npm run test:trends` | RSS, yerel gün, haftalık tekrar, şarkı sırası ve TikTok şema testleri |
 
 Ürün ekranı `/admin/trendler`. Topic ve Template ayrı sekmeler. Pazar seçimi `?market=TR` ile yapılır. Toplayıcı ve web aynı `TRENDS_DATA_DIR` değerini kullanır. Varsayılan `dev/veri/trends` git dışıdır. Başka bir dizin verirsen kalıcı, yazılabilir ve git dışı bir konum kullan. Sunucusuz web ile ayrı işçi kullanıyorsan ortak diski ayrıca bağla.
@@ -51,6 +52,13 @@ Hiçbir dış sağlayıcı çağrısı yapmaz. Kaynak sağlık verisi ve tarama 
 - `node trends.mjs --market GLOBAL --watch` son yedi günde yayımlanan ya da yayın zamanı bilinmiyorsa bu aralıkta görülen videolardan iki platformu sırayla örnekler. `TRENDS_WATCH_LIMIT` varsayılan 6, aralık 1–20, pazar başına. `TRENDS_WATCH=1` zamanlayıcıya ekler, varsayılan `TRENDS_WATCH_MINUTES=120`. Aynı sağlayıcı ve ölçüm tipinden, aralarında en az 15 dakika olan iki sayaçla izlenme/saat hesaplanır. İlk ölçümden itibaren sağlayıcı, ölçüm zamanı ve örnek sayısı NDJSON'da `watch` alanında görünür.
 - Varsayılan video sağlayıcısı ScrapeCreators. `TRENDS_WATCH_PROVIDER=apify` ve `APIFY_TOKEN` ile iki platformun video takibi Apify'a geçer. `TRENDS_TIKTOK_DISCOVERY_PROVIDER=apify` otomatik genişletmenin TikTok metin aramasını değiştirir. Instagram keşfi ve ana ülke trend listeleri mevcut kaynakları kullanır. Apify'da [Clockworks TikTok](https://apify.com/clockworks/tiktok-scraper) ve [Apify Instagram Reels](https://apify.com/apify/instagram-reel-scraper) kullanılır. İstek başına en fazla 15 TikTok arama sonucu, takipte ise platform başına bir toplu çağrı vardır. Apify ve ScrapeCreators sayaçları aynı hız hesabında kullanılmaz.
 - Keşif ve takip ücretli otomasyonları varsayılan kapalıdır. Paneldeki ücretsiz Topic yenilemesi bu işleri çalıştırmaz. Başlangıç çağrı bütçesini pazar sayısı, çalışma sıklığı ve kullanılan Actor fiyatıyla birlikte hesapla.
+
+## Birleşik canlı tarama ve kısa liste
+
+- `npm run trends:live` Google Topic, varsa X, video keşfi, konu araması ve video takibini aynı pazar kayıtlarına işler. `node trends.mjs --market TR --live` tek pazar seçer. Arka arkaya çalıştırıldığında aynı iş için mevcut tarama aralığı uygulanır. Zamanlayıcı bu komutu kullanabilir. fal web doğrulaması bu akışta çağrılmaz.
+- `APIFY_TOKEN` varsa otomatik TikTok metin araması ve TikTok/Reels takip ölçümü Apify'ı seçer. `SC_KEY` TikTok/Instagram başlangıç keşfine ve Instagram metin aramasına erişim verir. Apify anahtarı yoksa takip ve TikTok metin araması ScrapeCreators kullanır. Var olan sağlayıcı ayarları otomatik seçimi geçersiz kılabilir. `X_BEARER_TOKEN` ile Türkiye ve Worldwide gündemi eklenir.
+- `VIDIQ_KEY` varsa vidIQ MCP'den günde bir güncel konu için TikTok ve Reels outlier araması yapılır. İki pazar birlikte çağrıldığında arama Global için yapılır. Her platform en çok on aday sağlar. Son yedi gün içindeki adaylarla üretici medyanı ve sağlayıcının oranı saklanır. Çalıştırma başına en fazla bir vidIQ araştırma isteği bu moda aittir. [vidIQ kredi tarifesi](https://support.vidiq.com/en/articles/15082430-vidiq-mcp)
+- `node trend-export.mjs --market GLOBAL --viral` güncel video kısa listesini NDJSON verir. Pilot sınırlar: son yedi günde yayımlanmış video ve son 48 saatte vidIQ'nun bildirdiği en az 3× üretici medyanı veya son 24 saatte ölçülmüş en az 100 izlenme/saat. Hangi koşulun geçtiği kayıtta ayrı belirtilir. Bunlar ilk inceleme eşikleri. Platform/ülke bazlı isabet oranı ayrıca ölçülür. Normal dışa aktarım tüm adayları içerir.
 
 ## Topic
 

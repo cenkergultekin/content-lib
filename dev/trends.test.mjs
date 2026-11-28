@@ -8,9 +8,32 @@ import { trendRecords } from "./trend-export.mjs";
 import { localDay, normalize, record, templateSummary, topicSummary } from "./lib/trend-model.mjs";
 import { apifyMeasurements, apifyTikTokSearch } from "./lib/trend-apify.mjs";
 import { recordWatch, watchCandidates, watchMetrics } from "./lib/trend-watch.mjs";
+import { vidiqClips } from "./lib/trend-vidiq.mjs";
 
 const zone = "Europe/Istanbul";
 const state = () => ({ history: {}, health: {} });
+
+test("current videos retain provider outlier evidence alongside same-provider measured velocity", () => {
+  const now = "2026-11-28T12:00:00.000Z";
+  const old = "2026-11-28T10:00:00.000Z";
+  const markdown = '## Reels\n**@maker** — "A cut"\n 8.1M views (55.9x their median of 145K) · posted 2026-11-26\n' +
+    ' https://www.instagram.com/reel/DgNBqeOhcda\n' +
+    '**@maker** — "Earlier one"\n 9K views (4x their median of 2K) · posted 2026-10-26\n https://www.instagram.com/reel/OlderOne\n';
+  const [clip, expired] = vidiqClips(markdown, "cut", old);
+  assert.equal(expired, undefined);
+  assert.equal(clip.outlier.creatorMedian, 145000);
+  assert.equal(clip.views, 8100000);
+  const data = state();
+  data.watch = {};
+  record(data, "vidiq-outliers", { items: [clip] }, old, "UTC");
+  record(data, "instagram", { items: [{ ...clip, provider: undefined, outlier: null }] }, now, "UTC");
+  recordWatch(data.watch, clip, old, { at: old, provider: "apify", metric: "plays", views: 1000 });
+  recordWatch(data.watch, clip, now, { at: now, provider: "apify", metric: "plays", views: 1250 });
+  data.template = templateSummary(data, "GLOBAL", now);
+  assert.deepEqual(data.template.videos[0].viralEvidence, ["creator-outlier", "observed-velocity"]);
+  assert.equal(trendRecords({ ...data, market: "GLOBAL" }).find((item) => item.kind === "video").outlier.multiple, 55.9);
+  assert.deepEqual(templateSummary(data, "GLOBAL", "2026-12-01T12:00:00.000Z").videos[0].viralEvidence, []);
+});
 
 test("watch balances platforms and computes velocity only within one provider", () => {
   const first = "2026-11-28T10:00:00.000Z";
