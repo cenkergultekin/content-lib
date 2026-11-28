@@ -1,0 +1,62 @@
+---
+tip: tur
+ad: imparatorluk-montaji
+etiket: imparatorluk montajı
+grup: karakter dramı
+rota:
+  kare: seedream-5-5
+  klip: h3-reference
+  yedek_klip: omni-flash-1-2-reference
+  ses: yerlesik
+hareket: orta
+altyazi: false
+sure: 15
+insan: false
+kurallar:
+  - sahne
+  - sureklilik
+  - gercekcilik
+  - kompozit
+  - maliyet
+  - senaryo
+durum: sablon
+---
+
+# imparatorluk montajı
+
+## Şablon
+
+Hızlı kesmeli, sözsüz yükseliş: saçma iş, dolandırıcılık, lüks, kaçış. Yalnız müzik.
+
+- Grup: karakter dramı. Hareket: orta. Süre: 15 sn, 4 çekim. Altyazı: yok. İnsan yok.
+- Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): tek bir yaramaz obje karakter (odun kütüğü, tung tung sahur tipi). Storyboard karesi yok.
+- Viral örnekler: De7WfPqCQqv 3.4M, 7702118046659349782 3M.
+
+### Senaryo
+
+- Çekim 1, 0-3.8 sn: Kanca: {kahraman} saçma bir yığının ortasında
+- Çekim 2, 3.8-7.5 sn: Saçma iş kurar, müşteriler gelir
+- Çekim 3, 7.5-11.3 sn: Lüks: yat, altın
+- Çekim 4, 11.3-15 sn: Polis gelir, {kahraman} yatla kaçar
+
+### Prompt iskeleti
+
+LLM senaryodaki süslü parantezleri (`{kahraman}` vb.) doldurur, her çekimi tek eylem ve bitiş pozuyla İngilizce yazar.
+
+```text
+Vertical 9:16 hyperrealistic or Pixar-quality 3D video, 15 seconds, exactly 4 shots in this order with hard cuts. Characters look exactly like the reference images (Image 1, Image 2, ...) in every shot. No humans. No speech, no lip movement.
+Shot 1, 0 to 3.8 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 2, 3.8 to 7.5 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 3, 7.5 to 11.3 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 4, 11.3 to 15 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Sound: [diegetic sounds in order], [music].
+```
+
+### Altyazı
+
+Yazı yok; anlam görüntüden. Varyant olarak yavaş çekim siyah-beyaz son kullanılabilir.
+
+### Varyantlar
+
+- **yavaş çekim siyah-beyaz son:** Son çekim 2-3 sn yavaş çekime iner, görüntü siyah-beyaza döner, ses tek bir notada kalır; yazı yok. ffmpeg ile kurguda: son 3 sn `setpts=2*PTS,hue=s=0`.
+- **yakalanma:** Son çekimde kafeste, kahkaha

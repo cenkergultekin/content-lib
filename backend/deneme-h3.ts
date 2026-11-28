@@ -1,17 +1,18 @@
-// npx tsx deneme-h3.ts <kayit-id> <klip-model-md>   (ör. h3-max-i2v | h3-max-reference)
+// npx tsx deneme-h3.ts <kayit-id> <klip-model-md> [storyboard.json]   (ör. omni-flash-1-1 | h3-max-i2v | h3-max-reference)
+// storyboard.json verilirse (senaryo.ts önizlemesi) yeniden yazılmaz, onaylanan storyboard üretilir.
 // Bir viral örnek için storyboard -> kare ya da karakter sayfası -> klipler -> birleştirme. Çıktı ciktilar/deneme/<id>-<model>/.
 // Para harcar: yalnız Cenker'in onayladığı denemelerde çalıştırılır.
 import "./lib/env";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { birlestir } from "./birlestir";
 import path from "node:path";
 import { havuz } from "./lib/kaynak";
 import { oku } from "./lib/brain";
-import { storyboardYaz } from "./lib/pipeline";
+import { storyboardYaz, type Storyboard } from "./lib/pipeline";
 import { coz, model } from "./lib/beyinler";
 import { anahtar } from "./lib/env";
 
-const [id, klipModel] = process.argv.slice(2);
+const [id, klipModel, hazir] = process.argv.slice(2);
 if (!id || !klipModel) throw new Error("kullanım: npx tsx deneme-h3.ts <kayit-id> <klip-model-md>");
 
 const H = { Authorization: `Key ${anahtar("FAL_KEY")}`, "Content-Type": "application/json" };
@@ -47,7 +48,7 @@ const bas = await bakiye();
 const t0 = Date.now();
 console.log(`bakiye ${bas}  tür ${kayit.kategori}  kare ${c.kare.ad}  klip ${klipModel}`);
 
-const sb = await storyboardYaz(b, { klip: klipModel });
+const sb: Storyboard = hazir ? JSON.parse(readFileSync(hazir, "utf-8")) : await storyboardYaz(b, { klip: klipModel });
 writeFileSync(path.join(KLASOR, "storyboard.json"), JSON.stringify(sb, null, 1));
 console.log(`storyboard: ${sb.baslik}  ${sb.sahneler.length} sahne  ${sb.sahneler.reduce((a, s) => a + Number(s.sure), 0)} sn  tahmini ~$${sb.tahmini_usd}`);
 if (sb.uyarilar.length) {
@@ -83,7 +84,10 @@ if (referans) {
 
 const klipler = await Promise.all(
   sb.sahneler.map(async (s, i) => {
-    const ortak = { prompt: s.klip_prompt, duration: Number(s.sure), resolution: "768P", prompt_expansion_mode: "disabled" };
+    const h3 = klip.prompt_yapisi === "h3-uc-alan";
+    const ortak = h3
+      ? { prompt: s.klip_prompt, duration: Number(s.sure), resolution: "768P", prompt_expansion_mode: "disabled" }
+      : { prompt: s.klip_prompt, duration: Math.round(Number(s.sure)), resolution: "720p", aspect_ratio: "9:16" };
     const input = referans ? { ...ortak, reference_image_urls: refler, aspect_ratio: "9:16" } : { ...ortak, image_url: kareler[i] };
     const r = await calistir(klip.endpoint, input);
     const url = r.video?.url;

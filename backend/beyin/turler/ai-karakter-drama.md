@@ -3,8 +3,8 @@ tip: tur
 ad: ai-karakter-drama
 rota:
   kare: seedream-5-5
-  klip: h3-max-reference
-  yedek_klip: h3-max-i2v
+  klip: omni-flash-1-2-reference
+  yedek_klip: h3-reference
   ses: yerlesik
 kurallar:
   - sahne
@@ -12,11 +12,18 @@ kurallar:
   - gercekcilik
   - kompozit
   - maliyet
-durum: denenmedi
+  - senaryo
+durum: sablon
 kalip_kaynak:
   - '7706053631392484616'
   - '7707300979443584286'
   - DfUQIXwxJ9t
+etiket: yemek melodramı
+grup: karakter dramı
+hareket: yogun
+altyazi: true
+sure: 15
+insan: false
 ---
 
 # ai-karakter-drama
@@ -133,3 +140,42 @@ Yemek ya da meyve nesnelerini yüz ve ifadeyle karakter yap. İlk 2-5 saniyede s
 - Açıklamayla anlatmak. En çok izlenenler görselle taşıyor.
 - Kanca vuruşunu 10 sn'nin üstüne yaymak.
 - Sonu tepkisiz ve ödülsüz bırakmak. Üç örnek de net bir ödül ya da kutlamayla bitiyor.
+
+## Şablon
+
+İyilik, ihanet, sürpriz kurtarıcı; ciddi oyun, yemek mantığıyla saçma olaylar. Kurtarıcı ilk kez 3. çekimde.
+
+- Grup: karakter dramı. Hareket: yogun. Süre: 15 sn, 4 çekim. Altyazı: var. İnsan yok.
+- Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): yiyecek kafalı üç karakter (karakter sayfası), fal tişörtü + gpu poor şapka. Storyboard karesi yok.
+- Viral örnekler: 7706053631392484616 32.2M, DfxH-CAMV5D 8.4M, DfulXQsqbSB 10M.
+
+### Senaryo
+
+- Çekim 1, 0-3.8 sn: {kahraman} son yiyeceğini {hain}e verir
+- Çekim 2, 3.8-7.5 sn: {hain} güçlenir ve {kahraman}ı tavaya iter
+- Çekim 3, 7.5-11.3 sn: {kurtarıcı} ilk kez görünür ve onu kurtarır
+- Çekim 4, 11.3-15 sn: Ödül: altın sos, el ele; {hain} şaşkın
+
+### Prompt iskeleti
+
+LLM senaryodaki süslü parantezleri (`{kahraman}` vb.) doldurur, her çekimi tek eylem ve bitiş pozuyla İngilizce yazar.
+
+```text
+Vertical 9:16 hyperrealistic or Pixar-quality 3D video, 15 seconds, exactly 4 shots in this order with hard cuts. Characters look exactly like the reference images (Image 1, Image 2, ...) in every shot. No humans. No speech, no lip movement.
+Shot 1, 0 to 3.8 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 2, 3.8 to 7.5 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 3, 7.5 to 11.3 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 4, 11.3 to 15 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Sound: [diegetic sounds in order], [music].
+```
+
+Omni filtresi: çocuk ya da kız görünümlü karakter tehlikedeyse ad cinsiyetsiz, tehlike çizgi film diliyle; ambalajda "plain unbranded".
+
+### Altyazı
+
+Kompozitte ffmpeg drawtext, çekim başına bir satır, çok kısa İngilizce; kelime bütçesi floor(sn × 2,8 × 0,9).
+
+### Varyantlar
+
+- **düğün:** İkinci yarıda hain dev yumurta gelinle evlenir
+- **cinsiyetsiz ad:** Omni filtresi için kahramanın adı cinsiyetsiz, zamir yerine ad

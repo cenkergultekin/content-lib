@@ -1,0 +1,67 @@
+{
+ "id": "DfFHbUWvNO8",
+ "tur": "ai-absurd-surreal",
+ "izlenme": "6.2M",
+ "sure": 10.4,
+ "cekim_sayisi": 1,
+ "ort_cekim_sn": 10.45,
+ "anlatim": {
+  "araclar": [
+   "yok"
+  ],
+  "dil": "yok (konuşma ya da yazı görülmüyor)",
+  "ozet": "Pembe yelekli küçük bir Pomeranian köpek, banknotların ekili olduğu toprak tarlayı sepetle sular; bulutumsu bir dumanla video bulutların üstündeki para yığınına geçer ve köpek güneş gözlüğüyle para yığınında dinlenir."
+ },
+ "hikaye": {
+  "oncul": "Banknotların bitki gibi dikildiği bir bahçe tarlasında, pembe yelekli bir Pomeranian iki ayağı üstünde durur ve elinde sepet tutar.",
+  "istek": "Ekili paraları sulayıp büyütmek (varsayım: görüntüden çıkarım, yazı yok).",
+  "ihtiyac": "belirsiz",
+  "donus": "Tarla sahnesi, bulut benzeri beyaz dumanla gerçekçi olmayan bir bulut dünyasına dönüşür. Sulanan paralar sonunda yığınlar halinde servete dönüşmüş gibi gösterilir.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 1,
+    "ne_olur": "Köpek iki ayak üstünde, elinde sepetle para ekili tarlada durur. İlk bakışta tuhaf ve komik bir görüntüdür."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 1,
+    "son": 4,
+    "ne_olur": "Köpek sepetle toprağa su serper gibi hareket eder, yanında beyaz sis ya da toz bulutu oluşur."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 4,
+    "son": 6.9,
+    "ne_olur": "Kamera köpeğe yaklaşır, köpek gülümseyerek sepeti sallar. Beyaz duman yüzünün iki yanında büyür ve sahneyi kaplamaya başlar."
+   },
+   {
+    "ad": "donus",
+    "bas": 6.9,
+    "son": 7.5,
+    "ne_olur": "Duman geçişiyle sahne bulutların üstündeki pembe gökyüzüne döner; köpek güneş gözlüklü ve para istifli görünür."
+   },
+   {
+    "ad": "odul",
+    "bas": 7.5,
+    "son": 10.45,
+    "ne_olur": "Köpek bulutlar üstünde dolar destelerinin üzerine yaslanıp rahatlar, havada dolarlar uçuşur."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "anlati",
+  "aciklama": "Tek çekim içinde önce gerçek bir bahçe sahnesi (emek/ekim), sonra duman geçişiyle yapay zekâ üretimi bir bulut dünyası (ödül/zenginlik) gelir. Çabadan servete basit bir neden-sonuç akışı vardır.",
+  "basamaklar": []
+ },
+ "kesmeler": [
+  {
+   "zaman": 6.9,
+   "tur": "eslesme",
+   "neden": "Köpeğin yüzünün iki yanındaki beyaz duman geçiş maskesi olur; tarla sahnesi bulutlu para cennetine aynı köpek ve pembe yelekle bağlanır. Çekim tek olarak sayılmış olsa da görsel olarak bir sahne değişimidir."
+  }
+ ],
+ "ekran_yazisi": [],
+ "tekrar_eden_kalip": "Sevimli bir hayvanı insan gibi iki ayak üstünde basit bir iş yaparken (burada para ekilen tarlayı sulamak) gerçekçi bir mekânda göster. Eylem sırasında duman ya da bulut geçişi kullanarak sahneyi yapay zekâ üretimi bir hayal dünyasına (bulutlarda para yığını, güneş gözlüğü, uçuşan banknotlar) taşı. Aynı karakter ve kıyafeti (pembe yelek) iki dünyada koru. Yazı ya da ses olmadan, görüntüyle 'çalış, zengin ol' gibi bir ödül fantezisi anlat. Süreyi 10 saniye civarında tut; son sahnede ödül görüntüsünü sabit bırak."
+}

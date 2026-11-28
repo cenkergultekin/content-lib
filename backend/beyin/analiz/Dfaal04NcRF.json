@@ -1,0 +1,123 @@
+{
+ "id": "Dfaal04NcRF",
+ "tur": "ai-hayvan-hikaye",
+ "izlenme": "27.2M",
+ "sure": 64.3,
+ "cekim_sayisi": 10,
+ "ort_cekim_sn": 6.43,
+ "anlatim": {
+  "araclar": [
+   "muzik",
+   "yok"
+  ],
+  "dil": "Belirsiz. Karede altyazı veya diyalog yazısı görünmüyor. Hikaye görüntü ve müzikle anlatılıyor olabilir, ama ses duyulmadığı için emin değilim.",
+  "ozet": "Karlı bir gecede pencerenin dışında kalan yoksul beyaz yavru kedi, sıcak evde TV izleyen kedilere bakar. Turuncu kardeşi onu teselli eder, kafede garsonluk işi bulur, para kazanır ve sonunda ikisi de kendi TV'lerinin başında oturur."
+ },
+ "hikaye": {
+  "oncul": "Karlı bir Noel gecesinde, giysisi yırtık beyaz yavru kedi pencerenin dışından içerideki sıcak evi ve TV izleyen kedileri seyreder. Kardeşi turuncu kedidir. Yoksul, harap bir yerde kalırlar.",
+  "istek": "Evlerine bir TV alıp o sıcak izleme anına ulaşmak.",
+  "ihtiyac": "Yoksulluğun yarattığı dışlanmışlık ve yalnızlık hissinin geçmesi, birlikte olma ve aidiyet. Karede açıkça söylenmiyor, görüntüden çıkarım.",
+  "donus": "Turuncu kedi işe girip para kazanır. Para kazanması hediyeye ve kendi TV'lerine dönüşür. Beyaz yavrunun gözleri kapatılıp sürpriz yapılır.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 8.2,
+    "ne_olur": "Beyaz yavru kedi karlı pencerenin dışından içerideki Noel ağacını ve TV izleyen kedileri izler. Dışarıda kalmışlığı hemen görülür."
+   },
+   {
+    "ad": "baski",
+    "bas": 8.2,
+    "son": 20.7,
+    "ne_olur": "Yavru ağlar, karlı sokakta kartonun yanında turuncu kardeşine sarılır. Soğuk ve çaresizlik vurgulanır."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 20.7,
+    "son": 32.1,
+    "ne_olur": "Harap evde koltukta turuncu kedi beyaz yavruyu teselli eder, uyutur ve sonra işe çıkar. Kapıda 'We are hiring' yazısı vardır."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 32.1,
+    "son": 44.5,
+    "ne_olur": "Turuncu kedi kafede işe alınır, önlük giyer ve kahve servis eder."
+   },
+   {
+    "ad": "odul",
+    "bas": 44.5,
+    "son": 52.9,
+    "ne_olur": "Maaşını alır. Eve dönüp beyaz yavrunun gözlerini kapatarak sürpriz yapar."
+   },
+   {
+    "ad": "donus",
+    "bas": 52.9,
+    "son": 60.7,
+    "ne_olur": "Noel ağacı ve hediye kutusu görünür. İkisi kanepede yan yana, mutlu oturur."
+   },
+   {
+    "ad": "kapanis",
+    "bas": 60.7,
+    "son": 64.3,
+    "ne_olur": "İki kedi sobanın yandığı harap odada kendi TV'lerini yan yana izler. Başlangıçtaki dışarıdan bakış, içeride birlikte izlemeye dönüşmüş olur."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "anlati",
+  "aciklama": "Doğrusal hikaye. Yoksulluk ve dışlanmışlık, kardeş teselli, iş bulma, maaş, sürpriz ve TV başında birlikte olma sırasıyla ilerler. Duygusal ton hüzünden sıcaklığa geçer.",
+  "basamaklar": []
+ },
+ "kesmeler": [
+  {
+   "zaman": 6.63,
+   "tur": "sert",
+   "neden": "Pencere dışındaki kedi planından yakın plana geçilir. Yavrunun yüzü ve duygusu öne çıkar."
+  },
+  {
+   "zaman": 8.17,
+   "tur": "acilim",
+   "neden": "Dışarıdaki sahne yakın plana açılır ve hüzün başlar."
+  },
+  {
+   "zaman": 20.73,
+   "tur": "zaman_atlama",
+   "neden": "Karanlık kapı geçişiyle sokaktan eve geçilir."
+  },
+  {
+   "zaman": 24.57,
+   "tur": "ayni_kadraj_yeni_durum",
+   "neden": "Aynı koltukta kedi uyur. Ardından turuncu kedi iş aramaya gider."
+  },
+  {
+   "zaman": 32.07,
+   "tur": "sert",
+   "neden": "Kapıdan kafenin içine geçilir ve iş görüşmesi başlar."
+  },
+  {
+   "zaman": 42.23,
+   "tur": "zaman_atlama",
+   "neden": "Çalışma günü özetlenir ve maaş anına geçilir."
+  },
+  {
+   "zaman": 44.53,
+   "tur": "sert",
+   "neden": "Maaş alma sahnesine kesilir ve ödül anı başlar."
+  },
+  {
+   "zaman": 52.9,
+   "tur": "zaman_atlama",
+   "neden": "Noel ağacı ve hediye sahnesine geçilir."
+  },
+  {
+   "zaman": 60.7,
+   "tur": "sert",
+   "neden": "Kapanış planında TV başında birlikte izleme gösterilir."
+  }
+ ],
+ "ekran_yazisi": [
+  "WE ARE HIRING - WAITER WANTED",
+  "@mpminds"
+ ],
+ "tekrar_eden_kalip": "Sevimli, savunmasız iki yavru hayvan karakteri (kardeşler) seç ve açılışta 'dışarıdan bakan' bir istek kur: sıcak bir evde TV izleyen gruba karlı pencereden bakan yoksul yavru. Sonra hüzünlü baskı sahnesi (ağlama, sarılma, soğuk sokak), kardeşin teselli etmesi ve fedakârca işe çıkması gelir. Ardından 'iş buldu, çalıştı, maaş aldı' adımlarını hızlıca göster. Sürpriz ve ödül sahnesi olarak göz kapatma, hediye, Noel ağacı kullan. Başlangıçtaki imgeyi tersine çevirerek bitir: iki kardeş kendi TV'lerinin önünde birlikte oturur. Yapay zekâ üretimi, dikey, sinematik, düşük diyaloglu ve müzik ağırlıklı olsun. Her sahne 4-12 sn olsun, kısa geçişlerle duygusal bir yay oluşsun."
+}

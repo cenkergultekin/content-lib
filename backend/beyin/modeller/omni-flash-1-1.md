@@ -4,9 +4,9 @@ ad: omni-flash-1-1
 endpoint: google/gemini-omni-flash/v1.1/image-to-video
 gorev: klip
 girdi: kare
-fiyat: "0.03 $/sn hesap fiyatı (720p katmanı); 1.2 sürümü 0.0273 $/sn"
+fiyat: "şemada 0.03 $/sn; 2026-11-28 ölçümü 32 sn + 6 seedream = 3,40 $, yani klip ~0,10 $/sn"
 sure: "tamsayı 3-10 sn, varsayılan 8"
-ses: bilinmiyor
+ses: "var, klip kendi sesiyle gelir (2026-11-28 denemesi)"
 negative_prompt: hayir
 prompt_yapisi: serbest
 durum: aday
