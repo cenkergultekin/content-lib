@@ -6,6 +6,7 @@ import { coz, baglam, denetle, tur as turMd, type Cozum } from "./beyinler";
 import { yaz, jsonAl, LLM } from "./llm";
 import { cozumle, type Analiz } from "./cozumle";
 import { videoYolu } from "./kaynak";
+import { KARAKTER_TASARIMI, karakterAbsurtizmi, seedreamEdit } from "./karakter";
 
 export type Adim = { ad: string; model: string; girdi: string };
 
@@ -84,7 +85,9 @@ export async function senaryoYaz(b: Beyin, c: Cozum, ek = ""): Promise<Senaryo> 
   if (videoYolu(b.kayit.id)) analiz = await cozumle(b.kayit).catch(() => null);
   const kural = c.kurallar.find((k) => k.ad === "senaryo")?.govde ?? "";
   const cevap = await yaz(
-    `Kısa dikey viral video senaristisin. Tür beynindeki "Senaryo kalıbı" bölümüne ve senaryo kurallarına uyarak, verilen viral örneğin yapısını koruyan ama konusu yeni ve özgün bir senaryo yaz. Örneği kopyalama; kalıbı kopyala.
+    `Kısa dikey viral video senaristisin. Tür beynindeki "Senaryo kalıbı" bölümüne ve senaryo kurallarına uyarak, verilen viral örneğin yapısını koruyan ama konusu ve oyuncu kadrosu özgün bir senaryo yaz. Referanstaki kahramanın işlevini başka bir hayvan, gıda veya nesneyle kur.
+
+${karakterAbsurtizmi(turAd)}
 
 # Tür beyni (${turAd})
 ${c.tur.govde}
@@ -124,7 +127,7 @@ ${ek}` : ""}`,
 export function sistemPromptu(c: Cozum, senaryo?: Senaryo) {
   const h3 = c.klip.veri.prompt_yapisi === "h3-uc-alan";
   const referans = c.klip.veri.girdi === "referans";
-  return `Kısa dikey video yönetmenisin. Aşağıdaki tür beynine, model MD'lerine ve kurallara harfiyen uyarak bu formatın yeni ve özgün bir varyasyonu için storyboard yaz.
+  return `Kısa dikey video yönetmenisin. Aşağıdaki tür beynine, model MD'lerine ve kurallara harfiyen uyarak bu formatın yeni ve özgün bir varyasyonu için storyboard yaz. ${KARAKTER_TASARIMI}
 
 ${baglam(c)}
 
@@ -132,10 +135,10 @@ ${senaryo ? `# Senaryo (sahneler buradan çıkar)
 ${JSON.stringify({ baslik: senaryo.baslik, oncul: senaryo.oncul, donus: senaryo.donus, ilerleme: senaryo.ilerleme, sure: senaryo.sure, vuruslar: senaryo.vuruslar })}
 
 ` : ""}# Çıktı
-${senaryo ? `Sahneler senaryodaki vuruşlardan çıkar ve toplam süre senaryonun süresine (${senaryo.sure} sn) yakındır. Bir vuruş klip modelinin süre sınırını aşıyorsa aynı kadrajda yeni durum olarak birden çok sahneye bölünür. Her sahne hangi vuruşa ait olduğunu (vurus) ve kendisinden sonraki kesmeyi (kesme) taşır; ekran_yazisi ve seslendirme senaryodan gelir.` : "4-6 sahne, toplam 8-15 sn."} Kare modeli: ${c.kare.ad}. Klip modeli: ${c.klip.ad}.
+${senaryo ? `Sahneler senaryonun seçtiği tuhaflığı ve sonuçlarını korur. Sahneler senaryodaki vuruşlardan çıkar ve toplam süre senaryonun süresine (${senaryo.sure} sn) yakındır. Bir vuruş klip modelinin süre sınırını aşıyorsa aynı kadrajda yeni durum olarak birden çok sahneye bölünür. Her sahne hangi vuruşa ait olduğunu (vurus) ve kendisinden sonraki kesmeyi (kesme) taşır; ekran_yazisi ve seslendirme senaryodan gelir.` : "4-6 sahne, toplam 8-15 sn."} Kare modeli: ${c.kare.ad}. Klip modeli: ${c.klip.ad}.
 - kare_prompt: İngilizce, kare modelinin "Prompt yapısı" bölümündeki şablonda; sahnenin sabit durumu; yazı yok.
 - klip_prompt: İngilizce, klip modelinin "Prompt yapısı" bölümündeki şablonda${h3 ? ` (üç alan, satır başlarında${referans ? ", preamble yok; karakterler karakterler dizisindeki sırayla Image 1, Image 2 diye anılır ve her sahnede mutlak tarifleriyle yeniden yazılır" : ", i2v preamble ile"})` : ""}; tek kesintisiz hareket.${referans ? `
-- karakterler: 1-3 karakter; her biri için ad, kısa Türkçe tarif ve sheet_prompt (kare modelinin yapısında İngilizce karakter sayfası: aynı karakterin önden, yandan ve arkadan tam boy görünüşü, düz nötr zemin, yazı yok).` : ""}
+- karakterler: 1-3 karakter; her biri için ad, kısa Türkçe tarif ve sheet_prompt (İngilizce karakter tarifi: tür veya nesne, yüz ve gövde malzemesi, oran, renk, kostüm, ayırt edici ayrıntılar; görünüşleri üretim katmanı kurar). kare_prompt ve klip_prompt her karakteri aynı ad ve malzemeyle tarif eder.` : ""}
 - capa: sonraki sahneye taşınan süreklilik çapası, mutlak sözlerle.
 - ekran_yazisi: kompozite gidecek yazı ya da sayaç (zaman damgasıyla) ya da boş.
 - sure: klip modelinin süre kuralına uyan sayı.
@@ -156,7 +159,7 @@ export async function storyboardYaz(b: Beyin, ezme: Parameters<typeof coz>[1] = 
   const sb = jsonAl<{ baslik: string; kanca: string; karakterler?: Karakter[]; sahneler: Sahne[] }>(cevap, "{", "}");
   const saniye = sb.sahneler.reduce((a, s) => a + Number(s.sure || 0), 0);
   const tahmini =
-    sb.sahneler.length * gorselFiyati(c.kare.veri.fiyat) +
+    (sb.sahneler.length + (seedreamEdit(c.kare.veri.endpoint) ? 2 * (sb.karakterler?.length ?? 0) : 0)) * gorselFiyati(c.kare.veri.fiyat) +
     saniye * saniyeFiyati(c.klip.veri.fiyat) +
     (c.ses && c.ses.veri.gorev === "ses" ? saniye * saniyeFiyati(c.ses.veri.fiyat) : 0);
   return {

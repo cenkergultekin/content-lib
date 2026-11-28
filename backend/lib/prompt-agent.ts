@@ -8,6 +8,7 @@ import { BACKEND_ROOT, TRENDS_DIR } from "../config.mjs";
 import { coz, baglam, denetle, type Cozum } from "./beyinler";
 import { gorselFiyati, saniyeFiyati } from "./pipeline";
 import { yazDetay, jsonAl, LLM, type Kullanim } from "./llm";
+import { KARAKTER_TASARIMI, karakterAbsurtizmi, seedreamEdit } from "./karakter";
 import { SABLONLAR, type Sablon } from "./sablonlar";
 
 // Varsayılan LLM katmanı (Sonnet, orta efor; Cenker kararı). Ucuz deneme için PROMPT_AGENT_MODEL ile Haiku verilebilir.
@@ -146,7 +147,7 @@ export function sablondanTemplate(s: Sablon): Template {
     shots: Math.min(4, s.cekimler.length),
     length_s: s.sure,
     max_parts: s.parca,
-    structure: `${s.kalip} Characters: ${s.karakter}. Story in plain words: ${s.hikaye} Edit logic: ${s.kurgu} Viral examples run ${s.viral_sure}; the full story is ${s.parca} clip(s) of ${s.sure} s, this call writes the first clip from the first beats, in order.`,
+    structure: `${s.kalip} Reference cast samples (use their design language, invent a different cast): ${s.karakter}. Reference story in plain words: ${s.hikaye} Edit logic: ${s.kurgu} Viral examples run ${s.viral_sure}; the full story is ${s.parca} clip(s) of ${s.sure} s, this call writes the first clip from the first beats, in order.`,
     visual_style: look,
     caption_pattern: !s.altyazi
       ? null
@@ -275,6 +276,9 @@ export function buildRequest(topic: Topic, template: Template, brand: Brand | nu
 - Keep the TEMPLATE's structure, visual style, caption pattern and sound. Put the TOPIC into it. A topic survives a change of format; the template accepts any story.
 - One shot = one continuous movement in the video prompt. No transition verbs ("becomes", "turns into", "transforms") inside a shot.
 - Image prompts never contain on-screen text, captions, counters or logos drawn as text; text is added in compositing. Write a clean plate.
+- Character design: ${KARAKTER_TASARIMI}
+- Story invention: ${karakterAbsurtizmi(template.id)}
+- Public figure detail: If the user explicitly asks for a public figure in a story, translate the recognisable cues into the template's own fictional material. In a nonhuman design retain the animal or object anatomy and surface.
 - Repeat every recurring character or object with the same absolute description in every prompt (same words for material, color, size).
 - Hook in the first second; the video must make sense on mute.
 - Consistency: captions, counters and voiceover describe what is on screen in THAT shot (never ahead of the story); numbers must add up (e.g. 4 straight cuts make 5 pieces); each shot's sound line must agree with its video prompt; a costume or prop change stays changed in later prompts.
@@ -284,10 +288,10 @@ export function buildRequest(topic: Topic, template: Template, brand: Brand | nu
 ${c.klip.ad.startsWith("omni") ? `- Omni safety filter: a girl or child-looking character in danger gets the clip refused (and still billed). Give such characters gender-neutral names, refer to them by name instead of she/her, keep danger cartoonish ("cartoon arc", "plops into"), no hugging or kissing (use high-five). Packaging and products are "plain unbranded", never a real brand.
 ` : ""}- Visual style comes from the TEMPLATE. Where a model file's example says "Live-action, cinematic" or another look, write the template's look instead (e.g. "Glossy 3D animated").${c.klip.veri.prompt_yapisi === "h3-uc-alan" ? `
 - video_prompt is exactly three lines joined with "\n", each starting with its label: "integrated_multimodal_description: ...\noverall_soundscape: ...\nnon_diegetic_music: ...". Never drop the first label.` : ""}
-- Public figures: if the topic is about a real person, use the real likeness in image_prompt (playful, clearly AI). For each shot that shows that person, ALSO write image_prompt_stand_in with an iconic stand-in (signature clothing / props / silhouette, no face likeness, no name) to use only if a model refuses the face; leave it "" for shots without the person. Scandal topics stay satire or narrator style. Fill public_figure with name, approach and stand_in (one sentence describing the stand-in look).
+- Public figures: only if the topic explicitly calls for a version of a real person, use clearly stylized design cues in image_prompt (playful, clearly AI). A nonhuman design keeps its own face material. For each shot that shows that person, ALSO write image_prompt_stand_in with an iconic stand-in (signature clothing / props / silhouette, no face likeness, no name) to use only if a model refuses the face; leave it "" for shots without the person. Scandal topics stay satire or narrator style. Fill public_figure with name, approach and stand_in (one sentence describing the stand-in look).
 - Safety tiers: "skip" for tragedies, wars, armed conflicts, deaths, disasters, minors in danger, sexual content, and (in TR) domestic political figures. "satire_only" for scandals and divisive public figures. Otherwise "allow". If you judge "skip", return shots [] and idea fields empty.${topic.tier === "satire_only" ? "\n- This topic is tier satire_only: keep it clearly satirical or narrator-style, no realistic depiction of wrongdoing." : ""}
 - Template accepts "${template.accepts}" topics. ${template.accepts === "none" ? "This template has no story slot: the topic only becomes a light visual motif." : ""} Score fit 1-5 (does the joke/story work in this format) and say why in one sentence.
-${referenceRoute ? "- The video model is reference-to-video and only gets character images (no storyboard): list the 1-3 recurring characters in characters[] in order of first appearance (they become Image 1, Image 2, ...). sheet_prompt: one character, full body, facing camera, plain light grey background, no text, in the template's look; material, color and outfit in absolute words. In video_prompt call them \"<name> (Image N)\" the first time in each shot." : "- characters[] may be empty; list recurring characters only if they appear in more than one shot."}
+${referenceRoute ? "- The video model is reference-to-video and only gets character images (no storyboard): list the 1-3 recurring characters in characters[] in order of first appearance (they become Image 1, Image 2, ...). sheet_prompt: describe only this original character in English, including species or key object, proportions, facial material, color, outfit and visible continuity details, in absolute words. The renderer handles the page and studio. In video_prompt call them \"<name> (Image N)\" the first time in each shot." : "- characters[] may be empty; list recurring characters only if they appear in more than one shot."}
 ${brand ? `
 # Brand
 Allowed style${styles.length > 1 ? "s (pick the one that fits this topic + template best)" : ""}: ${styles.map((s) => `${s}: ${STYLE_TEXT[s]}`).join(" | ")}
@@ -302,7 +306,7 @@ ${baglam(c)}
 
 # Output
 Only JSON, no prose:
-{"safety":{"tier":"allow|satire_only|skip","reason":""},"fit":{"score":1,"why":""},"idea":{"title":"","logline":"one sentence","hook":"what happens in second 0-1"},"characters":[{"name":"","look":"","sheet_prompt":""}],"shots":[{"n":1,"start_s":0,"end_s":4,"duration_s":4,"beat":"hook|setup|escalation|twist|payoff","action":"what the camera sees, one change","camera":"","on_screen_text":"","image_prompt":"","image_prompt_stand_in":"","video_prompt":"","sound":"","continuity":"what carries into the next shot, absolute words","brand_moment":""${mascot ? ',"mascot_in_shot":false,"mascot_role":null,"references_to_use":[],"why_mascot_fits":""' : ""}}],"caption":${template.caption_pattern ? '{"pattern":"","lines":[{"shot":1,"text":""}]}' : "null"},"sound":{"mode":"template-trend-sound|voiceover|native-audio","track_hint":"","voiceover":[{"shot":1,"text":""}],"sfx":[],"mute_model_audio":true},"brand":${brand ? '{"style":"","how":""' + (mascot ? ',"mascot_reason":""' : "") + "}" : "null"},"public_figure":${'{"name":"","approach":"real likeness first, stand-in if refused","stand_in":""} or null'},"post_text":"post description, max 150 chars, 3-5 hashtags, ends with #AI"}`;
+{"safety":{"tier":"allow|satire_only|skip","reason":""},"fit":{"score":1,"why":""},"idea":{"title":"","logline":"one sentence","hook":"what happens in second 0-1"},"characters":[{"name":"","look":"","sheet_prompt":""}],"shots":[{"n":1,"start_s":0,"end_s":4,"duration_s":4,"beat":"hook|setup|escalation|twist|payoff","action":"what the camera sees, one change","camera":"","on_screen_text":"","image_prompt":"","image_prompt_stand_in":"","video_prompt":"","sound":"","continuity":"what carries into the next shot, absolute words","brand_moment":""${mascot ? ',"mascot_in_shot":false,"mascot_role":null,"references_to_use":[],"why_mascot_fits":""' : ""}}],"caption":${template.caption_pattern ? '{"pattern":"","lines":[{"shot":1,"text":""}]}' : "null"},"sound":{"mode":"template-trend-sound|voiceover|native-audio","track_hint":"","voiceover":[{"shot":1,"text":""}],"sfx":[],"mute_model_audio":true},"brand":${brand ? '{"style":"","how":""' + (mascot ? ',"mascot_reason":""' : "") + "}" : "null"},"public_figure":${'{"name":"","approach":"stylized design cues, stand-in if refused","stand_in":""} or null'},"post_text":"post description, max 150 chars, 3-5 hashtags, ends with #AI"}`;
 
   const user = `# TOPIC
 ${JSON.stringify(topic, null, 1)}
@@ -375,7 +379,7 @@ export function endWithAiTag(t: string) {
 
 // Medya: karakter görselleri (storyboard karesi yok) + tek klip.
 export function estimateMediaUsd(seconds: number, c: Cozum, characters = 0) {
-  return Math.round((characters * gorselFiyati(c.kare.veri.fiyat) + seconds * saniyeFiyati(c.klip.veri.fiyat)) * 100) / 100;
+  return Math.round((characters * (seedreamEdit(c.kare.veri.endpoint) ? 2 : 1) * gorselFiyati(c.kare.veri.fiyat) + seconds * saniyeFiyati(c.klip.veri.fiyat)) * 100) / 100;
 }
 
 // Tek klip prompt'u: başlık + karakterler + her çekim "Shot N, a to b seconds." paragrafı + ses.

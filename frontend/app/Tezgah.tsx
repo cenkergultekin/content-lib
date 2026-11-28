@@ -193,6 +193,17 @@ export default function Tezgah({ satirlar, ilkTur }: {
                   {u.uyarilar?.length ? <span title={u.uyarilar.join("\n")}>  {u.uyarilar.length} uyarı</span> : null}
                 </p>
               ) : null}
+              {u.hata ? <p role="alert">{u.hata}</p> : null}
+              {(u.karakterler ?? []).some((ch) => ch.sheet?.gorsel) && (
+                <div className="karakter-sayfalari">
+                  {u.karakterler?.map((ch) => ch.sheet?.gorsel && (
+                    <a key={ch.ad} href={ch.sheet.gorsel} target="_blank" rel="noreferrer">
+                      <img src={ch.sheet.gorsel} alt="" />
+                      {ch.ad}
+                    </a>
+                  ))}
+                </div>
+              )}
               <div className="sahneler">
                 {u.sahneler.map((sh, i) => (
                   <figure key={i} className="sahne" title={`${sh.ne_olur}
