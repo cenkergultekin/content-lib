@@ -91,6 +91,15 @@ if (a["yalniz-karakter"]) process.exit(0);
 // 2) Storyboard (isteğe bağlı, varsayılan kapalı): yalnız kullanıcı onayı için, video modeline gönderilmez.
 // Konu "satire_only" (orta risk) ise storyboard otomatik çıkar ve onay gelene kadar video üretilmez.
 const orta = p.safety?.tier === "satire_only";
+
+// Sahneye özel ek referans (ör. laptop ekranındaki arayüz): paket.ek_referans = [{ shots: [2, 3], file: "...png", label: "the laptop screen" }].
+// Karakter referanslarından sonra eklenir; prompta "Image N is <label>" yazılır.
+type EkRef = { shots: number[]; file: string; label: string };
+const ekRefler = ((p as unknown as { ek_referans?: EkRef[] }).ek_referans ?? []).filter((e) => existsSync(e.file));
+function ekRef(shot: Shot, ilk: number) {
+  const ekler = ekRefler.filter((e) => e.shots.includes(shot.n));
+  return { uri: ekler.map((e) => refUri(e.file)), not: ekler.map((e, i) => ` Image ${ilk + i + 1} is ${e.label}; show it exactly as in that image.`).join("") };
+}
 async function storyboard() {
   const edit = seedreamEdit(IMG) ?? IMG.replace(/text-to-image$/, "edit");
   const refler = refDosya.map((on, i) => {
@@ -102,8 +111,10 @@ async function storyboard() {
   const kareler = await karakterPartileri(p.shots, async (s) => {
     const hedef = kareninYolu(s);
     if (existsSync(hedef)) return hedef;
-    const prompt = `${s.image_prompt} Vertical 9:16. Each reference is one character turnaround, not multiple characters. Render a single full-frame story still, never a grid or repeated copies. Preserve material, face and outfit from the references.`;
-    const girdi = refler.length ? { image_urls: refler } : {};
+    const ek = ekRef(s, refler.length);
+    const prompt = `${s.image_prompt} Vertical 9:16. Each character reference is one character turnaround, not multiple characters. Render a single full-frame story still, never a grid or repeated copies. Preserve material, face and outfit from the references.${ek.not}`;
+    const tum = [...refler, ...ek.uri];
+    const girdi = tum.length ? { image_urls: tum } : {};
     const r = await calis(refler.length ? edit : IMG, { prompt, ...girdi, image_size: "portrait_16_9" });
     if (!r.images?.[0]?.url) throw new Error(`Storyboard karesi dönmedi: ${s.n}`);
     renameSync(await indir(r.images[0].url, `${hedef}.${randomUUID()}.part`), hedef);
@@ -206,7 +217,8 @@ async function sahneUret(endpoint: string, shot: Shot) {
     return render(endpoint, fluxGirdisi(fluxPrompt(shot), refUri(kareninYolu(shot)), SAHNE_SN));
   }
   const tek = { ...shot, start_s: 0, end_s: SAHNE_SN, duration_s: SAHNE_SN };
-  return render(endpoint, klipGirdisi(endpoint, clipPrompt({ shots: [tek], characters: p.characters }, p.input.template), refler, SAHNE_SN));
+  const ek = ekRef(shot, refler.length);
+  return render(endpoint, klipGirdisi(endpoint, clipPrompt({ shots: [tek], characters: p.characters }, p.input.template) + ek.not, [...refler, ...ek.uri], SAHNE_SN));
 }
 if (cekimBazli) {
   const primary = p.route.video_endpoint;
