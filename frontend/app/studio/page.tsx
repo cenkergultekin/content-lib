@@ -37,7 +37,7 @@ export default function Login() {
       <div className="entry-demo">
         <button type="button" className="demo-bar" disabled={!!busy} onClick={() => go(ADMIN_DEMO, "demo")}>
           <PixelField />
-          <span className="demo-bar-label">{busy === "demo" ? <span className="spin" /> : "Admin"}</span>
+          <span className="demo-bar-label">{busy === "demo" ? <span className="spin" /> : "fal"}</span>
         </button>
       </div>
     </form>
