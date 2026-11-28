@@ -1,7 +1,10 @@
 "use client";
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import type { Beyin } from "@/lib/brain";
 import type { Adim } from "@/lib/pipeline";
+
+const Studyo = dynamic(() => import("./Studyo"), { ssr: false });
 
 type Satir = Beyin & { video: boolean; recete: Adim[] | null };
 
@@ -21,18 +24,47 @@ const tur = (k: string) => TUR[k] ?? k.replace(/-/g, " ");
 const MODEL = (m: string) => m.split("/").filter((p) => !/^(fal-ai|bytedance|text-to-image|image-to-video|edit)$/.test(p)).join(" ");
 const ilkCumle = (s?: string) => (s ?? "").split(/[.;]/)[0];
 
-function Video({ id, oynat }: { id: string; oynat?: boolean }) {
+// Afiş paleti: zemin, şekil
+const RENK: [string, string][] = [
+  ["#d2491e", "#241a17"],
+  ["#2747a8", "#f4efe6"],
+  ["#e3a224", "#241a17"],
+  ["#241a17", "#d2491e"],
+  ["#8fc3b3", "#2747a8"],
+  ["#e98aa2", "#241a17"],
+  ["#f4efe6", "#2747a8"],
+  ["#5c6b2e", "#e3a224"],
+];
+
+// Geometrik pencereler: viral video bu şekillerin içinden görünür
+const svg = (s: string) => `url("data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'>${s}</svg>`)}")`;
+const SEKIL = [
+  svg("<path d='M15 100V45a35 35 0 0 1 70 0v55z'/>"),
+  svg("<circle cx='50' cy='50' r='40'/>"),
+  svg("<path d='M10 90a40 40 0 0 1 80 0zM10 50a40 40 0 0 1 80 0z'/>"),
+  svg("<path d='M50 8C80 30 80 70 50 92 20 70 20 30 50 8z'/>"),
+  svg("<path d='M0 0h50v50H0zM50 50h50v50H50z'/>"),
+  svg("<path d='M50 2l9 30 31-6-22 22 22 22-31-6-9 30-9-30-31 6 22-22-22-22 31 6z'/>"),
+  svg("<path d='M8 10h16v80H8zM34 10h16v80H34zM60 10h16v80H60zM86 10h8v80h-8z'/>"),
+  svg("<path d='M0 100V60a50 50 0 0 1 100 0v40zM20 40a30 30 0 0 1 60 0z'/>"),
+];
+
+function Pencere({ id, sekil, oynat }: { id?: string; sekil: string; oynat?: boolean }) {
   return (
-    <video
-      src={`/api/video/${id}#t=1`}
-      muted
-      loop
-      playsInline
-      preload="metadata"
-      autoPlay={oynat}
-      onMouseEnter={(e) => e.currentTarget.play()}
-      onMouseLeave={(e) => !oynat && e.currentTarget.pause()}
-    />
+    <span className="pencere" style={{ maskImage: sekil, WebkitMaskImage: sekil }}>
+      {id ? (
+        <video
+          src={`/api/video/${id}#t=1`}
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          autoPlay={oynat}
+          onMouseEnter={(e) => e.currentTarget.play()}
+          onMouseLeave={(e) => !oynat && e.currentTarget.pause()}
+        />
+      ) : null}
+    </span>
   );
 }
 
@@ -43,8 +75,8 @@ export default function Tezgah({ satirlar }: { satirlar: Satir[] }) {
     for (const s of gun1) m.set(s.kayit.kategori, [...(m.get(s.kayit.kategori) ?? []), s]);
     return [...m.entries()]
       .filter(([, l]) => l.length >= 3)
-      .map(([ad, l]) => ({ ad, l, vitrin: l.find((x) => x.video), en: Math.max(...l.map((x) => x.izlenme)) }))
-      .sort((a, b) => b.l.length - a.l.length);
+      .sort((a, b) => b[1].length - a[1].length)
+      .map(([ad, l], i) => ({ ad, l, i, vitrin: l.find((x) => x.video), en: l.reduce((a, x) => (x.izlenme > a.izlenme ? x : a)) }));
   }, [gun1]);
 
   const [secTur, setSecTur] = useState<string | null>(null);
@@ -52,60 +84,70 @@ export default function Tezgah({ satirlar }: { satirlar: Satir[] }) {
   const [recete, setRecete] = useState(false);
 
   const t = turler.find((x) => x.ad === secTur);
-  const s = gun1.find((x) => x.kayit.id === secId);
+  const s = t?.l.find((x) => x.kayit.id === secId);
   const geri = () => (s ? (setSecId(null), setRecete(false)) : setSecTur(null));
+  const renk = t ? RENK[t.i % RENK.length] : RENK[0];
 
   return (
-    <main className="sahne">
-      {(t || s) && (
-        <button className="geri" aria-label="geri" onClick={geri}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
-            <path d="M15 5l-7 7 7 7" />
-          </svg>
-        </button>
-      )}
+    <main className="sayfa">
+      <header className="ust">
+        {t ? (
+          <button className="geri" aria-label="geri" onClick={geri}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M15 5l-7 7 7 7" />
+            </svg>
+          </button>
+        ) : null}
+        <span className="marka">content brain</span>
+      </header>
 
       {!t && (
-        <section className="duvar" aria-label="content type">
-          {turler.map((x) => (
-            <button key={x.ad} className="karo" onClick={() => setSecTur(x.ad)}>
-              {x.vitrin ? <Video id={x.vitrin.kayit.id} oynat /> : <span className="isik" />}
-              <span className="ad">{tur(x.ad)}</span>
-              <span className="alt">{x.l.length}</span>
-            </button>
-          ))}
+        <section className="izgara" aria-label="content type">
+          {turler.map((x) => {
+            const [zemin, sekilRenk] = RENK[x.i % RENK.length];
+            return (
+              <button key={x.ad} className="afis" style={{ background: zemin, color: sekilRenk }} onClick={() => setSecTur(x.ad)}>
+                <span className="golge" style={{ maskImage: SEKIL[x.i % SEKIL.length], WebkitMaskImage: SEKIL[x.i % SEKIL.length], background: sekilRenk }} />
+                <Pencere id={x.vitrin?.kayit.id} sekil={SEKIL[x.i % SEKIL.length]} oynat />
+                <span className="kunye">
+                  <b>{tur(x.ad)}</b>
+                  <span>{x.l.length}</span>
+                  <span>{x.en.kayit.views}</span>
+                </span>
+              </button>
+            );
+          })}
         </section>
       )}
 
       {t && !s && (
-        <section className="seri" aria-label={tur(t.ad)}>
-          <h1>{tur(t.ad)}</h1>
-          <div className="serit">
+        <section className="seri">
+          <h1 style={{ color: renk[0] === "#f4efe6" ? "#241a17" : renk[0] }}>{tur(t.ad)}</h1>
+          <div className="baskilar">
             {t.l.map((x) => (
-              <button key={x.kayit.id} className="karo kucuk" onClick={() => setSecId(x.kayit.id)}>
-                {x.video ? <Video id={x.kayit.id} /> : <span className="isik" />}
-                <span className="alt">{x.kayit.views}</span>
+              <button key={x.kayit.id} className="baski" onClick={() => setSecId(x.kayit.id)} style={{ background: renk[0] }}>
+                {x.video ? (
+                  <video src={`/api/video/${x.kayit.id}#t=1`} muted loop playsInline preload="metadata" onMouseEnter={(e) => e.currentTarget.play()} onMouseLeave={(e) => e.currentTarget.pause()} />
+                ) : (
+                  <span className="bos-baski" style={{ maskImage: SEKIL[t.i % SEKIL.length], WebkitMaskImage: SEKIL[t.i % SEKIL.length], background: renk[1] }} />
+                )}
+                <span className="etiket">{x.kayit.views}</span>
               </button>
             ))}
           </div>
         </section>
       )}
 
-      {s && (
-        <section className="numune">
-          {s.video && (
-            <div className="fon" aria-hidden>
-              <Video id={s.kayit.id} oynat />
-            </div>
-          )}
-          <div className="cerceve">{s.video ? <Video id={s.kayit.id} oynat /> : <span className="isik" />}</div>
-          <div className="okuma">
-            <p className="izlenme">{s.kayit.views}</p>
+      {s && t && (
+        <section className="naturmort">
+          <Studyo src={s.video ? `/api/video/${s.kayit.id}` : null} renk={renk[0] === "#f4efe6" ? "#2747a8" : renk[0]} />
+          <div className="vaat">
+            <p className="sayi">{s.kayit.views}</p>
             {s.kayit.outlier ? <p className="kat">{s.kayit.outlier}× medyan</p> : null}
             <p className="kanca">{ilkCumle(s.kayit.hook_0_3s?.visual || s.kayit.concept)}</p>
             <p className="durum">{s.yapilabilirlik}</p>
             {!recete ? (
-              <button className="eylem" onClick={() => setRecete(true)}>
+              <button className="eylem" style={{ background: renk[0] === "#f4efe6" ? "#2747a8" : renk[0] }} onClick={() => setRecete(true)}>
                 reçete
               </button>
             ) : (

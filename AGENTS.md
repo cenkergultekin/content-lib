@@ -2,7 +2,7 @@
 
 Kasa: `C:/Users/gulte/Documents/Obsidian Vault`. Akış `beceriler/hackathon/SKILL.md`, proje `projeler/fal-hackathon/fal-hackathon.md`, durum `gunluk-fal-hackathon.md`. İş bitince oraya yazılır.
 
-- `dev/`: content brain uygulaması (Next.js, `npm run dev`, port 3220). `lib/kaynak.ts` havuzu `../creative/havuz/viral.jsonl`'den okur, `lib/brain.ts` kaydı okur ve gün 1 önceliğini verir (Haiku yalnız ham vidIQ metnini kayda çevirirken, `ANTHROPIC_API_KEY`), `lib/pipeline.ts` üretim reçetesi çıkarır, çalıştırmaz. Akış: tür duvarı, türün örnekleri, video ile beyin ve reçete. Tasarım: gece mavisi zemin, elektrik mavisi ışık, video sahnenin kendisi; az kelime.
+- `dev/`: content brain uygulaması (Next.js, `npm run dev`, port 3220). `lib/kaynak.ts` havuzu `../creative/havuz/viral.jsonl`'den okur, `lib/brain.ts` kaydı okur ve gün 1 önceliğini verir (Haiku yalnız ham vidIQ metnini kayda çevirirken, `ANTHROPIC_API_KEY`), `lib/pipeline.ts` üretim reçetesi çıkarır, çalıştırmaz. Akış: tür duvarı, türün örnekleri, video ile beyin ve reçete. Tasarım (design-eye: geometrik dizi, reklam, küçük figür): krem kâğıt zemin, her tür geometrik afiş ve video şeklin içinden görünür; video ekranı three.js stüdyo natürmortu (`app/Studyo.tsx`); az kelime.
 - `creative/`: creative track. fal SDK `@fal-ai/client@1.11.0-alpha.4` (agent metotları yalnız bu alpha'da; alpha.6 ve 1.11.0'da yok), fal MCP `creative/.mcp.json`.
   - `npm run uret -- "prompt"`: doğrudan model, varsayılan Z-Image Turbo.
   - `node --env-file=.env ajan.mjs "istek"`: fal Agent, `cenker-modeller` skill'i açık.
