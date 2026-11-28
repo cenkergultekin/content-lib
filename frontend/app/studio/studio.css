@@ -630,3 +630,30 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 .onb2 .obar{padding-inline:max(clamp(20px,4vw,48px),calc((100vw - 240px - 760px) / 2 + clamp(20px,4vw,48px)));padding-bottom:28px}
 @media(max-width:760px){.onb2 .obar{padding-inline:20px}}
 .onb2 .obar{background:linear-gradient(180deg,#fbf8f400,#fbf8f4 45%);padding-top:36px}
+
+/* Segmented progress, centered arrows, logo menu, compact brand name. */
+.steps-bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:420px;margin:0 auto clamp(36px,7vh,64px)}
+.steps-bar i{height:6px;border-radius:99px;background:#eee4da;position:relative;overflow:hidden}
+.steps-bar i.done{background:linear-gradient(90deg,#ffa36e,#f2622a)}
+.steps-bar i.cur{background:#f6dccb}
+.steps-bar i.cur::after{content:"";position:absolute;inset:0;width:55%;border-radius:inherit;background:linear-gradient(90deg,#ffa36e,#f2622a);box-shadow:0 0 10px #f2622a99;animation:step-pulse 2.4s ease-in-out infinite alternate}
+@keyframes step-pulse{from{width:35%}to{width:70%}}
+@media(prefers-reduced-motion:reduce){.steps-bar i.cur::after{animation:none}}
+.onb2 .obar{justify-content:center;gap:14px}
+.onb2 .obar .arrow-btn.next{width:64px;height:64px}
+.onb2 .obar .arrow-btn.next svg{width:24px;height:24px}
+.logo-wrap{position:relative}
+.logo-tile{border-style:dashed}
+.logo-tile.has{border:0;padding:0;box-shadow:0 1px 2px #3a1d0a14,0 14px 28px -16px #3a1d0a66}
+.logo-tile.has:hover{transform:translateY(-1px)}
+.logo-menu{position:absolute;top:calc(100% + 8px);left:0;z-index:20;min-width:150px;display:grid;padding:6px;border-radius:14px;background:#fffdfb;border:1px solid #eee3d9;
+  box-shadow:0 2px 6px #3a1d0a14,0 18px 40px -16px #3a1d0a59}
+.logo-menu button{border:0;background:none;text-align:left;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:500;color:#2a211c}
+.logo-menu button:hover{background:#faf3ec}
+.logo-menu .danger{color:#c2410c}
+.brand-id{align-items:center;gap:20px}
+.brand-name{display:grid;gap:6px;width:min(100%,340px)}
+.brand-name span{font-size:13px;font-weight:600;color:#7a6e66}
+.brand-name input{min-height:56px;border-radius:16px;border:1px solid #eadfd5;background:#fffdfb;padding:0 18px;font:600 20px var(--ts-disp),sans-serif;letter-spacing:-.01em;color:#1a1614;
+  box-shadow:0 1px 0 #fff inset,0 1px 2px #3a1d0a0d,0 8px 20px -14px #3a1d0a40}
+.brand-name input:focus{outline:none;border-color:#ff9a62;box-shadow:0 0 0 4px #ff9a6229}

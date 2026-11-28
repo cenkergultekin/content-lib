@@ -46,13 +46,13 @@ export default function Setup() {
           disabled={!open} aria-current={i === step ? "step" : undefined} onClick={() => go(i)}><i />{s[1]}</button>;
       })}</nav>
     <div className="obody">
-      <div className="prog"><i style={{ width: ((step + 1) / STEPS.length) * 100 + "%" }} /></div>
+      <div className="steps-bar" aria-hidden="true">{STEPS.map((s, i) => <i key={s[0]} className={i < step ? "done" : i === step ? "cur" : ""} />)}</div>
       <h1>{title}</h1>
       <Section k={k} b={b} set={set} opt={opt} />
       {err && <p className="err" style={{ marginTop: 12 }}>{err}</p>}
     </div>
     <div className="obar">
-      <button className="arrow-btn" aria-label="Previous step" disabled={step === 0} onClick={() => go(step - 1)}><Arrow back /></button>
+      {step > 0 && <button className="arrow-btn" aria-label="Previous step" onClick={() => go(step - 1)}><Arrow back /></button>}
       {last
         ? <button className="btn heat" disabled={!ok} onClick={next}>Start making videos</button>
         : <button className="arrow-btn next" aria-label="Next step" disabled={!ok} onClick={next}><Arrow /></button>}
