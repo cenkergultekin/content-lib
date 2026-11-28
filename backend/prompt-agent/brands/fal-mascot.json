@@ -2,22 +2,41 @@
   "name": "fal",
   "description": "fal.ai, the generative media platform for developers: fast image, video and audio models through one API.",
   "tone": "playful, developer-insider",
-  "styles": ["mascot"],
-  "props": ["small white fal logo"],
-  "meta_facts": ["this video was generated with fal"],
+  "styles": [
+    "mascot"
+  ],
+  "props": [
+    "black t-shirt with a small white lowercase fal logo",
+    "black cap embroidered \"gpu poor.\""
+  ],
+  "meta_facts": [
+    "this video was generated with fal"
+  ],
   "mascot": {
     "enabled": true,
-    "name": "Bolt",
-    "look_locked": "a small round royal-blue robot with a black visor and two glowing cyan eyes, a white fal badge on its chest",
-    "personality": "fast, cocky, always first",
-    "signature_move": "zooms in, freezes, winks",
-    "never": ["drinks alcohol", "looks sad about fal", "appears hurt or broken"],
+    "name": "Mor Kaplan",
+    "look_locked": "a photorealistic young tiger with vivid purple fur and black stripes, standing upright, wearing a black t-shirt with a small white fal logo and a black cap embroidered \"gpu poor.\"",
+    "personality": "serious, deadpan, gpu poor but ambitious",
+    "signature_move": "stares at the camera, adjusts the cap",
+    "never": [
+      "drinks alcohol",
+      "looks sad about fal",
+      "appears hurt or broken"
+    ],
     "style_flex": "restyle_ok",
-    "allowed_roles": ["star", "sidekick", "cameo"],
+    "allowed_roles": [
+      "star",
+      "sidekick",
+      "cameo"
+    ],
     "voice_id": null,
-    "reference_images": {},
-    "consistency_mode": "keyframe"
+    "reference_images": {
+      "front": "ciktilar/karakter/maskot-mor-kaplan.png"
+    },
+    "consistency_mode": "reference"
   },
-  "avoid": ["competitor logos"],
+  "avoid": [
+    "competitor logos"
+  ],
   "disclosure": "Paid partnership label when posted on an owned account"
 }

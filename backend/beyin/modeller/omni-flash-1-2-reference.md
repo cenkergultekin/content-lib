@@ -4,7 +4,7 @@ ad: omni-flash-1-2-reference
 endpoint: google/gemini-omni-flash/v1.2/reference-to-video
 gorev: klip
 girdi: referans
-fiyat: "15 sn 9:16 720p ölçümü 1,25 $ (fal kullanım API'si; liste 0.0273 $/sn ama çıktı saniyesinin ~3 katı faturalanır) ≈ 0.083 $/sn"
+fiyat: "0.083 $/sn ölçülen (15 sn 9:16 720p = 1,25 $, fal kullanım API; liste 0.0273 ama çıktı saniyesinin ~3 katı faturalanır)"
 sure: "tamsayı 3-15 sn"
 ses: yerlesik
 negative_prompt: hayir

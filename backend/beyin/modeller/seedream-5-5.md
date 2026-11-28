@@ -4,7 +4,7 @@ ad: seedream-5-5
 endpoint: bytedance/seedream/v5.5/text-to-image
 gorev: kare
 girdi: metin
-fiyat: "0.053 $/görsel"
+fiyat: "0.05 $/görsel (ölçülen, Cenker: karakter üretimi 5 sent)"
 sure: "~25 sn"
 ses: yok
 negative_prompt: hayir

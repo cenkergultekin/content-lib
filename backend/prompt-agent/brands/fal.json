@@ -2,10 +2,25 @@
   "name": "fal",
   "description": "fal.ai, the generative media platform for developers: fast image, video and audio models through one API.",
   "tone": "playful, developer-insider, a little smug about speed",
-  "styles": ["prop", "punchline", "meta", "mascot"],
-  "props": ["black fal hoodie with a small white fal logo", "laptop with a fal sticker", "terminal window showing a fal API call"],
-  "meta_facts": ["this video was generated with fal", "each shot took seconds to render"],
+  "styles": [
+    "prop",
+    "punchline",
+    "meta",
+    "mascot"
+  ],
+  "props": [
+    "black t-shirt with a small white lowercase fal logo",
+    "black cap embroidered \"gpu poor.\" in white thread",
+    "laptop with a fal sticker"
+  ],
+  "meta_facts": [
+    "this video was generated with fal",
+    "each shot took seconds to render"
+  ],
   "mascot": null,
-  "avoid": ["competitor logos", "fake pricing claims"],
+  "avoid": [
+    "competitor logos",
+    "fake pricing claims"
+  ],
   "disclosure": "Paid partnership label when posted on an owned account"
 }

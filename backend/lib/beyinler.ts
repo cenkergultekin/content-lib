@@ -90,7 +90,9 @@ export function denetle(sahneler: { kare_prompt: string; klip_prompt: string; su
   sahneler.forEach((s, i) => {
     const n = i + 1;
     if (GECIS.test(s.kare_prompt) || GECIS.test(s.klip_prompt)) uyari.push(`sahne ${n}: geçiş fiili (tek durum, tek hareket kuralı)`);
-    if (/\b(text|caption|counter|title)\b.*\b(reads|says|shows)\b|["“].*["”]/i.test(s.kare_prompt)) uyari.push(`sahne ${n}: karede yazı var (kompozit kuralı)`);
+    // Kıyafet baskısı ("fal" logosu, "gpu poor." şapka) karakterin parçası, yazı sayılmaz.
+    const kare = s.kare_prompt.replace(/["“](fal|gpu poor\.?)["”]/gi, "");
+    if (/\b(text|caption|counter|title)\b.*\b(reads|says|shows)\b|["“].*["”]/i.test(kare)) uyari.push(`sahne ${n}: karede yazı var (kompozit kuralı)`);
     if (c.klip.veri.prompt_yapisi === "h3-uc-alan") {
       const basliklar = s.klip_prompt.match(/^(integrated_multimodal_description|overall_soundscape|non_diegetic_music):/gm) ?? [];
       if (basliklar.length !== 3) uyari.push(`sahne ${n}: H3 üç alan sözleşmesi bozuk`);

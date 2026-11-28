@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { endWithAiTag, fixH3, loadTemplate, loadBrand, loadTopic, writePrompts, buildRequest, toMarkdown, brandStyles } from "./lib/prompt-agent";
 import { coz } from "./lib/beyinler";
 
-const LOOK = "a small round royal-blue robot with a black visor and two glowing cyan eyes, a white fal badge on its chest";
+const LOOK = 'a photorealistic young tiger with vivid purple fur and black stripes, standing upright, wearing a black t-shirt with a small white fal logo and a black cap embroidered "gpu poor."';
+const T = [0, 4, 8, 11, 15];
 const h3 = (s: string) => `integrated_multimodal_description: ${s}\noverall_soundscape: soft room tone\nnon_diegetic_music: dramatic strings swell`;
 
 const fake = (body: object) => async () => ({ metin: "```json\n" + JSON.stringify(body) + "\n```", model: "fake", kullanim: { prompt_tokens: 1, completion_tokens: 1, cost: 0 } });
@@ -14,33 +15,36 @@ const goodAnswer = {
   fit: { score: 4, why: "a CEO leaving is a natural soap-opera betrayal" },
   idea: { title: "The Jacket Walks Out", logline: "A leather-jacket banana CEO leaves the fruit company.", hook: "The banana drops his badge on the table." },
   characters: [{ name: "Banana CEO", look: "banana in a black leather jacket", sheet_prompt: "banana character sheet, front side back, plain grey background, vertical 9:16" }],
-  shots: [1, 2, 3].map((n) => ({
+  shots: [1, 2, 3, 4].map((n) => ({
     n,
-    duration_s: 5,
-    beat: ["hook", "escalation", "payoff"][n - 1],
+    start_s: T[n - 1],
+    end_s: T[n],
+    duration_s: T[n] - T[n - 1],
+    beat: ["hook", "setup", "twist", "payoff"][n - 1],
     action: "x",
     camera: "close-up",
     on_screen_text: n === 1 ? "HE'S LEAVING?!" : "",
-    image_prompt: `banana in a black leather jacket at a glass boardroom table, ${n === 3 ? LOOK + " peeks from the doorway, " : ""}vertical 9:16`,
+    image_prompt: `banana in a black leather jacket at a glass boardroom table, ${n === 4 ? LOOK + " peeks from the doorway, " : ""}vertical 9:16`,
     image_prompt_stand_in: "banana in a black leather jacket and rectangular glasses, vertical 9:16",
-    video_prompt: h3("the banana slides the badge across the table"),
+    video_prompt: `Banana CEO (Image 1) is here, the mascot is not. Glass boardroom. He slides the badge across the table and it stops at the edge. Ends on his raised eyebrow.`,
     sound: "strings",
     continuity: "black leather jacket",
-    brand_moment: n === 3 ? "Bolt peeks in and winks" : "",
-    mascot_in_shot: n === 3,
-    mascot_role: n === 3 ? "cameo" : null,
+    brand_moment: n === 4 ? "the fal tiger peeks in and adjusts its cap" : "",
+    mascot_in_shot: n === 4,
+    mascot_role: n === 4 ? "cameo" : null,
     references_to_use: [],
-    why_mascot_fits: n === 3 ? "the fastest one is already applying for the job" : "",
+    why_mascot_fits: n === 4 ? "the gpu poor tiger is already applying for the job" : "",
   })),
   caption: { pattern: "caps hook", lines: [{ shot: 1, text: "HE'S LEAVING?!" }] },
   sound: { mode: "template-trend-sound", track_hint: "dramatic soap song", voiceover: [], sfx: [], mute_model_audio: true },
-  brand: { style: "mascot", how: "Bolt cameo in the payoff" },
+  brand: { style: "mascot", how: "fal tiger cameo in the payoff" },
   public_figure: { name: "Jensen Huang", approach: "real likeness first", stand_in: "leather jacket + glasses" },
   post_text: "The boardroom will never recover #fruitdrama #AI",
 };
 
-test("loads the 10 templates and the sample brands", () => {
-  assert.equal(loadTemplate("ai-karakter-drama").shots, 3);
+test("loads our templates (lib/sablonlar.ts) and the sample brands", () => {
+  assert.equal(loadTemplate("ai-karakter-drama").shots, 4);
+  assert.equal(loadTemplate("hamam-baskin").length_s, 15);
   assert.equal(loadBrand("fal").name, "fal");
   assert.deepEqual(brandStyles(loadBrand("fal")), ["prop", "punchline", "meta"]); // mascot dropped: fal.json has no mascot
   assert.deepEqual(brandStyles(loadBrand("fal-mascot")), ["mascot"]);
@@ -55,10 +59,11 @@ test("free-text topic falls back cleanly", () => {
 test("request carries the hard rules, the model files and the mascot lock", () => {
   const t = loadTemplate("ai-karakter-drama");
   const { system, user } = buildRequest({ label: "x" }, t, loadBrand("fal-mascot"), coz(t.id));
-  assert.match(system, /Exactly 3 shots/);
+  assert.match(system, /Exactly 4 shots inside ONE video model call of 15 s/);
   assert.match(system, /9:16, 720p/);
   assert.ok(system.includes(LOOK));
-  assert.match(system, /integrated_multimodal_description/); // H3 prompt structure from the model file
+  assert.match(system, /Omni safety filter/); // drama route is Omni 1.2 reference (beyin/turler)
+  assert.match(system, /Follow the template beats in this order/);
   assert.match(user, /# BRAND/);
 });
 
@@ -81,25 +86,25 @@ test("good answer parses into a package with no warnings", async () => {
   const r = await writePrompts({ label: "Jensen Huang steps down" }, loadTemplate("ai-karakter-drama"), loadBrand("fal-mascot"), { llm: fake(goodAnswer) });
   const p = r.package!;
   assert.equal(p.status, "ok");
-  assert.equal(p.shots.length, 3);
-  assert.equal(p.route.video_model, "h3-max-reference");
+  assert.equal(p.shots.length, 4);
+  assert.equal(p.route.video_model, "omni-flash-1-2-reference");
   assert.ok(p.estimated_media_usd > 0);
   assert.deepEqual(p.warnings, []);
-  assert.match(toMarkdown(p), /Shot 3 · payoff/);
+  assert.match(p.clip.prompt, /Shot 4, 11 to 15 seconds\./);
+  assert.match(p.clip.prompt, /Banana CEO is the character in Image 1/);
+  assert.match(toMarkdown(p), /Shot 4 · payoff/);
 });
 
 test("checks catch broken answers", async () => {
   const bad = structuredClone(goodAnswer);
-  bad.shots[2].image_prompt = "a blue robot peeks in, vertical 9:16"; // mascot look not pasted word for word
+  bad.shots[3].image_prompt = "a purple tiger peeks in, vertical 9:16"; // mascot look not pasted word for word
   bad.shots[1].image_prompt += ", the banana turns into a grape"; // transition verb
-  bad.shots[0].video_prompt = "the banana walks"; // H3 three-field contract broken
-  bad.shots.pop(); // 2 shots instead of 3
+  bad.shots.pop(); // 3 shots instead of 4
   const r = await writePrompts({ label: "x" }, loadTemplate("ai-karakter-drama"), loadBrand("fal-mascot"), { llm: fake(bad) });
   const w = r.package!.warnings.join("\n");
-  assert.match(w, /expected 3 shots/);
+  assert.match(w, /expected 4 shots/);
   assert.match(w, /no shot has the mascot|look_locked/);
   assert.match(w, /shot 2: geçiş fiili/);
-  assert.match(w, /shot 1: H3/);
 });
 
 test("LLM-judged skip returns no shots", async () => {

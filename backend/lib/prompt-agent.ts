@@ -7,10 +7,12 @@ import path from "node:path";
 import { BACKEND_ROOT, TRENDS_DIR } from "../config.mjs";
 import { coz, baglam, denetle, type Cozum } from "./beyinler";
 import { gorselFiyati, saniyeFiyati } from "./pipeline";
-import { yazDetay, jsonAl, type Kullanim } from "./llm";
+import { yazDetay, jsonAl, LLM, type Kullanim } from "./llm";
+import { SABLONLAR, type Sablon } from "./sablonlar";
 
-export const AGENT_MODEL = process.env.PROMPT_AGENT_MODEL || "anthropic/claude-haiku-5.5";
-export const AGENT_EFFORT = process.env.PROMPT_AGENT_EFFORT || "low";
+// Varsayılan LLM katmanı (Sonnet, orta efor; Cenker kararı). Ucuz deneme için PROMPT_AGENT_MODEL ile Haiku verilebilir.
+export const AGENT_MODEL = process.env.PROMPT_AGENT_MODEL || LLM.model;
+export const AGENT_EFFORT = process.env.PROMPT_AGENT_EFFORT || LLM.effort;
 
 // ---------- inputs ----------
 
@@ -37,6 +39,8 @@ export type Template = {
   visual_style: string;
   caption_pattern: string | null;
   sound: string;
+  beats?: string[]; // çekim sırası (lib/sablonlar.ts); varsa ajan bu sırayı izler
+  look?: string;
 };
 
 export type BrandStyle = "prop" | "punchline" | "meta" | "mascot";
@@ -51,7 +55,7 @@ export type Mascot = {
   allowed_roles?: ("star" | "sidekick" | "cameo")[];
   voice_id?: string | null;
   reference_images?: Record<string, string>;
-  consistency_mode?: "keyframe" | "reference_video" | "lora";
+  consistency_mode?: "keyframe" | "reference" | "reference_video" | "lora";
 };
 export type Brand = {
   name: string;
@@ -84,6 +88,8 @@ export type Shot = {
   mascot_role?: "star" | "sidekick" | "cameo" | null;
   references_to_use?: string[];
   why_mascot_fits?: string;
+  start_s?: number;
+  end_s?: number;
 };
 
 export type PromptPackage = {
@@ -103,6 +109,8 @@ export type PromptPackage = {
   public_figure: { name: string; approach: string; stand_in: string } | null;
   post_text: string;
   route: { image_model: string; image_endpoint: string; video_model: string; video_endpoint: string };
+  // Üretim tek çağrı: bütün çekimler tek klip prompt'unda (Shot N, a to b seconds ...). Storyboard karesi şimdilik kullanılmaz.
+  clip: { prompt: string; seconds: number };
   estimated_media_usd: number;
   llm: { model: string; usage: Kullanim };
   warnings: string[];
@@ -112,9 +120,35 @@ export type PromptPackage = {
 
 const AGENT_DIR = path.join(BACKEND_ROOT, "prompt-agent");
 
+// lib/sablonlar.ts template'i ajanın 4 parçalı biçimine çevrilir (yapı, görünüş, altyazı, ses + çekim sırası).
+const GERCEKCI = new Set(["vahsi-yasam", "hamam-baskin", "hamam-dugun", "ai-absurd-surreal", "minyatur-dunya", "hibrit-yaratik", "hayvan-spor"]);
+export function sablondanTemplate(s: Sablon): Template {
+  const look = s.insan
+    ? "Stylized 3D cartoon animation, cartoon humans only, bright readable staging."
+    : GERCEKCI.has(s.id)
+      ? "Hyperrealistic footage look, real textures, natural light, looks like a real camera."
+      : "Pixar-quality 3D animation, expressive faces, cinematic lighting.";
+  return {
+    id: s.id,
+    name: s.etiket,
+    accepts: s.grup === "absürt" || s.grup === "oyun reklamı" ? "object" : "story",
+    shots: s.cekimler.length,
+    length_s: s.sure,
+    structure: `${s.kalip} Characters: ${s.karakter}.`,
+    visual_style: look,
+    caption_pattern: s.altyazi ? "One very short English line per shot, bottom third, burned in during compositing." : null,
+    sound: "Native model audio: diegetic sound effects in order and fitting music, no voiceover, no dialogue.",
+    beats: s.cekimler,
+    look,
+  };
+}
+
 export function loadTemplates(file = path.join(AGENT_DIR, "templates.json")): Template[] {
+  const bizim = SABLONLAR.map(sablondanTemplate);
+  if (!existsSync(file)) return bizim;
   const raw = JSON.parse(readFileSync(file, "utf-8"));
-  return Array.isArray(raw) ? raw : raw.templates;
+  const eski: Template[] = Array.isArray(raw) ? raw : raw.templates;
+  return [...bizim, ...eski.filter((t) => !bizim.some((b) => b.id === t.id))];
 }
 
 export function loadTemplate(idOrFile: string): Template {
@@ -215,9 +249,12 @@ export function buildRequest(topic: Topic, template: Template, brand: Brand | nu
   const system = `You are the prompt agent of a viral short-video pipeline. You get ONE TOPIC (what the video is about) and ONE TEMPLATE (how it is made: structure, visual style, caption pattern, sound)${brand ? " and ONE BRAND" : ""}. You write the ready-to-use prompts for image and video models. You do not generate media.
 
 # Hard rules
-- Output format: vertical 9:16, 720p. Exactly ${template.shots} shots, total about ${template.length_s} s (about 5 s per shot). Each shot duration must follow the video model's duration rule: "${durationRule}".
+- Output format: vertical 9:16, 720p. Exactly ${template.shots} shots inside ONE video model call of ${template.length_s} s (the model's duration rule: "${durationRule}"). Shots are hard cuts inside that single clip: give each shot start_s and end_s, they run back to back from 0 to ${template.length_s}; duration_s = end_s - start_s.${template.beats?.length ? `
+- Follow the template beats in this order, one beat per shot, and put the topic into them: ${template.beats.map((b, i) => `(${i + 1}) ${b}`).join(" ")}` : ""}
+- video_prompt (one per shot, it becomes one "Shot N" paragraph of the clip prompt): first say which characters are in this shot and which are not ("X is not here"); then the place; then ONE action with cause and effect (e.g. "flies backwards in an arc and lands in the pan", never a jump inside the shot); end with "Ends on <pose>". A surprise character "appears for the first time" in its shot and is absent before.
+- image_prompt: a one-sentence storyboard still of the shot. It is NOT rendered for now (no storyboard frames in this pipeline); keep it short.
 - Keep the TEMPLATE's structure, visual style, caption pattern and sound. Put the TOPIC into it. A topic survives a change of format; the template accepts any story.
-- One shot = one settled state in the image prompt, one continuous movement in the video prompt. No transition verbs ("becomes", "turns into", "transforms") inside a shot.
+- One shot = one continuous movement in the video prompt. No transition verbs ("becomes", "turns into", "transforms") inside a shot.
 - Image prompts never contain on-screen text, captions, counters or logos drawn as text; text is added in compositing. Write a clean plate.
 - Repeat every recurring character or object with the same absolute description in every prompt (same words for material, color, size).
 - Hook in the first second; the video must make sense on mute.
@@ -225,12 +262,13 @@ export function buildRequest(topic: Topic, template: Template, brand: Brand | nu
 - Prompts are in English and follow the exact prompt structure of the model files below.
 - Caption: ${template.caption_pattern ? `the template uses on-screen text: "${template.caption_pattern}". Write the lines, within floor(seconds x 2.5) words per shot.` : "the template has NO on-screen text. caption must be null and every on_screen_text empty."}
 - Sound: the template sound is "${template.sound}". If that is a trending song, the trend sound is attached when posting: set mode "template-trend-sound", mute_model_audio true, and give a track_hint. If the template is voice-led, mode "voiceover" with lines that fit floor(seconds x 2.5) words. If it is SFX/ASMR, mode "native-audio" and list the SFX.
-- Visual style comes from the TEMPLATE. Where a model file's example says "Live-action, cinematic" or another look, write the template's look instead (e.g. "Glossy 3D animated").${c.klip.veri.prompt_yapisi === "h3-uc-alan" ? `
+${c.klip.ad.startsWith("omni") ? `- Omni safety filter: a girl or child-looking character in danger gets the clip refused (and still billed). Give such characters gender-neutral names, refer to them by name instead of she/her, keep danger cartoonish ("cartoon arc", "plops into"), no hugging or kissing (use high-five). Packaging and products are "plain unbranded", never a real brand.
+` : ""}- Visual style comes from the TEMPLATE. Where a model file's example says "Live-action, cinematic" or another look, write the template's look instead (e.g. "Glossy 3D animated").${c.klip.veri.prompt_yapisi === "h3-uc-alan" ? `
 - video_prompt is exactly three lines joined with "\n", each starting with its label: "integrated_multimodal_description: ...\noverall_soundscape: ...\nnon_diegetic_music: ...". Never drop the first label.` : ""}
 - Public figures: if the topic is about a real person, use the real likeness in image_prompt (playful, clearly AI). For each shot that shows that person, ALSO write image_prompt_stand_in with an iconic stand-in (signature clothing / props / silhouette, no face likeness, no name) to use only if a model refuses the face; leave it "" for shots without the person. Scandal topics stay satire or narrator style. Fill public_figure with name, approach and stand_in (one sentence describing the stand-in look).
 - Safety tiers: "skip" for tragedies, wars, armed conflicts, deaths, disasters, minors in danger, sexual content, and (in TR) domestic political figures. "satire_only" for scandals and divisive public figures. Otherwise "allow". If you judge "skip", return shots [] and idea fields empty.${topic.tier === "satire_only" ? "\n- This topic is tier satire_only: keep it clearly satirical or narrator-style, no realistic depiction of wrongdoing." : ""}
 - Template accepts "${template.accepts}" topics. ${template.accepts === "none" ? "This template has no story slot: the topic only becomes a light visual motif." : ""} Score fit 1-5 (does the joke/story work in this format) and say why in one sentence.
-${referenceRoute ? "- The video model is reference-to-video: list the 1-3 recurring characters in characters[] with a sheet_prompt (same character front, side and back, full body, plain neutral background, no text) written in the image model's structure." : "- characters[] may be empty; list recurring characters only if they appear in more than one shot."}
+${referenceRoute ? "- The video model is reference-to-video and only gets character images (no storyboard): list the 1-3 recurring characters in characters[] in order of first appearance (they become Image 1, Image 2, ...). sheet_prompt: one character, full body, facing camera, plain light grey background, no text, in the template's look; material, color and outfit in absolute words. In video_prompt call them \"<name> (Image N)\" the first time in each shot." : "- characters[] may be empty; list recurring characters only if they appear in more than one shot."}
 ${brand ? `
 # Brand
 Allowed style${styles.length > 1 ? "s (pick the one that fits this topic + template best)" : ""}: ${styles.map((s) => `${s}: ${STYLE_TEXT[s]}`).join(" | ")}
@@ -245,7 +283,7 @@ ${baglam(c)}
 
 # Output
 Only JSON, no prose:
-{"safety":{"tier":"allow|satire_only|skip","reason":""},"fit":{"score":1,"why":""},"idea":{"title":"","logline":"one sentence","hook":"what happens in second 0-1"},"characters":[{"name":"","look":"","sheet_prompt":""}],"shots":[{"n":1,"duration_s":5,"beat":"hook|setup|escalation|twist|payoff","action":"what the camera sees, one change","camera":"","on_screen_text":"","image_prompt":"","image_prompt_stand_in":"","video_prompt":"","sound":"","continuity":"what carries into the next shot, absolute words","brand_moment":""${mascot ? ',"mascot_in_shot":false,"mascot_role":null,"references_to_use":[],"why_mascot_fits":""' : ""}}],"caption":${template.caption_pattern ? '{"pattern":"","lines":[{"shot":1,"text":""}]}' : "null"},"sound":{"mode":"template-trend-sound|voiceover|native-audio","track_hint":"","voiceover":[{"shot":1,"text":""}],"sfx":[],"mute_model_audio":true},"brand":${brand ? '{"style":"","how":""' + (mascot ? ',"mascot_reason":""' : "") + "}" : "null"},"public_figure":${'{"name":"","approach":"real likeness first, stand-in if refused","stand_in":""} or null'},"post_text":"post description, max 150 chars, 3-5 hashtags, ends with #AI"}`;
+{"safety":{"tier":"allow|satire_only|skip","reason":""},"fit":{"score":1,"why":""},"idea":{"title":"","logline":"one sentence","hook":"what happens in second 0-1"},"characters":[{"name":"","look":"","sheet_prompt":""}],"shots":[{"n":1,"start_s":0,"end_s":4,"duration_s":4,"beat":"hook|setup|escalation|twist|payoff","action":"what the camera sees, one change","camera":"","on_screen_text":"","image_prompt":"","image_prompt_stand_in":"","video_prompt":"","sound":"","continuity":"what carries into the next shot, absolute words","brand_moment":""${mascot ? ',"mascot_in_shot":false,"mascot_role":null,"references_to_use":[],"why_mascot_fits":""' : ""}}],"caption":${template.caption_pattern ? '{"pattern":"","lines":[{"shot":1,"text":""}]}' : "null"},"sound":{"mode":"template-trend-sound|voiceover|native-audio","track_hint":"","voiceover":[{"shot":1,"text":""}],"sfx":[],"mute_model_audio":true},"brand":${brand ? '{"style":"","how":""' + (mascot ? ',"mascot_reason":""' : "") + "}" : "null"},"public_figure":${'{"name":"","approach":"real likeness first, stand-in if refused","stand_in":""} or null'},"post_text":"post description, max 150 chars, 3-5 hashtags, ends with #AI"}`;
 
   const user = `# TOPIC
 ${JSON.stringify(topic, null, 1)}
@@ -266,7 +304,7 @@ export function check(pkg: Omit<PromptPackage, "warnings" | "estimated_media_usd
   if (pkg.safety?.tier === "skip") return w;
   if (shots.length !== template.shots) w.push(`expected ${template.shots} shots, got ${shots.length}`);
   const total = shots.reduce((a, s) => a + Number(s.duration_s || 0), 0);
-  if (Math.abs(total - template.length_s) > 4) w.push(`total length ${total}s, template wants ~${template.length_s}s`);
+  if (Math.abs(total - template.length_s) > 1) w.push(`total length ${total}s, template wants ${template.length_s}s (one clip)`);
   if (!template.caption_pattern && (pkg.caption || shots.some((s) => s.on_screen_text?.trim()))) w.push("template has no captions but the output has on-screen text");
   if (template.caption_pattern) {
     for (const l of pkg.caption?.lines ?? []) {
@@ -314,10 +352,26 @@ export function endWithAiTag(t: string) {
   return x ? `${x} #AI` : "#AI";
 }
 
-export function estimateMediaUsd(shots: Shot[], c: Cozum, characters = 0) {
-  const seconds = shots.reduce((a, s) => a + Number(s.duration_s || 0), 0);
-  const images = shots.length + characters;
-  return Math.round((images * gorselFiyati(c.kare.veri.fiyat) + seconds * saniyeFiyati(c.klip.veri.fiyat)) * 100) / 100;
+// Medya: karakter görselleri (storyboard karesi yok) + tek klip.
+export function estimateMediaUsd(seconds: number, c: Cozum, characters = 0) {
+  return Math.round((characters * gorselFiyati(c.kare.veri.fiyat) + seconds * saniyeFiyati(c.klip.veri.fiyat)) * 100) / 100;
+}
+
+// Tek klip prompt'u: başlık + karakterler + her çekim "Shot N, a to b seconds." paragrafı + ses.
+export function clipPrompt(p: { shots: Shot[]; characters: { name: string; look: string }[]; sound?: { sfx?: string[]; track_hint?: string } }, template: Template) {
+  const n = p.shots.length;
+  const sn = p.shots.reduce((a, s) => Math.max(a, Number(s.end_s ?? 0)), 0) || template.length_s;
+  const kim = p.characters.map((ch, i) => `${ch.name} is the character in Image ${i + 1} (${ch.look})`).join("; ");
+  const bas = `Vertical 9:16 video, ${sn} seconds, exactly ${n} shots in this order with hard cuts. ${template.look ?? template.visual_style}${kim ? ` ${kim}; each looks exactly like its reference image in every shot.` : ""} No speech, no lip movement, no on-screen text.`;
+  let t = 0;
+  const cekim = p.shots.map((s, i) => {
+    const a = s.start_s ?? t;
+    const b = s.end_s ?? a + Number(s.duration_s || 0);
+    t = b;
+    return `Shot ${i + 1}, ${a} to ${b} seconds. ${s.video_prompt.replace(/^Shot \d+[^.]*\.\s*/i, "").trim()}`;
+  });
+  const ses = [p.sound?.sfx?.join(", "), p.sound?.track_hint].filter(Boolean).join("; ");
+  return [bas, ...cekim, ses ? `Sound: ${ses}.` : ""].filter(Boolean).join("\n\n");
 }
 
 // ---------- run ----------
@@ -347,7 +401,7 @@ export async function writePrompts(topic: Topic, template: Template, brand: Bran
   };
   if (topic.tier === "skip") {
     return {
-      package: { ...base, status: "skipped", safety: { tier: "skip", reason: topic.tier_reason || "topic is on the skip tier" }, shots: [], warnings: [] } as unknown as PromptPackage,
+      package: { ...base, status: "skipped", safety: { tier: "skip", reason: topic.tier_reason || "topic is on the skip tier" }, shots: [], clip: { prompt: "", seconds: 0 }, warnings: [] } as unknown as PromptPackage,
       request: null,
     };
   }
@@ -358,12 +412,13 @@ export async function writePrompts(topic: Topic, template: Template, brand: Bran
   const res = await call(request.system, request.user);
   const out = jsonAl<any>(res.metin, "{", "}");
   const h3 = c.klip.veri.prompt_yapisi === "h3-uc-alan";
-  const shots: Shot[] = (out.shots ?? []).map((s: Shot, i: number) => ({
-    ...s,
-    n: s.n ?? i + 1,
-    duration_s: Number(s.duration_s),
-    video_prompt: h3 ? fixH3(s.video_prompt ?? "") : s.video_prompt,
-  }));
+  let t = 0;
+  const shots: Shot[] = (out.shots ?? []).map((s: Shot, i: number) => {
+    const start = Number(s.start_s ?? t);
+    const end = Number(s.end_s ?? start + Number(s.duration_s || 0));
+    t = end;
+    return { ...s, n: s.n ?? i + 1, start_s: start, end_s: end, duration_s: end - start, video_prompt: h3 ? fixH3(s.video_prompt ?? "") : s.video_prompt };
+  });
   if (!out.public_figure) shots.forEach((s) => !s.image_prompt_stand_in?.trim() && delete s.image_prompt_stand_in);
   const body = { ...out, shots };
   const skipped = out.safety?.tier === "skip";
@@ -380,7 +435,8 @@ export async function writePrompts(topic: Topic, template: Template, brand: Bran
     brand: brand ? { ...out.brand, disclosure: brand.disclosure } : null,
     public_figure: out.public_figure ?? null,
     post_text: endWithAiTag(out.post_text ?? ""),
-    estimated_media_usd: skipped ? 0 : estimateMediaUsd(shots, c, (out.characters ?? []).length),
+    clip: skipped ? { prompt: "", seconds: 0 } : { prompt: clipPrompt({ shots, characters: out.characters ?? [], sound: out.sound }, template), seconds: template.length_s },
+    estimated_media_usd: skipped ? 0 : estimateMediaUsd(template.length_s, c, (out.characters ?? []).length),
     llm: { model: res.model, usage: res.kullanim },
     warnings: check(body, template, brand, c),
   };
@@ -410,11 +466,12 @@ export function toMarkdown(p: PromptPackage) {
     if (s.on_screen_text) L.push(`- **On-screen text:** ${s.on_screen_text}`);
     if (s.brand_moment) L.push(`- **Brand:** ${s.brand_moment}`);
     if (s.mascot_in_shot) L.push(`- **Mascot:** ${s.mascot_role}; refs ${s.references_to_use?.join(", ") || "-"}; ${s.why_mascot_fits ?? ""}`);
-    L.push(`- **Image prompt:**\n\n\`\`\`text\n${s.image_prompt}\n\`\`\``);
+    L.push(`- **Storyboard (kullanılmıyor):** ${s.image_prompt}`);
     if (s.image_prompt_stand_in) L.push(`- **Stand-in image prompt (fallback):**\n\n\`\`\`text\n${s.image_prompt_stand_in}\n\`\`\``);
     L.push(`- **Video prompt:**\n\n\`\`\`text\n${s.video_prompt}\n\`\`\``);
     L.push(`- **Sound:** ${s.sound}`);
   }
+  if (p.clip?.prompt) L.push(`\n## Clip prompt (${p.clip.seconds} s, ${p.route.video_model})\n\n\`\`\`text\n${p.clip.prompt}\n\`\`\``);
   L.push(`\n## Sound plan\n- Mode: ${p.sound?.mode}${p.sound?.mute_model_audio ? " (mute the model's audio)" : ""}\n- Track: ${p.sound?.track_hint || "-"}`);
   for (const v of p.sound?.voiceover ?? []) if (v.text) L.push(`- VO shot ${v.shot}: "${v.text}"`);
   if (p.sound?.sfx?.length) L.push(`- SFX: ${p.sound.sfx.join(", ")}`);
