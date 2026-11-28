@@ -1,7 +1,7 @@
 // Offline tests for the prompt agent: a fake LLM answer, no network, no cost.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loadTemplate, loadBrand, loadTopic, writePrompts, buildRequest, toMarkdown, brandStyles } from "./lib/prompt-agent";
+import { fixH3, loadTemplate, loadBrand, loadTopic, writePrompts, buildRequest, toMarkdown, brandStyles } from "./lib/prompt-agent";
 import { coz } from "./lib/beyinler";
 
 const LOOK = "a small round royal-blue robot with a black visor and two glowing cyan eyes, a white fal badge on its chest";
@@ -106,4 +106,10 @@ test("LLM-judged skip returns no shots", async () => {
   const r = await writePrompts({ label: "x" }, loadTemplate("kesim-sayac"), null, { llm: fake({ safety: { tier: "skip", reason: "tragedy" }, shots: [] }) });
   assert.equal(r.package!.status, "skipped");
   assert.equal(r.package!.estimated_media_usd, 0);
+});
+
+test("H3 prompts on one line or missing the first label are repaired", () => {
+  const f = fixH3("Glossy 3D animated, the banana walks. overall_soundscape: strings. non_diegetic_music: N/A");
+  assert.equal(f.split("\n").length, 3);
+  assert.match(f, /^integrated_multimodal_description: Glossy/);
 });

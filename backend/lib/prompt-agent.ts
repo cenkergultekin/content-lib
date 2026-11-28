@@ -224,7 +224,9 @@ export function buildRequest(topic: Topic, template: Template, brand: Brand | nu
 - Prompts are in English and follow the exact prompt structure of the model files below.
 - Caption: ${template.caption_pattern ? `the template uses on-screen text: "${template.caption_pattern}". Write the lines, within floor(seconds x 2.5) words per shot.` : "the template has NO on-screen text. caption must be null and every on_screen_text empty."}
 - Sound: the template sound is "${template.sound}". If that is a trending song, the trend sound is attached when posting: set mode "template-trend-sound", mute_model_audio true, and give a track_hint. If the template is voice-led, mode "voiceover" with lines that fit floor(seconds x 2.5) words. If it is SFX/ASMR, mode "native-audio" and list the SFX.
-- Public figures: if the topic is about a real person, use the real likeness in image_prompt (playful, clearly AI), and ALSO write image_prompt_stand_in for the same shot with an iconic stand-in (signature clothing / props / silhouette, no face likeness, no name) to use only if a model refuses the face. Scandal topics stay satire or narrator style. Fill public_figure.
+- Visual style comes from the TEMPLATE. Where a model file's example says "Live-action, cinematic" or another look, write the template's look instead (e.g. "Glossy 3D animated").${c.klip.veri.prompt_yapisi === "h3-uc-alan" ? `
+- video_prompt is exactly three lines joined with "\n", each starting with its label: "integrated_multimodal_description: ...\noverall_soundscape: ...\nnon_diegetic_music: ...". Never drop the first label.` : ""}
+- Public figures: if the topic is about a real person, use the real likeness in image_prompt (playful, clearly AI). For each shot that shows that person, ALSO write image_prompt_stand_in with an iconic stand-in (signature clothing / props / silhouette, no face likeness, no name) to use only if a model refuses the face; leave it "" for shots without the person. Scandal topics stay satire or narrator style. Fill public_figure with name, approach and stand_in (one sentence describing the stand-in look).
 - Safety tiers: "skip" for tragedies, wars, armed conflicts, deaths, disasters, minors in danger, sexual content, and (in TR) domestic political figures. "satire_only" for scandals and divisive public figures. Otherwise "allow". If you judge "skip", return shots [] and idea fields empty.${topic.tier === "satire_only" ? "\n- This topic is tier satire_only: keep it clearly satirical or narrator-style, no realistic depiction of wrongdoing." : ""}
 - Template accepts "${template.accepts}" topics. ${template.accepts === "none" ? "This template has no story slot: the topic only becomes a light visual motif." : ""} Score fit 1-5 (does the joke/story work in this format) and say why in one sentence.
 ${referenceRoute ? "- The video model is reference-to-video: list the 1-3 recurring characters in characters[] with a sheet_prompt (same character front, side and back, full body, plain neutral background, no text) written in the image model's structure." : "- characters[] may be empty; list recurring characters only if they appear in more than one shot."}
@@ -242,7 +244,7 @@ ${baglam(c)}
 
 # Output
 Only JSON, no prose:
-{"safety":{"tier":"allow|satire_only|skip","reason":""},"fit":{"score":1,"why":""},"idea":{"title":"","logline":"one sentence","hook":"what happens in second 0-1"},"characters":[{"name":"","look":"","sheet_prompt":""}],"shots":[{"n":1,"duration_s":5,"beat":"hook|setup|escalation|twist|payoff","action":"what the camera sees, one change","camera":"","on_screen_text":"","image_prompt":"","image_prompt_stand_in":"","video_prompt":"","sound":"","continuity":"what carries into the next shot, absolute words","brand_moment":""${mascot ? ',"mascot_in_shot":false,"mascot_role":null,"references_to_use":[],"why_mascot_fits":""' : ""}}],"caption":${template.caption_pattern ? '{"pattern":"","lines":[{"shot":1,"text":""}]}' : "null"},"sound":{"mode":"template-trend-sound|voiceover|native-audio","track_hint":"","voiceover":[{"shot":1,"text":""}],"sfx":[],"mute_model_audio":true},"brand":${brand ? '{"style":"","how":""' + (mascot ? ',"mascot_reason":""' : "") + "}" : "null"},"public_figure":null,"post_text":"post description, max 150 chars, 3-5 hashtags, ends with #AI"}`;
+{"safety":{"tier":"allow|satire_only|skip","reason":""},"fit":{"score":1,"why":""},"idea":{"title":"","logline":"one sentence","hook":"what happens in second 0-1"},"characters":[{"name":"","look":"","sheet_prompt":""}],"shots":[{"n":1,"duration_s":5,"beat":"hook|setup|escalation|twist|payoff","action":"what the camera sees, one change","camera":"","on_screen_text":"","image_prompt":"","image_prompt_stand_in":"","video_prompt":"","sound":"","continuity":"what carries into the next shot, absolute words","brand_moment":""${mascot ? ',"mascot_in_shot":false,"mascot_role":null,"references_to_use":[],"why_mascot_fits":""' : ""}}],"caption":${template.caption_pattern ? '{"pattern":"","lines":[{"shot":1,"text":""}]}' : "null"},"sound":{"mode":"template-trend-sound|voiceover|native-audio","track_hint":"","voiceover":[{"shot":1,"text":""}],"sfx":[],"mute_model_audio":true},"brand":${brand ? '{"style":"","how":""' + (mascot ? ',"mascot_reason":""' : "") + "}" : "null"},"public_figure":${'{"name":"","approach":"real likeness first, stand-in if refused","stand_in":""} or null'},"post_text":"post description, max 150 chars, 3-5 hashtags, ends with #AI"}`;
 
   const user = `# TOPIC
 ${JSON.stringify(topic, null, 1)}
@@ -275,7 +277,8 @@ export function check(pkg: Omit<PromptPackage, "warnings" | "estimated_media_usd
     const d = Number(shots.find((s) => s.n === v.shot)?.duration_s || 5);
     if (words(v.text) > Math.floor(d * 2.5)) w.push(`voiceover shot ${v.shot}: ${words(v.text)} words, budget ${Math.floor(d * 2.5)}`);
   }
-  if (pkg.public_figure && shots.some((s) => !s.image_prompt_stand_in?.trim())) w.push("public figure topic but some shots have no stand-in prompt");
+  if (pkg.public_figure && !shots.some((s) => s.image_prompt_stand_in?.trim())) w.push("public figure topic but no shot has a stand-in prompt");
+  shots.filter((s) => s.image_prompt_stand_in?.trim() && s.image_prompt_stand_in.trim() === s.image_prompt.trim()).forEach((s) => w.push(`shot ${s.n}: stand-in prompt is the same as the image prompt`));
   const m = brand?.mascot?.enabled ? brand.mascot : null;
   if (m && pkg.brand?.style === "mascot") {
     shots
@@ -291,6 +294,13 @@ export function check(pkg: Omit<PromptPackage, "warnings" | "estimated_media_usd
   // model-file rules from the existing brain (transition verbs, text in frames, H3 three fields, Veo durations)
   w.push(...denetle(shots.map((s) => ({ kare_prompt: s.image_prompt, klip_prompt: s.video_prompt, sure: Number(s.duration_s) })), c).map((x) => x.replace(/^sahne/, "shot")));
   return w;
+}
+
+// H3 wants three labelled lines. Models often put them on one line or drop the first label: repair that.
+export function fixH3(p: string) {
+  let t = p.replace(/\s*(overall_soundscape:|non_diegetic_music:)/g, "\n$1").trim();
+  if (!/^integrated_multimodal_description:/.test(t)) t = `integrated_multimodal_description: ${t}`;
+  return t;
 }
 
 export function estimateMediaUsd(shots: Shot[], c: Cozum, characters = 0) {
@@ -336,7 +346,13 @@ export async function writePrompts(topic: Topic, template: Template, brand: Bran
   const call = opt.llm ?? ((s: string, u: string) => yazDetay(s, u, { model: AGENT_MODEL, effort: AGENT_EFFORT, maxTokens: 8000 }));
   const res = await call(request.system, request.user);
   const out = jsonAl<any>(res.metin, "{", "}");
-  const shots: Shot[] = (out.shots ?? []).map((s: Shot, i: number) => ({ ...s, n: s.n ?? i + 1, duration_s: Number(s.duration_s) }));
+  const h3 = c.klip.veri.prompt_yapisi === "h3-uc-alan";
+  const shots: Shot[] = (out.shots ?? []).map((s: Shot, i: number) => ({
+    ...s,
+    n: s.n ?? i + 1,
+    duration_s: Number(s.duration_s),
+    video_prompt: h3 ? fixH3(s.video_prompt ?? "") : s.video_prompt,
+  }));
   if (!out.public_figure) shots.forEach((s) => !s.image_prompt_stand_in?.trim() && delete s.image_prompt_stand_in);
   const body = { ...out, shots };
   const skipped = out.safety?.tier === "skip";
@@ -371,7 +387,7 @@ export function toMarkdown(p: PromptPackage) {
   L.push(`**Fit:** ${p.fit.score}/5, ${p.fit.why}  \n**Safety:** ${p.safety.tier}${p.safety.reason ? `, ${p.safety.reason}` : ""}`);
   L.push(`**Format:** ${p.format.aspect}, ${p.format.resolution}, ${p.shots.length} shots, ${p.shots.reduce((a, s) => a + s.duration_s, 0)} s · **Models:** ${p.route.image_model} → ${p.route.video_model} · **Est. media cost:** ~$${p.estimated_media_usd}`);
   L.push(`\n> ${p.idea.logline}\n\n**Hook (0–1 s):** ${p.idea.hook}`);
-  if (p.public_figure) L.push(`\n**Public figure:** ${p.public_figure.name}. Real likeness first; stand-in if refused: ${p.public_figure.stand_in}`);
+  if (p.public_figure) L.push(`\n**Public figure:** ${p.public_figure.name}. Real likeness first; stand-in if refused: ${p.public_figure.stand_in || "see the stand-in prompts below"}`);
   if (p.brand) L.push(`\n**Brand moment (${p.brand.style}):** ${p.brand.how}${p.brand.mascot_reason ? ` (${p.brand.mascot_reason})` : ""}`);
   if (p.characters.length) {
     L.push(`\n## Characters`);
