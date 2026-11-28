@@ -90,8 +90,9 @@ test("good answer parses into a package with no warnings", async () => {
   assert.equal(p.route.video_model, "omni-flash-1-2-reference");
   assert.ok(p.estimated_media_usd > 0);
   assert.deepEqual(p.warnings, []);
-  assert.match(p.clip.prompt, /Shot 4, 11 to 15 seconds\./);
-  assert.match(p.clip.prompt, /Banana CEO is the character in Image 1/);
+  assert.match(p.clip.prompt, /Shot 4: /);
+  assert.doesNotMatch(p.clip.prompt, /9:16|seconds/);
+  assert.match(p.clip.prompt, /Image 1 is Banana CEO./);
   assert.match(toMarkdown(p), /Shot 4 · payoff/);
 });
 
@@ -110,9 +111,9 @@ test("a two-part story shares cast and converts global times into clip-local tim
   assert.equal(p.format.length_s, 30);
   assert.equal(p.route.video_model, "omni-flash-1-2-reference");
   assert.deepEqual(p.clips?.map((clip) => clip.seconds), [15, 15]);
-  assert.match(p.clips![0].prompt, /Shot 1, 0 to 4 seconds\..*Glass boardroom/);
-  assert.match(p.clips![1].prompt, /Shot 1, 0 to 4 seconds\..*Rooftop garden/);
-  assert.match(p.clips![1].prompt, /Banana CEO is the character in Image 1/);
+  assert.match(p.clips![0].prompt, /Shot 1: .*Glass boardroom/);
+  assert.match(p.clips![1].prompt, /Shot 1: .*Rooftop garden/);
+  assert.match(p.clips![1].prompt, /Image 1 is Banana CEO./);
   assert.equal(p.caption?.lines[1].shot, 5);
   assert.equal(p.shots[4].start_s, 15);
   assert.match(toMarkdown(p), /Clip prompt 2/);

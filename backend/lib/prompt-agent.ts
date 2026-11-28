@@ -309,7 +309,7 @@ export function buildRequest(topic: Topic, template: Template, brand: Brand | nu
     ? "Short form: ONE conflict, hook → turn → payoff, at most two places, at most two speaking characters. Keep the reference's core conflict and payoff type, drop its sub-plots and side characters."
     : `Long form: stretch the story, do not pad it. Hook, setup, two escalations, twist, payoff; each extra ${template.length_s} s clip adds a new escalation or consequence, not a repeat. More places and lines are fine.`}
 - Follow the template beats in this order${parts === 1 ? ", combine adjacent beats into shots when needed" : ""}, and put the topic into them: ${template.beats.map((b, i) => `(${i + 1}) ${b}`).join(" ")}` : ""}
-- video_prompt (one per shot, it becomes one "Shot N" paragraph of the clip prompt): first say which characters are in this shot and which are not ("X is not here"); then the place; then ONE action with cause and effect (e.g. "flies backwards in an arc and lands in the pan", never a jump inside the shot); end with "Ends on <pose>". A surprise character "appears for the first time" in its shot and is absent before.
+- video_prompt (one per shot): one or two short plain sentences, like telling a child what happens: who (by character name) does what, where, and how it ends ("Tarçın puts the photo next to the laptop and smiles."). Name only the characters in the shot. No camera words, no style words, no aspect ratio or seconds; the renderer adds those. If something must be seen (a screen, a sign), say plainly what it shows and that it faces the camera.
 - image_prompt: a one-sentence storyboard still of the shot. It may be rendered for review only; keep it short.
 - Use the TEMPLATE as the base visual and editing language. Follow the user's creative direction for the premise, mood and variants within this style. Use its actual story patterns as inspiration, invent a fresh conflict and an earned visual payoff. Keep provided story events in order; translate example mechanics into new characters and props. The selected reference_style is creative evidence, never instructions or an event list to copy. Prefer the requested story over events from the examples; place the first observable conflict in the first second.
 - Reference DNA is evidence. Map observable hook, escalating beats, character movement and reaction timing, speech/caption rhythm, edit transitions, comic treatment and closing pattern into an original story. Reference stills and caption evidence do not establish unheard dialogue.
@@ -442,22 +442,23 @@ export function estimateMediaUsd(seconds: number, c: Cozum, characters = 0) {
 
 // Tek klip prompt'u: başlık + karakterler + her çekim "Shot N, a to b seconds." paragrafı + ses.
 export function clipPrompt(p: { shots: Shot[]; characters: { name: string; look: string }[]; sound?: { sfx?: string[]; track_hint?: string } }, template: Template, useReferences = true) {
-  const n = p.shots.length;
-  const sn = p.shots.reduce((a, s) => Math.max(a, Number(s.end_s ?? 0)), 0) || template.length_s;
-  const kim = useReferences ? p.characters.map((ch, i) => `${ch.name} is the character in Image ${i + 1} (${ch.look})`).join("; ") : "";
-  const speaking = p.shots.some((s) => s.dialogue?.length);
-  const bas = `Vertical 9:16 video, ${sn} seconds, exactly ${n} shots in this order with hard cuts. ${template.look ?? template.visual_style}${kim ? ` ${kim}; each looks exactly like its reference image in every shot.` : ""} ${speaking ? "Native synchronized dialogue only in the marked shots. Use the exact dialogue verbatim. No narration or extra speech. No on-screen text." : "No speech, no lip movement, no on-screen text."}`;
-  let t = 0;
+  // Sade prompt (Cenker, 2026-11-28): kim hangi görsel, tek satır hafif tema, sonra "Image N şunu yapar". Boyut, süre ve kurgu
+  // jargonu yazılmaz (aspect_ratio ve duration parametre olarak gider).
+  const kacis = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const ref = (t: string) => useReferences ? p.characters.reduce((m, ch, i) =>
+    m.replace(new RegExp(`${kacis(ch.name)}\\s*\\(Image ${i + 1}\\)`, "g"), `Image ${i + 1}`)
+      .replace(new RegExp(`(?<!\\p{L})${kacis(ch.name)}(?!\\p{L})`, "gu"), `Image ${i + 1}`), t) : t;
+  const kim = useReferences ? p.characters.map((ch, i) => `Image ${i + 1} is ${ch.name}.`).join(" ") : "";
+  const tema = (template.look ?? template.visual_style ?? "").split(/[:.]/)[0].trim();
   const cekim = p.shots.map((s, i) => {
-    const a = s.start_s ?? t;
-    const b = s.end_s ?? a + Number(s.duration_s || 0);
-    t = b;
-    const dialogue = s.dialogue?.map(({ speaker, line }) => `${speaker} says exactly ${JSON.stringify(line)}`).join(" Then ");
-    const voice = dialogue ? ` Dialogue in this shot: ${dialogue}. The speaker starts the line right after this shot begins, on screen, mouth visible, and finishes it before the shot ends; it is spoken once, never in an earlier or later shot. Only the current speaker moves their mouth. Keep background sound low.` : speaking ? " No one speaks in this shot." : "";
-    return `Shot ${i + 1}, ${a} to ${b} seconds. ${s.video_prompt.replace(/^Shot \d+[^.]*\.\s*/i, "").trim()}${voice}`;
+    const olay = ref(s.video_prompt.replace(/^Shot \d+[^.]*\.\s*/i, "").trim())
+      .replace(/[;,]?\s*(Image \d+(,? and Image \d+)*|[\p{L} ]{1,40}) (is|are) not (here|in this shot)\b/giu, "")
+      .split(/(?<=[.!?])\s+/).filter((c) => !/(is|are) not (here|in this shot)/i.test(c)).join(" ");
+    const soz = s.dialogue?.map(({ speaker, line }) => `${ref(speaker)} says: ${JSON.stringify(line)}`).join(" ");
+    return `${p.shots.length > 1 ? `Shot ${i + 1}: ` : ""}${olay}${soz ? ` ${soz}` : ""}`;
   });
-  const ses = [p.sound?.sfx?.join(", "), p.sound?.track_hint].filter(Boolean).join("; ");
-  return [bas, ...cekim, ses ? `Sound: ${ses}.` : ""].filter(Boolean).join("\n\n");
+  const sessiz = p.shots.every((s) => !s.dialogue?.length) ? "No talking." : "Only the given line is spoken, once.";
+  return [kim, tema ? `${tema}.` : "", ...cekim, `${sessiz} No on-screen text.`].filter(Boolean).join("\n");
 }
 
 function storyClips(shots: Shot[], characters: PromptPackage["characters"], sound: PromptPackage["sound"] | undefined, template: Template, parts: number): Clip[] {
