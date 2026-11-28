@@ -1,0 +1,38 @@
+import { backendUrl } from "@/lib/backend";
+
+async function proxy(request: Request) {
+  const url = new URL(request.url);
+  const isScan = url.pathname === "/api/trendler/tara";
+  const origin = request.headers.get("origin");
+  if (request.method !== "GET" && (origin || isScan)) {
+    const host = request.headers.get("host") ?? url.host;
+    const site = request.headers.get("sec-fetch-site");
+    if (!origin || !URL.canParse(origin) || new URL(origin).host !== host || (site && site !== "same-origin")) {
+      return new Response(null, { status: 403 });
+    }
+  }
+
+  const target = backendUrl(url.pathname + url.search);
+  const headers = new Headers();
+  for (const key of ["accept", "content-type", "range", "sec-fetch-site"]) {
+    const value = request.headers.get(key);
+    if (value) headers.set(key, value);
+  }
+  if (origin) headers.set("origin", target.origin);
+  try {
+    const options: RequestInit & { duplex: "half" } = { method: request.method, headers, body: request.body,
+      cache: "no-store", redirect: "manual", duplex: "half", signal: request.signal };
+    const upstream = await fetch(target, options);
+    const forwarded = new Headers();
+    for (const key of ["content-type", "content-range", "accept-ranges", "cache-control", "location"]) {
+      const value = upstream.headers.get(key);
+      if (value) forwarded.set(key, value);
+    }
+    return new Response(upstream.body, { status: upstream.status, headers: forwarded });
+  } catch {
+    return Response.json({ hata: "Backend bağlantısı kurulamadı." }, { status: 502 });
+  }
+}
+
+export const GET = proxy;
+export const POST = proxy;

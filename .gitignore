@@ -1,6 +1,7 @@
 node_modules/
 fal.txt
 .env*
+!/.env.example
 ciktilar/
 veri/
-creative/uretim/
+/backend/uretim/

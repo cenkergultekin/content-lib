@@ -1,0 +1,56 @@
+.nav, .diagram {
+  position: relative;
+  max-width: 1500px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 4vw, 52px);
+}
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 22px;
+  flex-wrap: wrap;
+}
+.nav a, .mapLink { text-decoration: none; color: inherit; padding: 8px 11px; }
+.nav a[aria-current="page"] { color: #f7eddf; background: #241a17; border-radius: 4px; }
+.nav .mapLink { margin-left: auto; text-decoration: underline; text-underline-offset: 4px; }
+.diagram { min-height: 100svh; padding-block: 24px 70px; }
+.back { font-size: 36px; color: inherit; text-decoration: none; }
+.diagram h1 { font-size: clamp(38px, 7vw, 80px); margin: 26px 0; letter-spacing: -.06em; }
+@media (max-width: 670px) { .lanes { grid-template-columns: 1fr; } .nav .mapLink { margin-left: 0; } }
+.diagram li { scroll-margin: 14px; }
+.diagram li:target { background: #241a1714; }
+.diagram li a { color: inherit; text-decoration: none; }
+.diagram li a:hover { text-decoration: underline; }
+.trends { max-width: 1000px; }
+.trends section { margin-block: 34px; }
+.trends a { color: inherit; text-underline-offset: 3px; }
+.trends p { margin-block: 7px; overflow-wrap: anywhere; }
+.trendControls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 9px 24px; margin-bottom: 12px; }
+.trendTabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.trendTabs a:focus-visible { outline: 2px solid #241a17; outline-offset: 2px; }
+.trendTabs a { border-radius: 4px; padding: 7px 12px; text-decoration: none; }
+.trendTabs a[aria-current="page"] { background: #241a17; color: #f7eddf; }
+.trendRefresh { display: flex; justify-content: flex-end; }
+.trendRefresh button {
+  border: 1px solid #241a1766;
+  border-radius: 4px;
+  padding: 7px 11px;
+  background: #f7eddfb8;
+  color: #241a17;
+  font: inherit;
+  cursor: pointer;
+}
+.trendRefresh button:focus-visible { outline: 2px solid #241a17; outline-offset: 2px; }
+.trends .trendSearchResult { margin-block: 18px; }
+.trendList, .trendRefs { list-style: none; margin: 0; padding: 0; }
+.trendList > li { border-bottom: 1px solid #241a1736; padding-block: 13px; overflow-wrap: anywhere; }
+.trendRefs { margin-block: 7px; }
+.trendRefs li + li { margin-top: 5px; }
+.trendTitle { font-size: 1.12rem; font-weight: 720; }
+.trendMeta { font-size: .875rem; color: #594440; }
+.trends summary { cursor: pointer; }
+.sourceHealth { margin-top: 26px; }
+
+.steps { max-width: 640px; margin: 22px auto; padding: 0; list-style: none; }
+.steps li { display: flex; justify-content: space-between; gap: 18px; border-bottom: 1px solid #241a1740; padding-block: 13px; }
