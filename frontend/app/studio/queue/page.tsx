@@ -4,7 +4,7 @@ import { api, type Me, type QueueItem } from "../lib";
 import { Shell, VideoPhone, useToast } from "../ui";
 
 export default function Queue() {
-  return <Shell title="Posting queue" sub="What goes out and when. With Instagram connected and auto-publish on, scheduled posts go out on their own.">{(me) => <List me={me} />}</Shell>;
+  return <Shell title={(me) => me.user.role === "brand" ? "Videos" : "Posting queue"}>{(me) => <List me={me} />}</Shell>;
 }
 function List({ me }: { me: Me }) {
   const [items, setItems] = useState<QueueItem[] | null>(null);

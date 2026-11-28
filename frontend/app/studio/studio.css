@@ -346,3 +346,10 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
     border-top: 1px solid #494341;
   }
 }
+
+.rail-mascot { width: 36px; height: 36px; flex: none; object-fit: cover; border-radius: 9px; background: #ede3d8; }
+.rail-mascot svg { width: 100%; height: 100%; }
+.video-views { display: flex; gap: 20px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+.video-views a { padding: 7px 0; color: var(--mute); text-decoration: none; }
+.video-views a[aria-current] { color: var(--ink); box-shadow: inset 0 -2px var(--heat); }
+#mascot { scroll-margin-top: 55px; }

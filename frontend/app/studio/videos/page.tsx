@@ -10,7 +10,7 @@ const STEP: Record<string, string> = { queued: "Starting…", storyboard: "Drawi
 const stepText = (s: string) => { const m = s.match(/^shot:(\d+):(\d+)$/); return m ? `Making the video… scene ${Number(m[1]) + 1} of ${m[2]}` : STEP[s] ?? "Working…"; };
 
 export default function Videos() {
-  return <Shell title="Videos" sub="Your 15-second vertical videos. Autopilot sends finished ones to the posting queue; videos you made yourself wait for your approval here.">{(me) => <Rack me={me} />}</Shell>;
+  return <Shell title="Videos">{(me) => <Rack me={me} />}</Shell>;
 }
 function Rack({ me }: { me: Me }) {
   const [vids, setVids] = useState<Video[] | null>(null);

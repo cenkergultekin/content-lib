@@ -10,6 +10,10 @@ export default function Settings() {
   const [toast, say] = useToast();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => { api<{ brand: Brand }>("/brand").then((r) => setB(r.brand)); api<Options>("/options").then(setOpt); }, []);
+  const loaded = Boolean(b && opt);
+  useEffect(() => {
+    if (loaded && location.hash === "#mascot") document.getElementById("mascot")?.scrollIntoView();
+  }, [loaded]);
   const set = (p: Partial<Brand>) => {
     if (!b) return;
     const next = { ...b, ...p }; setB(next);
@@ -18,7 +22,7 @@ export default function Settings() {
   };
   return <Shell title="Settings" sub="Everything you chose at sign-up. Changes save as you go.">{() => !b || !opt ? <span className="spin dark" /> : <>
     <SocialAccounts say={say} />
-    {STEPS.map(([k, name]) => <div key={k} className="card setsec"><h2 style={{ marginBottom: 12 }}>{name}</h2><Section k={k} b={b} set={set} opt={opt} /></div>)}
+    {STEPS.map(([k, name]) => <div key={k} id={k === "inside" ? "mascot" : undefined} className="card setsec"><h2 style={{ marginBottom: 12 }}>{name}</h2><Section k={k} b={b} set={set} opt={opt} /></div>)}
     {toast}
   </>}</Shell>;
 }

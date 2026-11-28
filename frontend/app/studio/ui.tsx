@@ -2,15 +2,15 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
-import { api, type Me, type Topic } from "./lib";
+import { api, mascotPic, type Me, type Topic } from "./lib";
 
 // ---- shell: left rail, title, test-mode bar --------------------------------------------------
 const BRAND_NAV = [
   ["/studio/home", "Home"],
+  ["/studio/settings#mascot", "Your mascot"],
   ["/studio/trends", "Trends"],
   ["/studio/ideas", "Ideas"],
   ["/studio/videos", "Videos"],
-  ["/studio/queue", "Posting queue"],
   ["/studio/settings", "Settings"],
 ];
 const ADMIN_NAV = [["/studio/home", "Overview"], ["/studio/trends", "Trend radar"], ["/studio/ideas", "Ideas"], ["/studio/videos", "Videos"], ["/studio/queue", "Posting queue"], ["/studio/brands", "Brands"]];
@@ -35,7 +35,16 @@ export function Shell({ title, sub, actions, children, badge }: { title: string 
     <div className="app">
       <nav className={me.user.role === "brand" ? "rail brand-rail" : "rail"} aria-label="Screens">
         <div className="tsmark"><img src="/contenthub-icon.svg" alt="" />ContentHub</div>
-        {nav.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={path === href ? "on" : ""}>{label}{badge?.[href] ? <b>{badge[href]}</b> : null}</Link>)}
+        {nav.map(([href, label]) => {
+          const active = path === href || (me.user.role === "brand" && href === "/studio/videos" && path === "/studio/queue");
+          const brand = href.endsWith("#mascot") ? me.brand : null;
+          const picture = brand && mascotPic(brand);
+          return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={active ? "on" : ""}>
+            {brand && (picture ? <img className="rail-mascot" src={picture} alt="" /> :
+              <MascotArt className="rail-mascot" kind={brand.mascot.kind} animal={brand.mascot.animal} colors={brand.colors} />)}
+            {label}{badge?.[href] ? <b>{badge[href]}</b> : null}
+          </Link>;
+        })}
         <div className="who">
           <span><b>{me.user.role === "admin" ? "Admin" : (me.brand?.name ?? "Brand")}</b></span>
           <span>{me.user.email}</span>
@@ -44,6 +53,11 @@ export function Shell({ title, sub, actions, children, badge }: { title: string 
       </nav>
       <main>
         <div className="top"><div><h1>{typeof title === "function" ? title(me) : title}</h1>{sub && <p>{sub}</p>}</div>{actions}</div>
+        {me.user.role === "brand" && ["/studio/videos", "/studio/queue"].includes(path) &&
+          <nav className="video-views" aria-label="Videos">
+            {[["/studio/videos", "Production"], ["/studio/queue", "Publishing"]].map(([href, label]) =>
+              <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>{label}</Link>)}
+          </nav>}
         {children(me)}
       </main>
     </div>
