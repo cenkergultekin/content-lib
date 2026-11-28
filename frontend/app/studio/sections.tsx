@@ -51,9 +51,15 @@ function BrandSec({ b, set }: { b: Brand; set: Set }) {
 }
 
 function TopicsSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
+  const all = b.cats.includes("All");
   const sw = ["linear-gradient(135deg,#2340ff,#7d8cff)", "linear-gradient(135deg,#18864b,#7ed957)", "linear-gradient(135deg,#c2185b,#ff8a65)", "linear-gradient(135deg,#ff6a4d,#ffc35a)", "linear-gradient(135deg,#121316,#ff6a4d)", "linear-gradient(135deg,#a86500,#ffd36b)", "linear-gradient(135deg,#0b8a8a,#7df9ff)", "linear-gradient(135deg,#3a3d44,#9a9ea7)", "linear-gradient(135deg,#1b2047,#e8432a)", "linear-gradient(135deg,#18864b,#1b2047)"];
   return <>
-    <div className="opts">{opt.categories.map((c, i) => <button type="button" key={c.k} className={"opt" + (b.cats.includes(c.k) ? " on" : "")} aria-pressed={b.cats.includes(c.k)} onClick={() => set({ cats: toggle(b.cats, c.k) })}>
+    <div className="opts">
+      <button type="button" className={"opt" + (all ? " on" : "")} aria-pressed={all} onClick={() => set({ cats: all ? [] : ["All"] })}>
+        <div className="sw" style={{ background: "conic-gradient(from 200deg,#2340ff,#7ed957,#ffc35a,#ff6a4d,#c2185b,#2340ff)" }} />
+        <div className="tx"><b>All topics</b><span>A general account: anything trending in your markets</span></div></button>
+      {opt.categories.map((c, i) => <button type="button" key={c.k} className={"opt" + (all || b.cats.includes(c.k) ? " on" : "") + (all ? " incl" : "")} aria-pressed={all || b.cats.includes(c.k)}
+        onClick={() => set({ cats: all ? [c.k] : toggle(b.cats, c.k) })}>
       <div className="sw" style={{ background: sw[i % sw.length] }} />{c.flag && <span className="flag">{c.flag}</span>}
       <div className="tx"><b>{c.k}</b><span>{c.d}</span></div></button>)}</div>
     <div className="blk"><h3>Never make videos about</h3><div className="ofield"><input value={b.never} placeholder="e.g. competitor names, alcohol" aria-label="Topics to avoid" onChange={(e) => set({ never: e.target.value })} /></div>
@@ -159,7 +165,7 @@ function PostingSec({ b, set }: { b: Brand; set: Set }) {
 export function summary(b: Brand, opt: Options) {
   const fm = b.fmts.map((id) => opt.formats.find((f) => f.id === id)?.name).filter(Boolean);
   return [["Brand", `${b.name || "Not set"}${b.tones.length ? " · " + b.tones.join(", ") : ""}`], ["Audience", b.markets.map((m) => (m === "TR" ? "Turkey" : m)).join(" and ") || "Not set"],
-    ["Topics", b.cats.join(", ") || "Pick at least one"], ["Formats", (fm.join(", ") || "No classics picked") + (b.autoFmt ? ", plus trending ones while hot" : "")],
+    ["Topics", b.cats.includes("All") ? "All topics" : b.cats.join(", ") || "Pick at least one"], ["Formats", (fm.join(", ") || "No classics picked") + (b.autoFmt ? ", plus trending ones while hot" : "")],
     ["When nothing is trending", b.fallback ? `Classic stories (${b.ctops.length})` : "Skip that day"],
     ["Mascot", b.mascot.kind === "animal" ? ANIMAL_NAMES[b.mascot.animal] : b.mascot.kind === "own" ? "Your own character" : "No mascot"],
     ["Brand styles", Object.keys(b.styles).filter((k) => b.styles[k]).map((k) => STYLE_NAMES[k]).join(", ") || "None"],

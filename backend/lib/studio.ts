@@ -220,7 +220,7 @@ export function cleanBrand(old: Brand, p: Record<string, unknown>): Brand {
     colors: list(p.colors).filter((c) => /^#[0-9a-f]{6}$/i.test(c)).slice(0, 3).concat(old.colors).slice(0, 3),
     tones: list(p.tones, ["Witty", "Nerdy", "Bold", "Wholesome", "Chaotic", "Premium"]),
     markets: list(p.markets, ["US", "TR"]),
-    cats: list(p.cats, CATEGORIES.map((c) => c.k)),
+    cats: ((c) => (c.includes(ALL_TOPICS) ? [ALL_TOPICS] : c))(list(p.cats, [ALL_TOPICS, ...CATEGORIES.map((c) => c.k)])),
     never: str(p.never, 300),
     fallback: Boolean(p.fallback),
     ctops: list(p.ctops, CLASSIC_TOPICS),
@@ -239,7 +239,11 @@ export function cleanBrand(old: Brand, p: Record<string, unknown>): Brand {
 // ---- real topics for the dashboard --------------------------------------------------------
 type Scored = { id: string; canonical: string; label: string; about?: string; category: string; tier: string;
   stage: string; score: number; markets: string[]; reasons: string[] };
+// cats ["All"]: a general account that gets every trending topic in its markets, whatever the category.
+export const ALL_TOPICS = "All";
+const pretty = (s: string) => s && s !== "unclassified" ? s[0].toUpperCase() + s.slice(1).replace(/[-_]/g, " ") : "Trending";
 export async function topicsFor(b: Brand) {
+  const all = b.cats.includes(ALL_TOPICS);
   // Fresh pilot output wins; otherwise fall back to the snapshot shipped in backend/studio-seed.
   const fresh = process.env.STUDIO_TOPICS_DIR ? resolve(BACKEND_ROOT, process.env.STUDIO_TOPICS_DIR) : resolve(TRENDS_DIR, "topic-brain-pilot");
   const dir = existsSync(resolve(fresh, "scored-topics.ndjson")) ? fresh : resolve(BACKEND_ROOT, "studio-seed");
@@ -257,9 +261,11 @@ export async function topicsFor(b: Brand) {
     if (r.tier === "skip" || !["emerging", "rising", "peaking"].includes(r.stage)) continue;
     const name = r.canonical || r.label;
     if (never.some((w) => name.toLowerCase().includes(w) || (r.about ?? "").toLowerCase().includes(w))) continue;
-    const cat = CATEGORIES.find((c) => b.cats.includes(c.k) && (c.data as readonly string[]).includes(r.category) &&
-      (!("markets" in c) || c.markets.some((m) => r.markets.includes(m))) &&
-      r.markets.some((m) => b.markets.includes(m)));
+    if (!r.markets.some((m) => b.markets.includes(m))) continue;
+    const known = CATEGORIES.find((c) => (all || b.cats.includes(c.k)) && (c.data as readonly string[]).includes(r.category) &&
+      (!("markets" in c) || c.markets.some((m) => r.markets.includes(m))));
+    // With "All", topics outside our categories (food, animals, science...) come in under their own category name.
+    const cat = known ?? (all ? { k: pretty(r.category) } : null);
     if (!cat) continue;
     out.push({ id: r.id, name, about: r.about ?? "", category: cat.k, stage: r.stage, score: r.score,
       satire: r.tier === "satire_only" || cat.k === "US politics", markets: r.markets.filter((m) => ["US", "TR"].includes(m)),
