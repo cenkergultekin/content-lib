@@ -164,12 +164,12 @@ export const SABLONLAR: Sablon[] = [
   {
     id: "hamam-baskin", etiket: "hamam böceği ailesi", grup: "hamam böceği", klip: OMNI, yedek: H3, hareket: "yogun", altyazi: true, sure: 15, parca: 4, insan: false,
     karakter_tipi: "stilize-insansi", anlatim: "seslendirme-diyalog", viral_sure: "~75 sn",
-    karakter: "Pixar tarzı hamam böcekleri: kahverengi parlak kabuk, kocaman yuvarlak parlak gözler, kalın kaşlar, geniş ağız, uzun kıvrık antenler, altı bacak ama iki kolu el gibi kullanır; kıyafet yok ya da minik aksesuar. Abartılı ifadeler: gözyaşlı panik, kocaman gülümseme. Aile: baba, anne, çocuk; adları var. Sıcak insan mutfağı arka planı.",
+    karakter: "Pixar tarzı hamam böcekleri: kahverengi parlak kabuk, kocaman yuvarlak parlak gözler, kalın kaşlar, geniş ağız, uzun kıvrık antenler, altı bacak ama iki kolu el gibi kullanır; kıyafet yok ya da minik aksesuar. Abartılı ifadeler: gözyaşlı panik, kocaman gülümseme. Aile örneğinde baba, anne ve çocuk gibi ayrı siluetler ve sıcak mutfak vardır. Diğer konularda rolleri ve mekânı brief belirler; örneğin ofis böceğine tanınır iş kıyafeti verilebilir.",
     ornekler: ["7702704272621800710 1.8M"],
-    kalip: "Hamam böceği ailesi insan dramı gibi: yuvada açlık, baba insan mutfağına baskın yapar, ilaç ya da terlik tehlikesi, eve dönüş; son kare insan ailesinin dolu sofrası.",
+    kalip: "Hamam böceği insan dünyasının ciddi bir rolünü oynar. Kullanıcı konusuna uyan dalı seç: aile dramı, ofis ve statü, fiziki kovalamaca, flört veya törende aksilik. Ailede kıtlık ve mutfağa baskın bunlardan yalnız biridir. Böceğe has bir özellik sonucu veya son şakayı değiştirir.",
     hikaye: "Buzdolabının altındaki yuvada çocuk 'Dad, I'm hungry' der; anne yumurtalarını sayar, yiyecek kalmamıştır. Baba şişe kapağından kask takıp gece mutfağa çıkar. Tezgahta bir lokma bulur, tam o an böcek ilacı sıkılır; gözyaşları içinde panikle kaçar. Yuvaya ekmek kırıntısıyla döner, aile sarılır: 'Don't worry babe.' Son kare: insan ailesi dolu sofrada gülüşür.",
-    kurgu: "Uzun diyalog sahneleri ve tehlikede sert kesme; 2-4 kelimelik sarı vurgulu altyazı, siyah ekranda kanca repliği; sürekli seslendirme.",
-    cekimler: ["Yuvada aç aile: 'Dad, I'm hungry'", "Siyah ekranda duygusal kanca repliği", "Baba kask takar, anne endişeyle uğurlar", "Mutfakta lokmayı bulur", "İlaç sıkılır, gözyaşlı panik ve kaçış", "Yuvaya kırıntıyla döner, sarılma", "İnsan ailesinin dolu sofrası (ironi)"],
+    kurgu: "Ritmi konu belirler. Aile dramında ve ofis skeçlerinde yakın yüz tepki planları ve kısa replik altyazıları; kovalamacada alçak kamera, fiziksel aksiyon ve sert kesmeler; gösteri ve döngüde müzik ve tek görsel hareket. Aile örneğinde 2-4 kelimelik sarı vurgulu altyazı ve anlatıcı kullanılır.",
+    cekimler: ["Tanıdık insan durumu böcek ölçeğinde görünür", "Karakterin derdi veya izleyiciyi yakalayan tuhaflık okunur", "Karakter çözüm için harekete geçer", "Böceğe has bir özellik bir engeli büyütür ya da çözer", "Bu özellik sonucu veya statüyü değiştirir", "Kısa bir yüz tepkisi ya da fiziksel komedi vurur", "İlk durum tersine döner veya şaka son pozda kapanır"],
     varyantlar: [SB_SON, DEVAMI],
   },
   {

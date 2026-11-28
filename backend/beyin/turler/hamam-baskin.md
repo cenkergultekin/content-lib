@@ -31,7 +31,7 @@ viral_sure: ~75 sn
 
 ## Senaryo kalıbı
 
-Not: Tek örnek var (hamam-baskin, 1.8M izlenme). Aşağıdakiler bu örnekten çıkarıldı. Türün geneli için çelişki ya da doğrulama yapılamaz.
+Bu bölüm yalnız aile/baskın örneğinin çözümlemesi. Başka bir konu verilirse konuya uyan akışı aşağıdaki araştırmadan seç.
 
 ### Süre ve tempo
 - Toplam süre: ~75 sn (tek örnek).
@@ -75,23 +75,46 @@ Bir hayvan/böcek ailesini insan dramı gibi anlat: ilk ~10 sn'de aileyi ve tek 
 - Orta bölümde 30 sn'yi aşan kesintisiz blok; görsel yenilenme yok.
 - Sayaç, basamaklı ilerleme gibi bu örnekte görülmeyen araçları türün kuralı sanmak.
 
+## Hamam böceği komedisi: konular ve anlatım
+
+Kaynaklar 2026-11-28'de incelendi. Uzun metraj, döngü ve kısa video farklı biçimlerdir; hepsinin izlenme dinamiği aynı varsayılmaz.
+
+| Konu | Gözlenen akış ve mizah | Kaynak |
+| --- | --- | --- |
+| Ev içi kıtlık ve aile dramı | Böceğin evinde gerçek bir geçim derdi kurulur. İnsan mutfağı bir macera alanına dönüşür, lokma eve taşınır, insan sofrası ironiyi kapatır. | [fruitheatre, Tony](https://www.tiktok.com/@fruitheatre/video/7702704272621800710) (havuzda kare ve açıklama) |
+| Mutfak kovalamacası | Düzenli mutfak ve tek böcek, alçak böcek bakışına geçiş, her hamlede büyüyen mutfak kaosu, böceğin kaçışı ve insanın enkazla baş başa kalması. Beden hareketi ve sesle yürür. | [The Cockroach Chase, yapımcının çözümlemesi](https://aitoonstudio.com/guides/the-cockroach-chase) |
+| Korku ve alanın el değiştirmesi | İnsan kendi evinde önce rahat, ardından böcek yüzünden evi terk edecek kadar panikler. Açıklama bu statü değişimini öne çıkarır. | [10 second universe, When a Cockroach Enters Your Room](https://www.youtube.com/watch?v=D11b20OEAoI) |
+| Flört ve telefon | Tanıdık yatak/telefon rutini kurulur ve beklenmedik ziyaretçi sahneye girer. Başlık Tinder'ı, açıklama ilk tuhaflığı söyler; son tepkiyi videoya bırakır. | [HAMAMBOCEK, Cockroach on Tinder](https://www.youtube.com/watch?v=Ik9wW6s-Pps) |
+| Mesai ve patron | İnsanlara özgü fazla mesai gerilimini böcek karakterleri oynar. Ofis kuralı ve iş ilişkisi anlaşılır olduğu için kısa bir tepki ya da rol değişimi yeter. | [WatchTinyDrama, When Your Boss Wants More Overtime](https://www.youtube.com/watch?v=7WPS0pd1tT8) (yayıncı açıklaması) |
+| Tören ve toplu performans | Aşırı ciddi bir insan töreni beklenmedik minik bir misafirle dağılır. Müzik ve hareket de tek başına şaka taşıyabilir; döngüde çizgisel hikaye gerekmez. | [Afshan Rajabi, Wedding](https://contra.com/p/LEELMQkF-ai-comedy-short-wedding) ve [John Karel, Dancing Cockroach](https://giphy.com/stickers/moodman-meme-dancing-cockroach-VeTIkcoBeync63rDWy) |
+| Apartmanda gizli böcek topluluğu | Böcekler yalnız işgalci rolünde kalmaz; şarkı söyleyen, dans eden ve insan karaktere yardım eden komşulardır. Kısa formatın öncesinden bir örnek. | [Joe's Apartment, Annecy arşivi](https://www.annecyfestival.com/about/archives/1997/official-selection/film-index%3Afilm-970740) |
+
+### Yeni hikaye üretirken
+
+- Kullanıcı veya güncel konu bir iş, flört, tören, kovalamaca veya geri dönüş veriyorsa o konu birinci sırada. Ailede açlık ve mutfağa baskın yalnız aile dalına ait. Kullanıcı konusu yoksa uygun dal seç; aynı açılışı ve nesneyi tekrar kullanma.
+- İnsan ölçeğindeki tanıdık durumu ilk karede okut. Sonra böceğe has tek özellikten komedi çıkar: çoklu uzuvlar, antenler, duvara tırmanma, küçük ölçek veya kıvraklık. Bu özellik bir eylemin sonucunu değiştirir. Arka plana rastgele tuhaflık yığma.
+- Duygusal hikayede haksızlık → yalnız tepki → çağrı/karar → statü ya da duygu değişimi. Fiziksel komedide neden → büyüyen görünür sonuç → reaksiyon veya ters köşe. Tek replikli skecin açılışı kısa, sonu tepki pozu. Dans/döngüde tekrara dönen hareketi bitişte görünür kur.
+- Özgün çeşitlemeler: bir iş görüşmesinde böcek soruyu tersine çevirir; bir kurye makbuzdan büyük paketle kapıya gelir; bir apartman toplantısında üst komşunun adımlarını böcekler gök gürültüsü gibi duyar. Bunlar gözlenen klipler değil, yeni konu önerileri.
+- Dönüş parodisinde gerçek ofis görüntüsünden ekip karşılaması, kısa konuşma ve sarılma vuruşları alınabilir. Kovulma, ev ziyareti ve kâğıt havlu dilekçesi kurgudur. Onaylı Jensen ön görünüşünde parlak kahverengi kabuk, iki kıvrık anten, dikdörtgen gözlük, gümüş saç ayrımı ve siyah deri ceket; kişiye ait gerçek ses veya insan cildi kullanılmaz. [ABC News, ofise dönüş görüntüsü](https://www.abc.net.au/news/programs/the-business/2026-11-24/jensen-huang-welcomed-back-to-nvidia-headquarters-to-a-standing-/107421538)
+- Paylaşım açıklaması bir cümlede gündelik durumu ve ilk tuhaflığı verir, son şakayı açık etmez. Parodide kurgusal ve AI yapımı olduğunu belirt. İlgili 3–5 etiket yeter; etiket sayısını performans kanıtı gibi sunma.
+
 ## Şablon
 
-Hamam böceği ailesi insan dramı gibi: yuvada açlık, baba insan mutfağına baskın yapar, ilaç ya da terlik tehlikesi, eve dönüş; son kare insan ailesinin dolu sofrası.
+Hamam böceği insan dünyasının ciddi bir rolünü oynar. Kullanıcı konusuna uyan dalı seç: aile dramı, ofis ve statü, fiziki kovalamaca, flört veya törende aksilik. Ailede kıtlık ve mutfağa baskın bunlardan yalnız biridir. Böceğe has bir özellik sonucu veya son şakayı değiştirir.
 
 - Grup: hamam böceği. Hareket: yogun. Süre: 15 sn, 7 çekim. Altyazı: var. Karakter tipi: stilize-insansi. Anlatım: seslendirme-diyalog. Viral örnek uzunluğu: ~75 sn. İnsan yok.
-- Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): Pixar tarzı hamam böcekleri: kahverengi parlak kabuk, kocaman yuvarlak parlak gözler, kalın kaşlar, geniş ağız, uzun kıvrık antenler, altı bacak ama iki kolu el gibi kullanır; kıyafet yok ya da minik aksesuar. Abartılı ifadeler: gözyaşlı panik, kocaman gülümseme. Aile: baba, anne, çocuk; adları var. Sıcak insan mutfağı arka planı.. Storyboard karesi yok.
+- Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): Pixar tarzı hamam böcekleri: kahverengi parlak kabuk, kocaman yuvarlak parlak gözler, kalın kaşlar, geniş ağız, uzun kıvrık antenler, altı bacak ama iki kolu el gibi kullanır; kıyafet yok ya da minik aksesuar. Abartılı ifadeler: gözyaşlı panik, kocaman gülümseme. Aile örneğinde baba, anne ve çocuk gibi ayrı siluetler ve sıcak mutfak vardır. Diğer konularda rolleri ve mekânı brief belirler; örneğin ofis böceğine tanınır iş kıyafeti verilebilir.. Storyboard karesi yok.
 - Viral örnekler: 7702704272621800710 1.8M.
 
 ### Senaryo
 
-- Çekim 1, 0-2.1 sn: Yuvada aç aile: 'Dad, I'm hungry'
-- Çekim 2, 2.1-4.3 sn: Siyah ekranda duygusal kanca repliği
-- Çekim 3, 4.3-6.4 sn: Baba kask takar, anne endişeyle uğurlar
-- Çekim 4, 6.4-8.6 sn: Mutfakta lokmayı bulur
-- Çekim 5, 8.6-10.7 sn: İlaç sıkılır, gözyaşlı panik ve kaçış
-- Çekim 6, 10.7-12.9 sn: Yuvaya kırıntıyla döner, sarılma
-- Çekim 7, 12.9-15 sn: İnsan ailesinin dolu sofrası (ironi)
+- Çekim 1, 0-2.1 sn: Tanıdık insan durumu böcek ölçeğinde görünür
+- Çekim 2, 2.1-4.3 sn: Karakterin derdi veya izleyiciyi yakalayan tuhaflık okunur
+- Çekim 3, 4.3-6.4 sn: Karakter çözüm için harekete geçer
+- Çekim 4, 6.4-8.6 sn: Böceğe has bir özellik bir engeli büyütür ya da çözer
+- Çekim 5, 8.6-10.7 sn: Bu özellik sonucu veya statüyü değiştirir
+- Çekim 6, 10.7-12.9 sn: Kısa bir yüz tepkisi ya da fiziksel komedi vurur
+- Çekim 7, 12.9-15 sn: İlk durum tersine döner veya şaka son pozda kapanır
 
 ### Prompt iskeleti
 
