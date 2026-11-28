@@ -9,10 +9,10 @@ type Health = { status: "ok" | "empty" | "error"; count?: number; message?: stri
 type Weekday = { weekday: number; hits: number; weeks: number; frequency: number };
 type Reference = { id: string; url: string; creator?: string };
 type Track = { id: string; title: string; artist: string; url: string; rank?: number; rankGain?: number | null; newToChart?: boolean; videos?: Reference[] };
-type Video = Reference & { caption: string; region: string; views?: number | null; duration?: number | null; format: string | null; tags: string[] };
+type Video = Reference & { caption: string; region: string; views?: number | null; viewsPerHour?: number | null; duration?: number | null; format: string | null; tags: string[] };
 type Topic = {
   id: string; title: string; url: string; startedAt: string; traffic: string; category: string;
-  aliases: string[]; observedWeeks: number; recurring: Weekday | null; weekdays: Weekday[];
+  latestDay: string; aliases: string[]; observedWeeks: number; recurring: Weekday | null; weekdays: Weekday[];
   calendar: { name: string; date: string; url: string } | null;
   news: { title: string; url: string; publisher: string }[];
 };
@@ -21,14 +21,19 @@ type Trends = {
   timeZone: string;
   health: Record<string, Health>;
   topic: { items: Topic[]; observedWeeks: number; observedDays: number };
+  xLatest?: { collectedAt: string; items: { title: string; url: string; rank: number; count: number | null; topicId?: string; rankGain?: number | null }[] };
+  xTopic?: { items: Topic[] };
+  web?: { evidence: Record<string, { observedOn: string; citations: { url: string; title: string }[] }> };
   template: {
     songs: Track[]; chart: Track[]; chartUpdatedAt: string | null; chartPreviousAt: string | null; sounds: Track[];
-    videoSource: string; videos: Video[]; formats: { label: string; creators: number; videos: Reference[] }[];
+    videoSource: string; videoCollectedAt: string | null; videos: Video[]; formats: { label: string; creators: number; videos: Reference[] }[];
   };
 };
 
 const sourceLabels = {
   google: "Google Trending Now",
+  "fal-web": "fal / OpenRouter kaynak araması",
+  x: "X Trends API",
   "tiktok-songs": "TikTok yükselen sesler",
   "tiktok-videos": "TikTok popüler videolar",
   "tiktok-feed": "ScrapeCreators / TikTok akışı",
@@ -75,6 +80,7 @@ export default async function TrendsPage({ searchParams }: { searchParams: Promi
   const number = new Intl.NumberFormat("tr-TR");
   const topic = data?.topic;
   const template = data?.template;
+  const xTopics = new Map(data?.xTopic?.items.map((item) => [item.id, item]));
 
   return <main className={styles.diagram + " " + styles.trends}>
     <Link className={styles.back} href="/admin" aria-label="Üretim paneline dön">‹</Link>
@@ -85,11 +91,36 @@ export default async function TrendsPage({ searchParams }: { searchParams: Promi
     </nav>
     <p className={styles.trendMeta}>{market}{data && " / " + data.timeZone}</p>
     {!data && <p>Bu pazar için henüz tarama kaydı yok.</p>}
+    {view === "topic" && data?.xLatest && <section>
+      <h2>X gündemi</h2>
+      <p className={styles.trendMeta}>{time(data.xLatest.collectedAt)}</p>
+      <ul className={styles.trendList}>{data.xLatest.items.map((item) => {
+        const tracked = item.topicId ? xTopics.get(item.topicId) : undefined;
+        const pattern = tracked?.recurring;
+        const web = item.topicId ? data.web?.evidence[item.topicId] : undefined;
+        const references = web?.observedOn === tracked?.latestDay ? web?.citations ?? [] : [];
+        return <li key={item.rank}>
+          <a className={styles.trendTitle} href={item.url}>{item.title}</a>
+          <p className={styles.trendMeta}>{[
+            "Sıra " + item.rank,
+            item.rankGain ? (item.rankGain > 0 ? "+" : "") + item.rankGain + " sıra" : null,
+            item.count !== null ? number.format(item.count) + " gönderi (24 saat)" : null,
+            pattern ? days[pattern.weekday] + " / " + pattern.hits + "/" + pattern.weeks + " gözlenen hafta" : null,
+          ].filter(Boolean).join(" / ")}</p>
+          {references.length > 0 && <ul className={styles.trendRefs}>
+            {references.map((source) => <li key={source.url}><a href={source.url}>{source.title}</a></li>)}
+          </ul>}
+        </li>;
+      })}</ul>
+    </section>}
     {view === "topic" && topic && <>
       <p>{topic.items.length} konu / {topic.observedWeeks} gözlem haftası / {topic.observedDays} gün</p>
       {!topic.items.length && <p>Topic sonucu yok.</p>}
       {topic.items.length > 0 && topic.observedWeeks < 3 && <p className={styles.trendMeta}>Tekrar için aynı hafta gününde en az 3 farklı hafta gerekir.</p>}
-      <ul className={styles.trendList}>{topic.items.slice(0, 60).map((item) => <li key={item.id}>
+      <ul className={styles.trendList}>{topic.items.slice(0, 60).map((item) => {
+        const web = data.web?.evidence[item.id];
+        const sources = web?.observedOn === item.latestDay ? web.citations : [];
+        return <li key={item.id}>
         <a className={styles.trendTitle} href={item.url}>{item.title}</a>
         <p className={styles.trendMeta}>{[item.category, time(item.startedAt), item.traffic && item.traffic + " arama"].filter(Boolean).join(" / ")}</p>
         {item.recurring && <p className={styles.trendMeta}>
@@ -104,9 +135,11 @@ export default async function TrendsPage({ searchParams }: { searchParams: Promi
             </li>)}
             {item.aliases.length > 0 && <li>Başlık varyantları / {item.aliases.join(", ")}</li>}
             {item.news.map((news) => <li key={news.url}><a href={news.url}>{news.publisher ? news.publisher + " / " : ""}{news.title}</a></li>)}
+            {sources.map((source) => <li key={"web:" + source.url}><a href={source.url}>Web kaynağı / {source.title}</a></li>)}
           </ul>
         </details>
-      </li>)}</ul>
+      </li>;
+      })}</ul>
     </>}
     {view === "template" && template && <>
       {template.songs.length > 0 && <section>
@@ -132,12 +165,14 @@ export default async function TrendsPage({ searchParams }: { searchParams: Promi
       </section>}
       <section>
         <h2>Video ve üretici örnekleri</h2>
+        {template.videoCollectedAt && <p className={styles.trendMeta}>{time(template.videoCollectedAt)} / son tarama</p>}
         {template.videoSource === "tiktok-feed" && template.videos.length > 0 && <p className={styles.trendMeta}>{market} üzerinden alınan akış / gönderi ülkeleri değişebilir</p>}
         {!template.videos.length && <p>Henüz video örneği yok.</p>}
         <ul className={styles.trendList}>{template.videos.map((video) => <li key={video.id}>
           <a className={styles.trendTitle} href={video.url}>@{video.creator}</a>
           <p className={styles.trendMeta}>{[
             video.region, video.views != null && number.format(video.views) + " izlenme",
+            video.viewsPerHour != null && "+" + number.format(video.viewsPerHour) + " izlenme/saat",
             video.duration != null && video.duration + " sn", video.format && "Açıklamadan: " + video.format,
           ].filter(Boolean).join(" / ")}</p>
           {video.caption && <p>{video.caption}</p>}
@@ -151,7 +186,7 @@ export default async function TrendsPage({ searchParams }: { searchParams: Promi
     {data && <details className={styles.sourceHealth}>
       <summary>Kaynak durumu</summary>
       <ul className={styles.trendRefs}>{Object.entries(sourceLabels)
-        .filter(([id]) => view === "topic" ? id === "google" : id !== "google")
+        .filter(([id]) => view === "topic" ? id === "google" || ((id === "fal-web" || id === "x") && data.health[id]) : id !== "google" && id !== "fal-web" && id !== "x")
         .map(([id, label]) => {
           const source = data.health[id];
           return <li key={id}>{label} / {source

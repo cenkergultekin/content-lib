@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseGoogle, sources } from "./lib/trend-sources.mjs";
+import { citationsFrom } from "./lib/trend-web.mjs";
+import { parseXTrends } from "./lib/trend-x.mjs";
+import { trendRecords } from "./trend-export.mjs";
 import { localDay, normalize, record, templateSummary, topicSummary } from "./lib/trend-model.mjs";
 
 const zone = "Europe/Istanbul";
@@ -72,4 +75,145 @@ test("TikTok feed distinguishes default image metadata from photo posts", async 
   const { formats } = templateSummary(data, "TR");
   assert.equal(formats.find((format) => format.label === "Kamera arkası")?.creators, 2);
   assert.equal(formats.find((format) => format.label === "#test")?.creators, 2);
+});
+
+test("dated episode variants share a weekly topic without losing original titles", () => {
+  const fridays = ["2026-11-06", "2026-11-13", "2026-11-20"];
+  const snapshots = fridays.map((day, i) => ({
+    day,
+    items: [{ title: "Kızılcık Şerbeti " + (145 + i) + ". Bölüm", startedAt: day + "T17:00:00Z", news: [] }],
+  }));
+  const { items } = topicSummary(snapshots, "TR", zone, "2026-11-21", {});
+  assert.equal(items.length, 1);
+  assert.equal(items[0].title, "Kızılcık Şerbeti 147. Bölüm");
+  assert.deepEqual(items[0].recurring, { weekday: 5, hits: 3, weeks: 3, frequency: 1 });
+  assert.equal(items[0].aliases.length, 2);
+});
+
+test("web evidence keeps structured citations from allowed HTTPS domains", () => {
+  const citation = (url) => ({ type: "url_citation", url_citation: { url, title: "Konu" } });
+  const message = { content: "https://www.showtv.com.tr/unsupported", annotations: [
+    citation("https://www.showtv.com.tr/bolum?utm_source=search#preview"),
+    citation("https://www.showtv.com.tr/bolum"),
+    citation("https://showtv.com.tr.example.com/deceptive"),
+    citation("http://showtv.com.tr/unsupported"),
+  ] };
+  assert.deepEqual(citationsFrom({ choices: [{ message }] }, ["showtv.com.tr"]), [
+    { title: "Konu", url: "https://www.showtv.com.tr/bolum" },
+  ]);
+});
+
+const observedAt = "2026-11-28T10:05:00.000Z";
+const xLocation = { woeid: 23424969, country_code: "TR", place_type: "country" };
+
+test("X trends keep provider order and distinguish omitted counts from zero", () => {
+  const records = parseXTrends({
+    meta: { location: xLocation },
+    data: [
+      { trend_name: "  #Yeni Dizi  ", tweet_count: 2000 },
+      { trend_name: "İkinci konu" },
+      { trend_name: "Üçüncü konu", tweet_count: 0 },
+    ],
+  }, "TR", xLocation.woeid, observedAt);
+
+  assert.deepEqual(records.map(({ title, rank, count, startedAt }) => ({ title, rank, count, startedAt })), [
+    { title: "#Yeni Dizi", rank: 1, count: 2000, startedAt: observedAt },
+    { title: "İkinci konu", rank: 2, count: null, startedAt: observedAt },
+    { title: "Üçüncü konu", rank: 3, count: 0, startedAt: observedAt },
+  ]);
+  const url = new URL(records[0].url);
+  assert.equal(url.origin + url.pathname, "https://x.com/search");
+  assert.equal(url.searchParams.get("q"), "#Yeni Dizi");
+  assert.equal(url.searchParams.get("src"), "trend_click");
+});
+
+test("X trends reject a different WOEID or an unverified country scope", () => {
+  const parse = (location) => parseXTrends({ meta: { location }, data: [] }, "TR", xLocation.woeid, observedAt);
+  assert.throws(() => parse({ ...xLocation, woeid: 23424977 }), /konumu pazarla eşleşmedi/i);
+  assert.throws(() => parse({ ...xLocation, country_code: "US" }), /konumu pazarla eşleşmedi/i);
+  assert.throws(() => parse({ ...xLocation, place_type: "town" }), /konumu pazarla eşleşmedi/i);
+  assert.throws(() => parse(undefined), /konumu pazarla eşleşmedi/i);
+});
+
+const trendFixture = (observedOn = "2026-11-28") => ({
+  market: "TR",
+  timeZone: zone,
+  topic: { items: [{
+    id: "ortak", title: "Ortak", startedAt: observedAt, latestDay: "2026-11-28",
+    url: "https://trends.google.com/trending?geo=TR", traffic: "500+", observedWeeks: 1,
+    recurring: null, category: "Genel", aliases: [],
+    news: [{ title: "Haber", url: "https://example.com/haber" }],
+  }] },
+  web: { evidence: { ortak: {
+    observedOn, citations: [{ title: "Konu", url: "https://example.com/arama" }],
+  } } },
+  xLatest: { collectedAt: observedAt, items: [{
+    title: "Ortak", url: "https://x.com/search?q=Ortak", rank: 2, count: null,
+  }] },
+  template: {
+    videoSource: "tiktok-feed", videoCollectedAt: observedAt,
+    videos: [{
+      id: "ortak", caption: "EXCLUDED_RAW_CAPTION", region: "US", views: 400, postedAt: observedAt,
+      url: "https://www.tiktok.com/@creator/video/123", mediaUrl: "https://cdn.example.com/excluded.mp4",
+      format: "Kamera arkası", tags: ["#test"],
+    }],
+    formats: [{ label: "Ortak", creators: 2, videos: [{ url: "https://www.tiktok.com/@creator/video/123" }] }],
+    sounds: [{ id: "ortak", title: "Örnek ses", url: "https://www.tiktok.com/music/123", videos: [] }],
+  },
+});
+
+test("trend export uses stable IDs scoped to kind, market, and provider", () => {
+  const first = trendFixture();
+  const records = trendRecords(first);
+  const ids = records.map((entry) => entry.id);
+  assert.equal(new Set(ids).size, 5);
+  assert.deepEqual(
+    trendRecords({ ...first, xLatest: { ...first.xLatest, collectedAt: "2026-11-28T11:00:00Z" } }).map((entry) => entry.id),
+    ids,
+  );
+  const otherMarket = trendRecords({ ...first, market: "US", timeZone: "America/New_York" });
+  assert(otherMarket.every((entry) => !ids.includes(entry.id)));
+  assert(records.every((entry) => entry.version === 1 && entry.market === "TR"));
+});
+
+test("trend export separates source metrics and keeps same-day web evidence only", () => {
+  const records = trendRecords(trendFixture());
+  const google = records.find((entry) => entry.provider === "google-trending-now");
+  const x = records.find((entry) => entry.provider === "x-trends");
+  assert.equal(google.metrics.searchVolumeApprox, "500+");
+  assert.equal(Object.hasOwn(google.metrics, "posts24h"), false);
+  assert.equal(x.metrics.posts24h, null);
+  assert.equal(x.metrics.rank, 2);
+  assert.equal(Object.hasOwn(x.metrics, "searchVolumeApprox"), false);
+  assert.deepEqual(google.references.map(({ url }) => url), [
+    "https://trends.google.com/trending?geo=TR", "https://example.com/haber", "https://example.com/arama",
+  ]);
+  assert.deepEqual(trendRecords(trendFixture("2026-11-27")).find((entry) =>
+    entry.provider === "google-trending-now").references.map(({ url }) => url), [
+    "https://trends.google.com/trending?geo=TR", "https://example.com/haber",
+  ]);
+});
+
+test("trend export keeps media as references without raw captions or files", () => {
+  const records = trendRecords(trendFixture());
+  const video = records.find((entry) => entry.kind === "video");
+  const sound = records.find((entry) => entry.kind === "sound");
+  assert.equal(video.rights, "reference-only");
+  assert.equal(sound.rights, "reference-only");
+  assert.deepEqual(video.references, [{ url: "https://www.tiktok.com/@creator/video/123", source: "tiktok-post" }]);
+  const serialized = JSON.stringify(records);
+  assert(!serialized.includes("EXCLUDED_RAW_CAPTION"));
+  assert(!serialized.includes("excluded.mp4"));
+});
+
+test("successive TikTok polls retain different creators and calculate observed view velocity", () => {
+  const data = state();
+  const clip = (id, creator, views) => ({ id, creator, views, caption: "POV", tags: ["#nesne"], region: "TR" });
+  record(data, "tiktok-feed", { items: [clip("1", "bir", 100)] }, "2026-11-28T08:00:00Z", zone);
+  record(data, "tiktok-feed", { items: [clip("1", "bir", 116), clip("2", "iki", 150)] }, "2026-11-28T08:30:00Z", zone);
+  record(data, "tiktok-feed", { items: [clip("1", "bir", 132)] }, "2026-11-28T09:00:00Z", zone);
+  const { formats, videos } = templateSummary(data, "TR");
+  assert.equal(formats.find((row) => row.label === "POV").creators, 2);
+  assert.equal(videos.find((row) => row.id === "1").viewsPerHour, 32);
+  assert.equal(videos.find((row) => row.id === "2").viewsPerHour, null);
 });

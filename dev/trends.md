@@ -36,3 +36,31 @@ Aynı konunun aynı yerel günde tekrar gelmesi tek gözlemdir. Haftanın her g�
 - Video yedeği [ScrapeCreators TikTok Trending Feed](https://docs.scrapecreators.com/v1/tiktok/get-trending-feed/). Proxy pazarı erişim kapsamını etkiler. Gönderinin sağlanan ülke bilgisi ayrıca gösterilir. Video bağlantıları referanstır ve oynatma doğrulaması yapılmaz. Format etiketi caption'dan çıkarılır ve ortak format/etiket için iki ayrı üretici gerekir. Video örneklerindeki sesler aynı ses kimliğiyle gruplanır. Keşif sorgu veya seed sözcük istemez.
 
 Her Template işinde en fazla üç ScrapeCreators isteği yapılır. TikTok sağlayıcısı başarısız olursa önceki veriler kaynak durumuyla birlikte görünür.
+
+## İsteğe bağlı web kaynakları
+
+Türkiye pilotunda `node trends.mjs --web` ilk uygun güncel Topic'i arar. Doğrudan konu için
+`node trends.mjs --web-topic "Kızılcık Şerbeti"` kullanılır. Zamanlayıcıdan çalışması için
+`TRENDS_WEB=1` ve `FAL_KEY` gerekir. Varsayılan kapalıdır. Yerel gün başına en fazla bir
+ücretli istek atılır. İstek bir Exa araması ve en çok üç sonuçla sınırlandırılır.
+Sonuçlar sağlayıcının URL atıflarından alınır ve konu sınıfına göre izinli alan adlarıyla süzülür.
+Arama kanıtı gözlem sayısını ve trend sıralamasını değiştirmez. Kaynak hatası ham taramayı durdurmaz.
+Dizi başlıklarında değişen bölüm numarası aynı dizinin önceki gözlemleriyle eşleştirilir.
+
+## X ve ortak çıktı
+
+`TRENDS_X=1` ayarlandığında resmi X Trends bağlantısı çalışır. `X_BEARER_TOKEN` ve [X konum listesindeki](https://docs.x.com/x-api/trends/trends-by-woeid/introduction) ülke düzeyi `TRENDS_X_WOEID` gerekir. `TRENDS_X_MINUTES` varsayılanı 60. Son listedeki sıra ve bir önceki listeye göre fark tutulur. Sağlayıcı gönderi sayısını vermediyse alan boş kalır. X kapalı ya da erişilemezken Google ve Template kendi kaynaklarıyla devam eder.
+
+`node trend-export.mjs --market TR` son derlemeyi sürümlü NDJSON olarak standart çıktıya yazar. Kayıtlarda tür, pazar, sağlayıcı, yakalama zamanı, kaynağa özgü metrik, kanıt bağlantıları ve referans statüsü bulunur. Google arama hacmi ile X gönderi sayısı ayrı alanlardır. TikTok tür ve etiket kümeleri inceleme adayıdır. Bir video iki ayrı taramada görünürse gözlenen izlenme farkı saate bölünür. Video, şarkı veya tam gönderi içeriği dışa aktarılmaz.
+
+## Kaynak seçimi ve birim maliyet
+
+- [Viewstats](https://www.viewstats.com/info) YouTube aykırı performans, rakip ve paketleme analizi için ürün örneği. Business API $249/aydan başlıyor. [Kullanım şartları](https://www.viewstats.com/terms).
+- [Shortimize](https://www.shortimize.com/pricing) takip edilecek URL veya hesap bilindiğinde geçmiş metrik sağlar. Launch $99/ay ve 24 saat yenileme, Scale $249/ay ve 12 saat. API/MCP ile daha sık yenileme ek ücretli. [Takip API’si](https://docs.shortimize.com/docs/video-management).
+- [TikTok Creative Center](https://ads.tiktok.com/creative/creativeCenter/trends/hashtag?region=TR&period=7) bölgesel hashtag ve video keşfine örnek. Otomatik V1 için belgelenmiş sağlayıcı kullanılır. Apple Music, TikTok viral listesi yerine geçmez.
+- [TwitterAPI.io](https://twitterapi.io/tools/twitter-trends) sıra, yeni gelenler ve 24 saat hareketini gösteriyor. [Uç bazlı fiyatı](https://twitterapi.io/pricing/details) dönen trend başına $0,00015. Tek ülke ve 30 günde 50 sonuç varsayımıyla saatlik $5,40, 15 dakikada bir $21,60. [Resmi X](https://docs.x.com/x-api/getting-started/pricing) $0,010/trend isteği, aynı aralıklar $7,20 ve $28,80. Gönderi okuma ayrı ücretlenir. V1 resmi X adaptörü, varsayılan kapalı.
+- ScrapeCreators trend akışı [istek başına bir kredi](https://docs.scrapecreators.com/v1/tiktok/get-trending-feed/). Günlük Template taraması çağırdığı sağlayıcı uçlarına göre 30 günde 90 isteğe kadar çıkabilir. fal web araması isteğe bağlı, piyasa günü başına bir istekle sınırlı, canlı pilot $0,0113. Tek örnek fatura tahmini değildir.
+
+## Saklama ve yeniden kullanım
+
+Kamuya açık bir bağlantı ve sağlayıcının API erişimi, videoyu veya müziği başka bir içerikte kullanma iznini tek başına sağlamaz. Dışa aktarım referans URL, gözlem, metrik ve format bilgisi taşır. Yayımlamadan önce her sağlayıcının depolama, yeniden gösterim ve kaldırma hükümlerini kullanılan veri türü ve pazar için kontrol et. X için resmi API ve güncel içerik gösterim koşulları, YouTube için medya kopyası ve veri yenileme hükümleri, TikTok için ticari müzik koşulları farklıdır. Türkiye’de kişisel veri ve eser kullanımı ayrıca değerlendirilir. [X Developer Policy](https://docs.x.com/developer-terms/policy), [TwitterAPI.io AUP](https://twitterapi.io/acceptable-use), [YouTube API politikası](https://developers.google.com/youtube/terms/developer-policies), [TikTok ticari müzik](https://support.tiktok.com/en/business-and-creator/creator-and-business-accounts/commercial-use-of-music-on-tiktok), [ScrapeCreators şartları](https://scrapecreators.com/terms), [FSEK](https://mevzuat.adalet.gov.tr/mevzuat/104458), [KVKK ve alenileştirme](https://www.kvkk.gov.tr/Icerik/6843/-ALENILESTIRME-HAKKINDA-KAMUOYU-DUYURUSU).

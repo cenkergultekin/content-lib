@@ -35,6 +35,15 @@ function calendarFor(day, text, market) {
   return null;
 }
 
+export function topicKey(title, market, aliases) {
+  const normalized = normalize(title);
+  if (aliases[normalized]) return aliases[normalized];
+  if (market !== "TR") return normalized;
+  // Bölüm numarası değişen başlıkları dizi bazında izler. Kaynak başlıklar korunur.
+  const series = normalized.replace(/\s+(?:(?:yeni|son|\d{1,4})\s+bolum(?:u|unde|unu)?(?:\s+.*)?|bolum\s+\d{1,4}(?:\s+.*)?)$/, "");
+  return aliases[series] ?? series;
+}
+
 export function topicSummary(snapshots, market, timeZone, today, aliases) {
   const cutoff = shift(monday(today), -77);
   const byTopic = new Map();
@@ -43,15 +52,14 @@ export function topicSummary(snapshots, market, timeZone, today, aliases) {
     if (snapshot.day < cutoff) continue;
     sampled.add(snapshot.day);
     for (const item of snapshot.items) {
-      const normalized = normalize(item.title);
-      const key = aliases[normalized] ?? normalized;
+      const key = topicKey(item.title, market, aliases);
       const day = localDay(item.startedAt, timeZone);
       if (!key || day < cutoff || day > today) continue;
       sampled.add(day);
       const group = byTopic.get(key) ?? { observations: new Map(), aliases: new Set() };
       group.aliases.add(item.title);
       const prior = group.observations.get(day);
-      if (!prior || item.startedAt >= prior.startedAt) group.observations.set(day, item);
+      if (!prior || item.startedAt >= prior.startedAt) group.observations.set(day, { ...item, capturedAt: snapshot.collectedAt ?? null });
       byTopic.set(key, group);
     }
   }
@@ -110,7 +118,8 @@ export function templateSummary(state, market) {
     const caption = normalize(video.caption);
     const format = formatRules.find(([, pattern]) => pattern.test(caption))?.[0] ?? null;
     return { ...video, format };
-  }).sort((a, b) => Number(b.region === market) - Number(a.region === market) || (b.views ?? 0) - (a.views ?? 0));
+  }).sort((a, b) => Number(b.region === market) - Number(a.region === market) ||
+    (b.viewsPerHour ?? -1) - (a.viewsPerHour ?? -1) || (b.views ?? 0) - (a.views ?? 0));
   const formats = new Map();
   const sounds = new Map();
   for (const video of videos) {
@@ -148,6 +157,21 @@ export function record(state, source, payload, collectedAt, timeZone) {
   const history = state.history[source] ?? [];
   const previous = history.at(-1);
   let items = [...new Map(payload.items.map((item) => [item.id ?? (item.title + "|" + item.startedAt), item])).values()];
+  if (source === "tiktok-feed" || source === "tiktok-videos") {
+    const prior = new Map(previous?.items.map((item) => [item.id, item]));
+    items = items.map((item) => {
+      const earlier = prior.get(item.id);
+      const elapsed = (Date.parse(collectedAt) - Date.parse(earlier?.capturedAt ?? previous?.collectedAt)) / 3600000;
+      const views = typeof item.views === "number" && typeof earlier?.views === "number" && item.views >= earlier.views
+        ? item.views - earlier.views : null;
+      return { ...item, capturedAt: collectedAt,
+        viewsPerHour: views !== null && elapsed >= 0.25 && elapsed <= 168 ? Math.round(views / elapsed) : null };
+    });
+    if (previous?.day === day) items = [...new Map([...previous.items, ...items].map((item) => [item.id, item])).values()];
+  }
+  if (source === "x" && previous?.day === day) {
+    items = [...new Map([...previous.items, ...items].map((item) => [normalize(item.title), item])).values()];
+  }
   if (source === "google" && previous?.day === day) {
     items = [...new Map([...previous.items, ...items].map((item) => [item.title + "|" + item.startedAt, item])).values()];
   }
