@@ -39,6 +39,10 @@ export function jsonAl<T>(metin: string, ac = "[", kapa = "]"): T {
 
 // Model ve token kullanımını da döndüren çağrı (prompt ajanı maliyeti raporlar).
 export type Kullanim = { prompt_tokens?: number; completion_tokens?: number; cost?: number };
+export type ModelUsage = { model: string; usage: Kullanim };
+export function estimateTextCost(model: string, input: number, output: number) {
+  return model === "anthropic/claude-sonnet-5.5" ? (input * 2 + output * 10) / 1_000_000 : null;
+}
 export async function yazDetay(
   system: string,
   icerik: string | Parca[],

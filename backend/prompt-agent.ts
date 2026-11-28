@@ -26,6 +26,7 @@ const { values: a } = parseArgs({
     "brand-style": { type: "string" },
     "image-model": { type: "string" },
     "video-model": { type: "string" },
+    parts: { type: "string" },
     "dry-run": { type: "boolean" },
     list: { type: "boolean" },
     out: { type: "string" },
@@ -39,7 +40,7 @@ if (a.list) {
   process.exit(0);
 }
 if (!a.topic || !a.template) {
-  console.error('usage: npx tsx prompt-agent.ts --topic "..." --template <id> [--brand fal] [--dry-run]');
+  console.error('usage: npx tsx prompt-agent.ts --topic "..." --template <id> [--brand fal] [--parts 2] [--dry-run]');
   process.exit(1);
 }
 
@@ -50,6 +51,7 @@ const res = await writePrompts(topic, template, brand, {
   brandStyle: (a["brand-style"] as BrandStyle) ?? null,
   route: { kare: a["image-model"], klip: a["video-model"] },
   dryRun: a["dry-run"],
+  parts: a.parts === undefined ? undefined : Number(a.parts),
 });
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);

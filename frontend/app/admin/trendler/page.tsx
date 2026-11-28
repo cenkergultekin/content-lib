@@ -74,6 +74,7 @@ function marketSamples(sampleMarkets?: string[]) {
 function TrackList({ items }: { items: Track[] }) {
   return <ul className={styles.trendList}>{items.map((item) => <li key={(item.platform ?? item.source ?? "") + ":" + item.id}>
     <a className={styles.trendTitle} href={item.url}>{item.title}</a>
+          <Link href={{ pathname: "/admin", query: { konu: item.title } }}>Konudan video yap</Link>
     <p className={styles.trendMeta}>{[
       platformLabel(item.platform, item.url), item.artist, item.rank && "Liste #" + item.rank,
       item.rankGain && Number(item.rankGain) > 0 ? "+" + item.rankGain + " sıra" : item.newToChart ? "Listeye yeni giriş" : null,
@@ -152,6 +153,7 @@ export default async function TrendsPage({ searchParams }: { searchParams: Promi
         const references = web?.observedOn === tracked?.latestDay ? web?.citations ?? [] : [];
         return <li key={item.rank}>
           <a className={styles.trendTitle} href={item.url}>{item.title}</a>
+          <Link href={{ pathname: "/admin", query: { konu: item.title } }}>Konudan video yap</Link>
           <p className={styles.trendMeta}>{[
             "Sıra " + item.rank,
             item.rankGain ? (item.rankGain > 0 ? "+" : "") + item.rankGain + " sıra" : null,

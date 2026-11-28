@@ -19,7 +19,10 @@ kurallar:
   - kompozit
   - maliyet
   - senaryo
-durum: sablon
+durum: kenarda
+karakter_tipi: cizgi-insan
+anlatim: sessiz
+viral_sure: ~93 sn derleme
 ---
 
 # aile skeçleri
@@ -28,7 +31,7 @@ durum: sablon
 
 Arka arkaya bağımsız kısa skeçler; her biri bir kurulum ve hızlı punchline, yalnız müzik.
 
-- Grup: insanlı. Hareket: orta. Süre: 15 sn, 3 çekim. Altyazı: yok. İnsan karakter var (3D çizgi film).
+- Grup: insanlı. Hareket: orta. Süre: 15 sn, 3 çekim. Altyazı: yok. Karakter tipi: cizgi-insan. Anlatım: sessiz. Viral örnek uzunluğu: ~93 sn derleme. İnsan karakter var (3D çizgi film).
 - Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): 3D çizgi film çılgın büyükanne ve aile (karakter sayfası). Storyboard karesi yok.
 - Viral örnekler: DfLAvPfTTUl 1.6M.
 

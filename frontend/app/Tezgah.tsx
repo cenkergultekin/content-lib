@@ -5,32 +5,32 @@ import type { Satir, Uretim } from "@/lib/types";
 
 
 const Studyo = dynamic(() => import("./Studyo"), { ssr: false });
+import Ajan from "./Ajan";
 import Bakiye from "./Bakiye";
 import Logo from "./Logo";
 
 
 // 20 template (backend/lib/sablonlar.ts); kesim, fizik ve ASMR pres kodla üretildiği için listede yok.
 const TUR: Record<string, string> = {
-  "ai-hayvan-hikaye": "hayvan duygusal",
+  "ai-hayvan-hikaye": "kedi hikayesi",
   "hayvan-pembe-dizi": "hayvan pembe dizi",
-  "hayvan-girisim": "hayvan girişim",
-  "hayvan-aksiyon": "hayvan aksiyon",
   "hayvan-spor": "hayvan spor",
   "vahsi-yasam": "vahşi yaşam",
+  "guvercin-cantina": "güvercin cantina",
   "ai-karakter-drama": "yemek melodramı",
   "yemek-intikam": "yemek intikam",
   "obje-tuhaf-dert": "obje tuhaf dert",
-  "imparatorluk-montaji": "imparatorluk",
+  "imparatorluk-montaji": "çöpten imparatorluk",
   "patron-darbesi": "patron darbesi",
-  "hamam-baskin": "hamam böceği baskın",
-  "hamam-dugun": "hamam böceği düğün",
-  "ai-absurd-surreal": "absürt",
+  "hamam-baskin": "hamam böceği",
+  "sera-mirasi": "sera mirası",
   "minyatur-dunya": "minyatür",
   "hibrit-yaratik": "hibrit yaratık",
   "oyun-strateji": "strateji reklamı",
-  "oyun-yanlis-secim": "fail reklamı",
-  "insan-skec": "aile skeçleri",
-  "egitici-animasyon": "bilgi simülasyonu",
+  "sahte-zengin": "sahte zengin",
+  "ebeveyn-fedakarlik": "ebeveyn fedakarlığı",
+  "yillar-sonra": "yıllar sonra",
+  "trend-ceo": "trend CEO",
 };
 const tur = (k: string) => TUR[k] ?? k.replace(/-/g, " ");
 const MODEL = (m: string) => m.split("/").filter((p) => !/^(fal-ai|bytedance|text-to-image|image-to-video|edit)$/.test(p)).join(" ");
@@ -80,9 +80,10 @@ function Pencere({ id, sekil, oynat }: { id?: string; sekil: string; oynat?: boo
   );
 }
 
-export default function Tezgah({ satirlar, ilkTur }: {
+export default function Tezgah({ satirlar, ilkTur, ilkKonu }: {
   satirlar: Satir[];
   ilkTur?: string;
+  ilkKonu?: string;
 }) {
   const gun1 = useMemo(() => satirlar.filter((s) => s.gun1), [satirlar]);
   const turler = useMemo(() => {
@@ -105,40 +106,24 @@ export default function Tezgah({ satirlar, ilkTur }: {
 
   // generation: türün işleri; bekleyen varsa 5 sn'de bir ilerletilir
   const [uretimler, setUretimler] = useState<Uretim[]>([]);
-  const [bekle, setBekle] = useState(false);
-  const [uretimHatasi, setUretimHatasi] = useState("");
   useEffect(() => {
     if (!secTur) return setUretimler([]);
     let dur = false;
     const getir = async () => {
+      if (dur) return;
       const params = new URLSearchParams({ tur: secTur });
       const response = await fetch("/api/uret?" + params);
       if (!response.ok) return;
       const l: Uretim[] = await response.json();
       if (dur) return;
       setUretimler(l);
-      if (l.some((u) => u.asama === "kareler")) setTimeout(getir, 4000);
+      if (l.some((u) => u.asama === "kareler")) setTimeout(() => getir().catch(() => {}), 4000);
     };
     getir().catch(() => {});
     return () => {
       dur = true;
     };
-  }, [secTur, bekle]);
-  const uret = async () => {
-    setBekle(true);
-    setUretimHatasi("");
-    try {
-      const response = await fetch("/api/uret", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tur: secTur }),
-      });
-      if (!response.ok) throw new Error((await response.json()).hata);
-    } catch (error) {
-      setUretimHatasi(error instanceof Error ? error.message : "Üretim başlatılamadı.");
-    } finally {
-      setBekle(false);
-    }
-  };
+  }, [secTur]);
 
   return (
     <main className="sayfa">
@@ -179,12 +164,8 @@ export default function Tezgah({ satirlar, ilkTur }: {
         <section className="seri">
           <div className="seri-ust">
             <h1 style={{ color: renk[0] === "#f4efe6" ? "#241a17" : renk[0] }}>{tur(t.ad)}</h1>
-            <button className="eylem" style={{ background: renk[0] === "#f4efe6" ? "#2747a8" : renk[0] }} disabled={bekle} onClick={uret}>
-              üret
-            </button>
           </div>
-          {bekle && <p className="yaziliyor">storyboard yazılıyor</p>}
-          {uretimHatasi && <p role="alert">{uretimHatasi}</p>}
+          <Ajan key={t.ad} tur={t.ad} ilkKonu={ilkKonu} renk={renk[0] === "#f4efe6" ? "#2747a8" : renk[0]} />
           {uretimler.map((u) => (
             <article key={u.id} className="storyboard" aria-label={u.baslik}>
               <h2>{u.baslik}</h2>
@@ -195,6 +176,17 @@ export default function Tezgah({ satirlar, ilkTur }: {
                   {u.uyarilar?.length ? <span title={u.uyarilar.join("\n")}>  {u.uyarilar.length} uyarı</span> : null}
                 </p>
               ) : null}
+              {u.hata ? <p role="alert">{u.hata}</p> : null}
+              {(u.karakterler ?? []).some((ch) => ch.sheet?.gorsel) && (
+                <div className="karakter-sayfalari">
+                  {u.karakterler?.map((ch) => ch.sheet?.gorsel && (
+                    <a key={ch.ad} href={ch.sheet.gorsel} target="_blank" rel="noreferrer">
+                      <img src={ch.sheet.gorsel} alt="" />
+                      {ch.ad}
+                    </a>
+                  ))}
+                </div>
+              )}
               <div className="sahneler">
                 {u.sahneler.map((sh, i) => (
                   <figure key={i} className="sahne" title={`${sh.ne_olur}
@@ -252,6 +244,7 @@ ${sh.ses}`}>
               </ul>
             )}
           </div>
+          <Ajan key={s.kayit.id} tur={t.ad} ilkKonu={ilkKonu} referans={s.kayit.id} renk={renk[0] === "#f4efe6" ? "#2747a8" : renk[0]} />
         </section>
       )}
     </main>

@@ -1,0 +1,93 @@
+{
+ "id": "DdB_ZtjMJeB",
+ "tur": "hamam-dugun",
+ "izlenme": "1M",
+ "sure": 10.1,
+ "cekim_sayisi": 6,
+ "ort_cekim_sn": 1.68,
+ "anlatim": {
+  "araclar": [
+   "yok"
+  ],
+  "dil": "belirsiz (karede okunan yazı yok, ses bilgisi verilmemiş)",
+  "ozet": "Gelinlik ve damatlık giymiş hamam böcekleri mutfakta kibrit kutularından kürsülerde oturur, ardından smokinli böcek kalabalığı dans ederek resepsiyon yapar ve çifti daire içine alır."
+ },
+ "hikaye": {
+  "oncul": "Eski bir mutfak rafının altında, kırmızı boncuk girlandlarla süslenmiş bir yerde gelin ve damat hamam böcekleri nikâh için kibrit kutularının üzerinde oturuyor.",
+  "istek": "Düğünü kutlamak ve resepsiyonu başlatmak (görüntüden çıkarım).",
+  "ihtiyac": "belirsiz",
+  "donus": "Sakin nikâh sahnesi, kırmızı bayrak sallayan lider böceğin başlattığı kalabalık dansa dönüşüyor.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 1.97,
+    "ne_olur": "Geniş kadrajda gelinlikli ve damatlıklı gerçekçi hamam böcekleri kibrit kutusu kürsülerde yan yana oturur; girlandlar ve etraftaki böcekler tuhaf düğün atmosferini hemen gösterir."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 1.97,
+    "son": 3.73,
+    "ne_olur": "Daha yakın planda damat jest yaparak gelinle konuşur, çift sohbet ediyormuş gibi görünür."
+   },
+   {
+    "ad": "donus",
+    "bas": 3.73,
+    "son": 5.47,
+    "ne_olur": "Ahşap zeminde smokinli böcekler halka olup dans eder; öndeki böcek kırmızı bayrak tutar, yanında beyaz bir kapak vardır."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 5.47,
+    "son": 7.03,
+    "ne_olur": "Yakın planda baş dansçı böcek beyaz kapağın yanında poz verir, arkada smokinliler hareket eder."
+   },
+   {
+    "ad": "odul",
+    "bas": 7.03,
+    "son": 8.43,
+    "ne_olur": "Kırmızı bayraklı böcek ve dansçılar öndeyken arka planda gelin ile damat odak dışı görünür."
+   },
+   {
+    "ad": "kapanis",
+    "bas": 8.43,
+    "son": 10.08,
+    "ne_olur": "Geniş kadrajda böcekler gelin ile damatın etrafında daire çizerek dans eder."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "anlati",
+  "aciklama": "Önce çiftin nikâh sahnesi kurulur, sonra dans eden böceklerle resepsiyona geçilir; yakın plandan çifte uzanıp daire kadrajla biter.",
+  "basamaklar": []
+ },
+ "kesmeler": [
+  {
+   "zaman": 1.97,
+   "tur": "acilim",
+   "neden": "Geniş kadrajdan çifte yaklaşılarak jest ve sohbet gösterilir."
+  },
+  {
+   "zaman": 3.73,
+   "tur": "zaman_atlama",
+   "neden": "Nikâh sahnesinden resepsiyon dansına geçilir; mekân ve eylem değişir."
+  },
+  {
+   "zaman": 5.47,
+   "tur": "sert",
+   "neden": "Baş dansçıya makro yakın plan yapılarak vurgu verilir."
+  },
+  {
+   "zaman": 7.03,
+   "tur": "eslesme",
+   "neden": "Kırmızı bayrak devam ederken arka planda çiftle ilişki kurulur."
+  },
+  {
+   "zaman": 8.43,
+   "tur": "acilim",
+   "neden": "Geniş kadrajla tüm dans halkası ve çift tek karede gösterilir."
+  }
+ ],
+ "ekran_yazisi": [],
+ "tekrar_eden_kalip": "Böcek, hayvan veya nesneleri insan düğünü kıyafetleriyle gerçekçi mutfak dekorunda göster. Önce çifti iki kürsüde ya da kibrit kutusunda oturtup geniş kadrajda tanıt, sonra yakın planla jest ver. Ardından kalabalığı dans ettir, baş dansçıya makro yakın plan yap, çift ile kalabalığı aynı karede birleştir ve çifti çevreleyen daire kadrajla bitir. Yazı kullanma; görsel ve hareket anlatsın."
+}

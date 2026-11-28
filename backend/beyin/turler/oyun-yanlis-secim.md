@@ -19,7 +19,10 @@ kurallar:
   - kompozit
   - maliyet
   - senaryo
-durum: sablon
+durum: kenarda
+karakter_tipi: stilize-insansi
+anlatim: altyazi
+viral_sure: 10-20 sn
 ---
 
 # fail oyun reklamı
@@ -28,7 +31,7 @@ durum: sablon
 
 Kahraman bariz yanlış seçimi yapar, felaket olur; izleyici 'ben yapardım' der. Üstte soru yazısı.
 
-- Grup: oyun reklamı. Hareket: orta. Süre: 10 sn, 4 çekim. Altyazı: var. İnsan yok.
+- Grup: oyun reklamı. Hareket: orta. Süre: 10 sn, 4 çekim. Altyazı: var. Karakter tipi: stilize-insansi. Anlatım: altyazi. Viral örnek uzunluğu: 10-20 sn. İnsan yok.
 - Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): maskot kahraman, iki kapı ya da pim. Storyboard karesi yok.
 - Viral örnekler: doğrulanmadı: 'only 1% can solve' fail reklam kalıbı, vidIQ kredisi bitti.
 

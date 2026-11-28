@@ -1,0 +1,110 @@
+{
+ "id": "7702704272621800710",
+ "tur": "hamam-baskin",
+ "izlenme": "1.8M",
+ "sure": 74.9,
+ "cekim_sayisi": 2,
+ "ort_cekim_sn": 37.45,
+ "anlatim": {
+  "araclar": [
+   "altyazi",
+   "seslendirme",
+   "diyalog"
+  ],
+  "dil": "İngilizce",
+  "ozet": "Hamamböceği ailesi (anne, baba, çocuklar) insan evinde yiyecek bulmaya çalışır; baba tehlikeli bir yiyecek avına çıkar, ilaçla püskürtülür, sonunda aile aç kalmadan hayatta kalmayı umar. Hikaye altyazılı İngilizce seslendirmeyle anlatılır."
+ },
+ "hikaye": {
+  "oncul": "Hamamböceği ailesi böcek boyutunda küçük bir yuvada yaşıyor; yiyecek kıtlığı var ve çocuklar aç.",
+  "istek": "Baba, aileyi doyurmak için insanların mutfağından yiyecek getirmek istiyor.",
+  "ihtiyac": "Ailenin hayatta kalması ve güvende hissetmesi; belirsiz kısmı: anne yeni yumurtalar ve doğacak bebek konusunda endişeli.",
+  "donus": "Kritik an: baba böcek ilacıyla püskürtülür ve kaçar; sonuç belirsiz, kapanışta insan ailesinin yemek masası görülür, bu da mutfaktaki yemeğin insan ailesine ait olduğunu gösterir.",
+  "vuruslar": [
+   {
+    "ad": "kurulum",
+    "bas": 0,
+    "son": 9.6,
+    "ne_olur": "Yuvada anne, baba ve çocuk tanıtılır; yiyecek bulunmadığı dile getirilir."
+   },
+   {
+    "ad": "kanca",
+    "bas": 9.6,
+    "son": 13,
+    "ne_olur": "Siyah ekranda vurgulu altyazıyla 'Dad, Mom I'm...' duygusal giriş sesi duyulur."
+   },
+   {
+    "ad": "baski",
+    "bas": 13,
+    "son": 38,
+    "ne_olur": "Çiftin zemin altında saklanıp kaygılı konuşması; yumurtalar, bebek ve yiyecek ihtiyacı."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 38,
+    "son": 52,
+    "ne_olur": "Baba yiyeceği alıp kaçmaya hazırlanır, kadın mutfakta; ilaç püskürtülür, kaos."
+   },
+   {
+    "ad": "donus",
+    "bas": 52,
+    "son": 60,
+    "ne_olur": "Tehlike geçtikten sonra yuvaya dönüş ve sözler: 'I'll lay…' belirsiz."
+   },
+   {
+    "ad": "odul",
+    "bas": 60,
+    "son": 68,
+    "ne_olur": "'Don't worry babe' — baba tencerenin yanında iken yemek bulduğu görülür."
+   },
+   {
+    "ad": "kapanis",
+    "bas": 68,
+    "son": 74.9,
+    "ne_olur": "İnsan ailesi sıcak bir yemek masasında; böceklerin 'yeterli yiyecek' beklentisi ironik biçimde bitirir."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "anlati",
+  "aciklama": "Yapay zekâ üretimi 3B animasyon sahnelerle diyalog ve altyazı eşliğinde ilerleyen, yuva–mutfak arasında gidip gelen komik drama; tehlike yükselir, yemeğe ulaşma umuduyla biter.",
+  "basamaklar": []
+ },
+ "kesmeler": [
+  {
+   "zaman": 9.6,
+   "tur": "sert",
+   "neden": "Girişteki yuva sahnesinden siyah ekran ve altyazı açılışına geçiş; asıl anlatı başlar."
+  },
+  {
+   "zaman": 16,
+   "tur": "acilim",
+   "neden": "Siyahtan zemin seviyesinde mutfak kadrajına açılır; ortam gösterilir."
+  },
+  {
+   "zaman": 49,
+   "tur": "tepki",
+   "neden": "Püskürtme anında yakın plan; tehlike ve panik vurgulanır."
+  },
+  {
+   "zaman": 58,
+   "tur": "zaman_atlama",
+   "neden": "Tehlike sonrası yuvaya dönüş."
+  },
+  {
+   "zaman": 72,
+   "tur": "acilim",
+   "neden": "Böcek bakışından insan ailesinin yemek masasına geçiş; ironik kapanış."
+  }
+ ],
+ "ekran_yazisi": [
+  "DO GROCERIES AREN'T",
+  "THE HIVE",
+  "DAD MOM I'M",
+  "TELL YOU WHEN",
+  "ROACHARELLA MY BABY",
+  "LOT OF EGGS",
+  "TONY WE HAVE",
+  "HAVE ENOUGH FOOD"
+ ],
+ "tekrar_eden_kalip": "Yapay zekâ ile üretilmiş 3B animasyon tarzı, hayvan ya da böcek ailesini insan dramı gibi sunan komik kısa film: ilk 10 sn'de aile ve temel sorun (yiyecek kıtlığı) kurulur, ardından siyah ekranda büyük sarı vurgulu altyazıyla seslendirme başlar. Yuva içi duygusal yakın planlar ile insan evindeki tehlikeli mutfak sahneleri (ilaç, ayak, süpürge) dönüşümlü kullanılır; baba kahraman gibi yiyecek peşindedir. Sonda sıcak aile yemeği ile ironik karşıtlık kurulur. Kısa çekim sayısı, uzun sahne içinde birçok altyazı kesmesi ve sürekli seslendirme izleyiciyi tutar."
+}

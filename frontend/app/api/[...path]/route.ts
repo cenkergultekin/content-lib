@@ -2,9 +2,9 @@ import { backendUrl } from "@/lib/backend";
 
 async function proxy(request: Request) {
   const url = new URL(request.url);
-  const isScan = url.pathname === "/api/trendler/tara";
+  const sameOriginRequired = ["/api/trendler/tara", "/api/ajan"].includes(url.pathname);
   const origin = request.headers.get("origin");
-  if (request.method !== "GET" && (origin || isScan)) {
+  if (request.method !== "GET" && (origin || sameOriginRequired)) {
     const host = request.headers.get("host") ?? url.host;
     const site = request.headers.get("sec-fetch-site");
     if (!origin || !URL.canParse(origin) || new URL(origin).host !== host || (site && site !== "same-origin")) {

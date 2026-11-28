@@ -12,6 +12,9 @@ import { GET as video } from "./routes/video/[id]/route";
 import { POST as scan } from "./routes/trendler/tara/route";
 import { studio } from "./routes/studio/route";
 
+import { createAgentRoute } from "./lib/ajan";
+
+const agent = createAgentRoute();
 const maxBodyBytes = 1024 * 1024;
 class BodyTooLarge extends Error {}
 
@@ -44,6 +47,8 @@ async function dispatch(request: Request) {
     case "GET /api/bakiye": return balance();
     case "GET /api/panel": return panel();
     case "GET /api/trendler": return trends(request);
+    case "GET /api/ajan":
+    case "POST /api/ajan": return agent(request);
     case "GET /api/uret": return productions(request);
     case "POST /api/uret": return produce(request);
     case "POST /api/cek": return collect(request);

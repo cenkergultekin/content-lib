@@ -24,6 +24,9 @@ hareket: yogun
 altyazi: true
 sure: 15
 insan: false
+karakter_tipi: obje-kafali
+anlatim: altyazi
+viral_sure: 28-44 sn
 ---
 
 # ai-karakter-drama
@@ -143,29 +146,35 @@ Yemek ya da meyve nesnelerini yüz ve ifadeyle karakter yap. İlk 2-5 saniyede s
 
 ## Şablon
 
-İyilik, ihanet, sürpriz kurtarıcı; ciddi oyun, yemek mantığıyla saçma olaylar. Kurtarıcı ilk kez 3. çekimde.
+İyilik, ihanet, aşağılanma, gizli seven kurtarıcı ve fedakarlık.
 
-- Grup: karakter dramı. Hareket: yogun. Süre: 15 sn, 4 çekim. Altyazı: var. İnsan yok.
-- Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): yiyecek kafalı üç karakter (karakter sayfası), fal tişörtü + gpu poor şapka. Storyboard karesi yok.
+- Grup: karakter dramı. Hareket: yogun. Süre: 15 sn, 7 çekim. Altyazı: var. Karakter tipi: obje-kafali. Anlatım: altyazi. Viral örnek uzunluğu: 28-44 sn. İnsan yok.
+- Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): Yiyecek kafalı insansı karakterler: fedakar kahraman (paket kafa, önlük), nankör sevgili (sebze kafa, sonra kaslı ve takım elbiseli), gizli seven kurtarıcı (altın kap kafa, zincir). Figüranlar kaşık, çatal, yumurta.. Storyboard karesi yok.
 - Viral örnekler: 7706053631392484616 32.2M, DfxH-CAMV5D 8.4M, DfulXQsqbSB 10M.
 
 ### Senaryo
 
-- Çekim 1, 0-3.8 sn: {kahraman} son yiyeceğini {hain}e verir
-- Çekim 2, 3.8-7.5 sn: {hain} güçlenir ve {kahraman}ı tavaya iter
-- Çekim 3, 7.5-11.3 sn: {kurtarıcı} ilk kez görünür ve onu kurtarır
-- Çekim 4, 11.3-15 sn: Ödül: altın sos, el ele; {hain} şaşkın
+- Çekim 1, 0-2.1 sn: Kız paketini yırtar, çorba kaynar
+- Çekim 2, 2.1-4.3 sn: Aç brokoliye çorba verir
+- Çekim 3, 4.3-6.4 sn: Brokoli kaslı adama dönüşür
+- Çekim 4, 6.4-8.6 sn: 'Wedding Invitation', yatta düğün
+- Çekim 5, 8.6-10.7 sn: Kız yerde, kimse yardım etmez
+- Çekim 6, 10.7-12.9 sn: Altın kase adam ağacın arkasından izler
+- Çekim 7, 12.9-15 sn: Hastanede altın çorbayla kurtarır
 
 ### Prompt iskeleti
 
 LLM senaryodaki süslü parantezleri (`{kahraman}` vb.) doldurur, her çekimi tek eylem ve bitiş pozuyla İngilizce yazar.
 
 ```text
-Vertical 9:16 hyperrealistic or Pixar-quality 3D video, 15 seconds, exactly 4 shots in this order with hard cuts. Characters look exactly like the reference images (Image 1, Image 2, ...) in every shot. No humans. No speech, no lip movement.
-Shot 1, 0 to 3.8 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
-Shot 2, 3.8 to 7.5 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
-Shot 3, 7.5 to 11.3 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
-Shot 4, 11.3 to 15 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Vertical 9:16 hyperrealistic or Pixar-quality 3D video, 15 seconds, exactly 7 shots in this order with hard cuts. Characters look exactly like the reference images (Image 1, Image 2, ...) in every shot. No humans. No speech, no lip movement.
+Shot 1, 0 to 2.1 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 2, 2.1 to 4.3 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 3, 4.3 to 6.4 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 4, 6.4 to 8.6 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 5, 8.6 to 10.7 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 6, 10.7 to 12.9 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
+Shot 7, 12.9 to 15 seconds. [who is in / who is not] [place] [one action, cause and effect]. Ends on [pose].
 Sound: [diegetic sounds in order], [music].
 ```
 
@@ -177,5 +186,5 @@ Kompozitte ffmpeg drawtext, çekim başına bir satır, çok kısa İngilizce; k
 
 ### Varyantlar
 
-- **düğün:** İkinci yarıda hain dev yumurta gelinle evlenir
-- **cinsiyetsiz ad:** Omni filtresi için kahramanın adı cinsiyetsiz, zamir yerine ad
+- **devamı var:** Son vuruş yeni bir tehlikeyle donar, 'TO BE CONTINUED' ya da 'Part 2'.
+- **cinsiyetsiz ad:** Omni filtresi için kahramanın adı cinsiyetsiz
