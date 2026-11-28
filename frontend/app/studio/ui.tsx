@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { createContext, useContext, useEffect, useId, useState } from "react";
 import { api, type Me, type Topic } from "./lib";
 
 // ---- shell: left rail, title, test-mode bar --------------------------------------------------
@@ -35,16 +35,22 @@ export function useMe() {
   return [me, setMe] as const;
 }
 
-export function Shell({ title, sub, actions, children, badge }: { title?: string | ((me: Me) => string); sub?: string; actions?: React.ReactNode; children: (me: Me) => React.ReactNode; badge?: Record<string, number> }) {
+const StudioContext = createContext<Me | null>(null);
+
+export function StudioFrame({ children }: { children: React.ReactNode }) {
   const [me] = useMe();
   const [test, setTest] = useState(false);
   const path = usePathname();
   const router = useRouter();
-  useEffect(() => { api<{ testMode: boolean }>("/status").then((s) => setTest(s.testMode)).catch(() => {}); }, []);
-  useEffect(() => { if (me?.user.role === "brand" && me.brand && !me.brand.setupDone && path !== "/studio/setup") router.replace("/studio/setup"); }, [me, path, router]);
-  if (!me) return <div className="empty" style={{ margin: 40 }}><span className="spin dark" /> Loadingâ€¦</div>;
+  const standalone = path === "/studio" || path === "/studio/setup";
+  useEffect(() => { api<{ testMode: boolean }>("/status").then(s => setTest(s.testMode)).catch(() => {}); }, []);
+  useEffect(() => {
+    if (me?.user.role === "brand" && me.brand && !me.brand.setupDone && path !== "/studio/setup") router.replace("/studio/setup");
+  }, [me, path, router]);
+  if (standalone) return <>{children}</>;
+  if (!me) return <div className="empty" style={{ margin: 40 }}><span className="spin dark" /> Loading…</div>;
   const nav = me.user.role === "admin" ? ADMIN_NAV : BRAND_NAV;
-  return <>
+  return <StudioContext.Provider value={me}>
     {test && <div className="testbar">Test mode: no AI or fal calls, scripts and videos are placeholders. Nothing is spent.</div>}
     <div className="app">
       <nav className={me.user.role === "brand" ? "rail brand-rail" : "rail"} aria-label="Screens">
@@ -52,7 +58,7 @@ export function Shell({ title, sub, actions, children, badge }: { title?: string
         {nav.map(([href, label]) => {
           const active = path === href || (me.user.role === "brand" && href === "/studio/videos" && path === "/studio/queue");
           return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={active ? "on" : ""}>
-            {me.user.role === "brand" && <NavIcon href={href} />}{label}{badge?.[href] ? <b>{badge[href]}</b> : null}
+            {me.user.role === "brand" && <NavIcon href={href} />}{label}
           </Link>;
         })}
         <div className="who">
@@ -61,6 +67,16 @@ export function Shell({ title, sub, actions, children, badge }: { title?: string
           <button onClick={async () => { await api("/logout", {}); location.href = "/studio"; }}>Sign out</button>
         </div>
       </nav>
+      {children}
+    </div>
+  </StudioContext.Provider>;
+}
+
+export function Shell({ title, sub, actions, children }: { title?: string | ((me: Me) => string); sub?: string; actions?: React.ReactNode; children: (me: Me) => React.ReactNode; badge?: Record<string, number> }) {
+  const me = useContext(StudioContext);
+  const path = usePathname();
+  if (!me) return null;
+  return <>
       <main>
         {title && <div className="top"><div><h1>{typeof title === "function" ? title(me) : title}</h1>{sub && <p>{sub}</p>}</div>{actions}</div>}
         {me.user.role === "brand" && ["/studio/videos", "/studio/queue"].includes(path) &&
@@ -70,7 +86,6 @@ export function Shell({ title, sub, actions, children, badge }: { title?: string
           </nav>}
         {children(me)}
       </main>
-    </div>
   </>;
 }
 
