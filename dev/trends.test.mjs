@@ -1,8 +1,9 @@
+import { collectSamples, isTrendMarket, trendSamples } from "./lib/trend-markets.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseGoogle, sources } from "./lib/trend-sources.mjs";
 import { citationsFrom } from "./lib/trend-web.mjs";
-import { parseXTrends } from "./lib/trend-x.mjs";
+import { parseXTrends, xQueryCounts } from "./lib/trend-x.mjs";
 import { trendRecords } from "./trend-export.mjs";
 import { localDay, normalize, record, templateSummary, topicSummary } from "./lib/trend-model.mjs";
 
@@ -216,4 +217,51 @@ test("successive TikTok polls retain different creators and calculate observed v
   assert.equal(formats.find((row) => row.label === "POV").creators, 2);
   assert.equal(videos.find((row) => row.id === "1").viewsPerHour, 32);
   assert.equal(videos.find((row) => row.id === "2").viewsPerHour, null);
+});
+
+test("global sampling retains successful countries and deduplicates video IDs without altering the origin", async () => {
+  assert.equal(isTrendMarket("GLOBAL"), true);
+  assert.deepEqual(trendSamples(" TR, US,TR,JP "), ["TR", "US", "JP"]);
+  const global = await collectSamples(async (market) => {
+    if (market === "JP") throw new Error("not available");
+    return { items: [{ id: "v", region: "GB", views: market === "US" ? 200 : 100 }] };
+  }, ["TR", "US", "JP"]);
+  assert.deepEqual(global.items, [{ id: "v", region: "GB", views: 200, sampleMarkets: ["TR", "US"] }]);
+  assert.deepEqual(global.failedMarkets, ["JP"]);
+});
+
+test("Instagram and TikTok IDs, sounds and formats stay separate in the Global feed", () => {
+  const data = state();
+  const clip = (platform, id, handle) => ({
+    id, caption: "POV #aday", views: 10, creator: handle, tags: ["#aday"],
+    url: "https://example.com/" + platform + "/" + id, platform,
+    sound: { id: "1", title: "sound", url: "https://example.com/" + platform + "/sound" },
+  });
+  record(data, "tiktok-feed", { items: [clip("tiktok","same","a"),clip("tiktok","other","b")] }, "2026-11-28T08:00:00Z", "UTC");
+  record(data, "instagram", { items: [clip("instagram","same","c"),clip("instagram","other","d")] }, "2026-11-28T08:00:00Z", "UTC");
+  const template = templateSummary(data, "GLOBAL");
+  assert.equal(template.videos.length, 4);
+  assert.equal(template.sounds.length, 2);
+  assert.deepEqual(template.formats.filter(x => x.label === "POV").map(x => x.platform).sort(), ["instagram", "tiktok"]);
+  const exportRows = trendRecords({ market: "GLOBAL", timeZone: "UTC", template });
+  const videoIds = exportRows.filter(row => row.kind === "video").map(row => row.canonicalId);
+  assert.equal(new Set(videoIds).size, 4);
+  assert.ok(exportRows.some(row => row.references.some(ref => ref.source === "instagram-post")));
+});
+
+test("global X trends validate Worldwide and query counts remain public-global", async () => {
+  assert.equal(parseXTrends({ meta: { location: { woeid: 1, place_type: "supername" } },
+    data: [{ trend_name: "Example" }] }, "GLOBAL", 1, "2026-11-28T12:00:00Z")[0].count, null);
+  const result = await xQueryCounts("TR", "test", "Example topic", async (url) => {
+    const parsed = new URL(url);
+    assert.equal(parsed.pathname, "/2/tweets/counts/recent");
+    assert.equal(parsed.searchParams.get("query"), '"Example topic"');
+    assert.equal(parsed.searchParams.get("granularity"), "hour");
+    const start = Date.parse(parsed.searchParams.get("start_time"));
+    const end = Date.parse(parsed.searchParams.get("end_time"));
+    assert.equal(end - start, 24 * 60 * 60 * 1000);
+    return Response.json({ data: [{ start: new Date(start).toISOString(), end: new Date(start + 60 * 60 * 1000).toISOString(), tweet_count: 12 }] });
+  });
+  assert.equal(result.scope, "global-public");
+  assert.equal(result.items[0].count, 12);
 });

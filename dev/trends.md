@@ -23,6 +23,28 @@ Zamanlayıcıdan örneğin her 15 dakikada `node trends.mjs --scheduled` çağı
 | `TRENDS_DATA_DIR` | `veri/trends` |
 | `TRENDS_ALIASES_FILE` | İsteğe bağlı JSON nesnesi. Örnek `{"Dizi Galası Yeni Bölüm":"Dizi Galası"}` |
 
+## Türkiye ve Global canlı tarama
+
+- Admin → Trendler → Topic → Gündemi yenile, bulunduğun görünüm için Google Trending Now verisini canlı toplar. Ücretsiz düğme aynı pazar için beş dakika aralığına ve eşzamanlı çalışma kilidine tabidir. Ücretli kaynaklar zamanlayıcı veya CLI ile yönetilir.
+- `node trends.mjs --all` Türkiye ve Global'i bir kez tarar. `--templates` TikTok ve Instagram keşfini ekler. `node trends.mjs --all --scheduled` iki pazarı mevcut kaynak aralıklarına göre çalıştırır.
+- Global Google ve TikTok, varsayılan TR, US, GB, BR ve JP akışlarından örnek alır. `TRENDS_GLOBAL_SAMPLES` arası virgülle ayrılmış 2–6 ülke koduyla değiştirilebilir. Konu ve videoda örneklem ülkeleri, varsa videonun kaynak ülkesi ve başarısız örnek akışlar ayrı tutulur. Google bölgesel hacmi dünya toplamı olarak toplanmaz. Global saat UTC.
+- X Global, WOEID 1 Worldwide. TR için resmi konum kodu ve Bearer token gerekir. `TRENDS_X=1`, `X_BEARER_TOKEN` ve TR için `TRENDS_X_WOEID=23424969` ile açılır. Anahtar yoksa Google ve video kaynakları çalışmaya devam eder.
+- `node trends.mjs --market GLOBAL --query "Jensen Huang"`, açık uçlu metinle TikTok/Instagram arar. X açıksa son 24 tamamlanmış saati sayar. Bu sayım pazar seçimine rağmen dünya genelindeki herkese açık gönderi sorgusudur. Instagram araması indekslenmiş Reel örnekleriyle sınırlıdır.
+- Instagram keşfi, ScrapeCreators’ın [son yedi gün Reels örneklemi](https://docs.scrapecreators.com/v1/instagram/reels/trending/). Bir ülkenin sıralaması veya platformun resmi Global listesi olarak etiketlenmez. [Instagram konu araması](https://docs.scrapecreators.com/v2/instagram/reels/search/).
+- `node trend-export.mjs --market GLOBAL` ve aynı komut `--market TR` ile ilgili NDJSON'u verir. Video kimliği `canonicalId` alanında platformdan türetilir. Sağlayıcı, örneklem, sorgu ve kaynak URL ayrı alanlardır.
+
+## Ağ bağlantısı ve yerel işleme
+
+| İş | Gereken erişim |
+| --- | --- |
+| Yeni gündem, TT, video ve ses gözlemi | Google Trending Now, X API veya TikTok/Instagram veri sağlayıcısı |
+| Seçilmiş konuya doğrulama kaynağı ekleme | İsteğe bağlı fal / OpenRouter web araması |
+| Kaydedilen gözlemi tekilleştirme, kaynakları ayırma, günlük/haftalık tekrar, video ivmesi ve çıktı | Node, kayıtlı gözlemler ve yerel depolama |
+
+`node trends.mjs --all --rebuild`, TR ve Global'in mevcut gözlemlerinden özetleri yeniden hesaplar.
+Hiçbir dış sağlayıcı çağrısı yapmaz. Kaynak sağlık verisi ve tarama zamanı korunur. Sonuç
+`node trend-export.mjs --market GLOBAL` ile ağ bağlantısı olmadan NDJSON'a çıkar.
+
 ## Topic
 
 [Google Trending Now RSS](https://trends.google.com/trending/rss?geo=TR) başlık, yaklaşık arama sayısı, başlangıç zamanı ve haber kaynağı sağlar. Kültürel sınıf başlık ve haber meta verisinden tahmin edilir. Türkiye takvim eşlemesi doğrulanmış seçili günleri kapsar. Başlıklar Unicode, Türkçe harf biçimleri ve noktalama üzerinden normalize edilir. Alias dosyasındaki varyantlar doğrudan kanonik başlığa bağlanır.
@@ -35,7 +57,7 @@ Aynı konunun aynı yerel günde tekrar gelmesi tek gözlemdir. Haftanın her g�
 - Şarkı yedeği [Apple Music ülke listesi](https://rss.marketingtools.apple.com/). İlk 25 sıranın içeriği değiştiğinde bir önceki farklı listeyle kıyaslanır. Bu Apple Music dinlenme sırasıdır.
 - Video yedeği [ScrapeCreators TikTok Trending Feed](https://docs.scrapecreators.com/v1/tiktok/get-trending-feed/). Proxy pazarı erişim kapsamını etkiler. Gönderinin sağlanan ülke bilgisi ayrıca gösterilir. Video bağlantıları referanstır ve oynatma doğrulaması yapılmaz. Format etiketi caption'dan çıkarılır ve ortak format/etiket için iki ayrı üretici gerekir. Video örneklerindeki sesler aynı ses kimliğiyle gruplanır. Keşif sorgu veya seed sözcük istemez.
 
-Her Template işinde en fazla üç ScrapeCreators isteği yapılır. TikTok sağlayıcısı başarısız olursa önceki veriler kaynak durumuyla birlikte görünür.
+Türkiye Template işi TikTok için en fazla üç ScrapeCreators isteği ve bir Instagram keşif isteği yapar. Global işi örneklem başına bir TikTok isteği ve tek Instagram keşif isteği yapar. İki pazar birlikte çalıştığında ortak istekler paylaşılır. TikTok sağlayıcısı başarısız olursa önceki veriler kaynak durumuyla birlikte görünür.
 
 ## İsteğe bağlı web kaynakları
 

@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { isTrendMarket } from "./lib/trend-markets.mjs";
 import { normalize, topicKey } from "./lib/trend-model.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -22,7 +23,8 @@ export function trendRecords(state) {
       { searchVolumeApprox: item.traffic || null, sampledWeeks: item.observedWeeks, weekPattern: item.recurring },
       [...refs([item], "google-trending-now"), ...refs(item.news, "google-rss-article"),
         ...refs(web && web.observedOn === item.latestDay ? web.citations : [], "fal-web-search")],
-      { category: item.category, aliases: item.aliases, startedAt: item.startedAt }));
+      { category: item.category, aliases: item.aliases, startedAt: item.startedAt,
+        sampleMarkets: item.sampleMarkets ?? [], volumeSampleMarket: item.volumeSampleMarket ?? null }));
   }
   const xTopics = new Map((state.xTopic?.items ?? []).map((item) => [item.id, item]));
   const exportedXTopics = new Set();
@@ -37,16 +39,27 @@ export function trendRecords(state) {
       [...refs([item], "x-search"), ...refs(web?.observedOn === tracked?.latestDay ? web?.citations ?? [] : [], "fal-web-search")],
       { aliases: tracked?.aliases ?? [] }));
   }
+  const query = state.search;
+  if (query?.x) {
+    result.push(make("topic", "x-recent-counts", normalize(query.query), query.query, query.x.collectedAt,
+      { hourlyPostCounts: query.x.items }, [], { scope: query.x.scope }));
+  }
   const template = state.template ?? {};
   const videoProvider = template.videoSource ?? "tiktok";
   for (const video of template.videos ?? []) {
-    result.push(make("video", videoProvider, video.id, null, video.capturedAt ?? template.videoCollectedAt, { views: video.views ?? null, viewsPerHour: video.viewsPerHour ?? null },
-      refs([video], "tiktok-post"), { postedAt: video.postedAt, originMarket: video.region || null, format: video.format, tags: video.tags,
-        formatEvidence: video.format ? "caption" : null, rights: "reference-only" }));
+    const platform = video.platform ?? "tiktok";
+    const provider = video.source ?? videoProvider;
+    result.push(make("video", provider, video.id, null, video.capturedAt ?? template.videoCollectedAt,
+      { views: video.views ?? null, viewsPerHour: video.viewsPerHour ?? null },
+      refs([video], platform + "-post"), { platform, canonicalId: platform + ":" + video.id, scope: video.scope ?? null, query: video.query ?? null,
+        sampleMarkets: video.sampleMarkets ?? [], postedAt: video.postedAt, originMarket: video.region || null,
+        format: video.format, tags: video.tags, formatEvidence: video.format ? "caption" : null, rights: "reference-only" }));
   }
   for (const format of template.formats ?? []) {
-    result.push(make("template", videoProvider, normalize(format.label), format.label, template.videoCollectedAt,
-      { creators: format.creators }, refs(format.videos, "tiktok-post"), { signalType: format.label.startsWith("#") ? "hashtag" : "caption-format", reviewStatus: "candidate" }));
+    const platform = format.platform ?? "tiktok";
+    result.push(make("template", platform === "instagram" ? "instagram" : videoProvider, normalize(format.label), format.label,
+      template.videoCollectedAt, { creators: format.creators }, refs(format.videos, platform + "-post"),
+      { platform, signalType: format.label.startsWith("#") ? "hashtag" : "caption-format", reviewStatus: "candidate" }));
   }
   const songSources = [
     ["apple-music", template.chart ?? [], template.chartUpdatedAt],
@@ -54,9 +67,13 @@ export function trendRecords(state) {
     [videoProvider, template.sounds ?? [], template.videoCollectedAt],
   ];
   for (const [provider, songs, observedAt] of songSources) {
-    for (const song of songs) result.push(make("sound", provider, song.id, song.title, observedAt,
-      { rank: song.rank ?? null, rankGain: song.rankGain ?? null, observedVideos: song.videos?.length ?? null },
-      [...refs([song], provider), ...refs(song.videos ?? [], "tiktok-post")], { rights: "reference-only" }));
+    for (const song of songs) {
+      const soundProvider = song.source ?? provider;
+      result.push(make("sound", soundProvider, song.id, song.title, observedAt,
+        { rank: song.rank ?? null, rankGain: song.rankGain ?? null, observedVideos: song.videos?.length ?? null },
+        [...refs([song], soundProvider), ...refs(song.videos ?? [], (song.platform ?? "tiktok") + "-post")],
+        { platform: song.platform ?? null, rights: "reference-only" }));
+    }
   }
   return result;
 }
@@ -66,7 +83,7 @@ async function main() {
   catch (error) { if (error.code !== "ENOENT") throw error; }
   const { values } = parseArgs({ options: { market: { type: "string" } } });
   const market = (values.market ?? process.env.TRENDS_MARKET ?? "TR").toUpperCase();
-  if (!/^[A-Z]{2}$/.test(market)) throw new Error("Pazar iki harfli ülke kodu olmalı.");
+  if (!isTrendMarket(market)) throw new Error("Pazar GLOBAL veya iki harfli ülke kodu olmalı.");
   const file = resolve(here, process.env.TRENDS_DATA_DIR || "veri/trends", market + ".json");
   const state = JSON.parse(await readFile(file, "utf8"));
   for (const record of trendRecords(state)) console.log(JSON.stringify(record));

@@ -42,9 +42,23 @@
 .trends section { margin-block: 34px; }
 .trends a { color: inherit; text-underline-offset: 3px; }
 .trends p { margin-block: 7px; overflow-wrap: anywhere; }
-.trendTabs { display: flex; gap: 10px; margin-bottom: 12px; }
+.trendControls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 9px 24px; margin-bottom: 12px; }
+.trendTabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.trendTabs a:focus-visible { outline: 2px solid #241a17; outline-offset: 2px; }
 .trendTabs a { border-radius: 4px; padding: 7px 12px; text-decoration: none; }
 .trendTabs a[aria-current="page"] { background: #241a17; color: #f7eddf; }
+.trendRefresh { display: flex; justify-content: flex-end; }
+.trendRefresh button {
+  border: 1px solid #241a1766;
+  border-radius: 4px;
+  padding: 7px 11px;
+  background: #f7eddfb8;
+  color: #241a17;
+  font: inherit;
+  cursor: pointer;
+}
+.trendRefresh button:focus-visible { outline: 2px solid #241a17; outline-offset: 2px; }
+.trends .trendSearchResult { margin-block: 18px; }
 .trendList, .trendRefs { list-style: none; margin: 0; padding: 0; }
 .trendList > li { border-bottom: 1px solid #241a1736; padding-block: 13px; overflow-wrap: anywhere; }
 .trendRefs { margin-block: 7px; }

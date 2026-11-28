@@ -42,13 +42,21 @@ async function request(url, key) {
   return body;
 }
 
-function scrapers(path, params) {
+function scrapeCreators(path, params = {}) {
   const key = process.env.SC_KEY;
   if (!key) throw new Error("SC_KEY eksik");
-  const url = new URL("/v1/tiktok/" + path, "https://api.scrapecreators.com");
+  const url = new URL(path, "https://api.scrapecreators.com");
   url.search = new URLSearchParams(params).toString();
   return request(url, key);
 }
+
+const scrapers = (path, params) => scrapeCreators("/v1/tiktok/" + path, params);
+const countryCode = (value) => /^[A-Z]{2}$/.test(clean(value).toUpperCase()) ? clean(value).toUpperCase() : "";
+const searchTerm = (value) => {
+  const query = clean(typeof value === "string" ? value : value?.query);
+  if (!query || query.length > 200) throw new Error("Arama konusu 1–200 karakter olmalı.");
+  return query;
+};
 
 const tags = (caption) => [...new Set((caption.match(/#[\p{L}\p{M}\p{N}_]+/gu) ?? []).map((tag) => tag.toLowerCase()))];
 const tiktokVideo = /^\/@([^/]+)\/video\/\d+\/?$/;
@@ -107,30 +115,96 @@ async function popularVideos(market) {
     if (!videoId || !url || item.country_code !== market) return [];
     const caption = clean(item.title);
     return [{ id: videoId, url, caption, creator: new URL(url).pathname.match(tiktokVideo)[1],
-      region: item.country_code, duration: number(item.duration), tags: tags(caption) }];
+      region: item.country_code, platform: "tiktok", scope: "regional-ranking",
+      sampleRegion: market, duration: number(item.duration), tags: tags(caption) }];
   }) };
 }
 
-async function tiktokFeed(market) {
-  const body = await scrapers("get-trending-feed", { region: market });
-  if (!Array.isArray(body.aweme_list)) throw new Error("aweme_list eksik");
-  return { items: body.aweme_list.flatMap((item) => {
-    const creator = clean(item.author?.unique_id);
-    const videoId = id(item.aweme_id);
-    const url = videoLink(item.url, creator, videoId);
+function tiktokClips(items, scope, sampleRegion) {
+  return [...new Map(items.flatMap((item) => {
+    const creator = clean(item?.author?.unique_id);
+    const videoId = id(item?.aweme_id);
+    const url = videoLink(item?.url, creator, videoId);
     if (!videoId || !url || !item.video || list(item.image_post_info?.images).length > 0 || item.is_ad) return [];
     const caption = clean(item.desc).slice(0, 700);
     const soundId = id(item.music?.id_str) ?? id(item.music?.id);
     const soundTitle = clean(item.music?.title);
-    return [{ id: videoId, url, caption, creator: creator || new URL(url).pathname.match(tiktokVideo)[1],
-      region: clean(item.region), views: number(item.statistics?.play_count),
+    return [[videoId, { id: videoId, url, caption, creator: creator || new URL(url).pathname.match(tiktokVideo)[1],
+      platform: "tiktok", scope, sampleRegion, region: countryCode(item.region), views: number(item.statistics?.play_count),
       postedAt: number(item.create_time) == null ? null : dateTime(item.create_time * 1000),
       duration: number(item.video.duration) == null ? null : Math.round(item.video.duration / 1000),
       tags: tags(caption),
       mediaReference: list(item.video.play_addr?.url_list).some((value) => https(value)),
       sound: soundId && soundTitle ? { id: soundId, title: soundTitle, artist: clean(item.music.author),
-        original: item.music.is_original_sound === true, url: "https://www.tiktok.com/music/sound-" + soundId } : null }];
-  }) };
+        original: item.music.is_original_sound === true, url: "https://www.tiktok.com/music/sound-" + soundId } : null }]];
+  })).values()];
+}
+
+async function tiktokFeed(market) {
+  const sampleRegion = countryCode(market);
+  if (!sampleRegion) throw new Error("TikTok akışı için iki harfli proxy ülke kodu gerekli.");
+  const body = await scrapers("get-trending-feed", { region: sampleRegion });
+  if (!Array.isArray(body.aweme_list)) throw new Error("aweme_list eksik");
+  const scope = "proxy-feed-sample";
+  return { scope, sampleRegion, items: tiktokClips(body.aweme_list, scope, sampleRegion) };
+}
+
+async function tiktokSearch(market, selection) {
+  const query = searchTerm(selection);
+  const sampleRegion = countryCode(market) || "US";
+  const scope = "proxy-keyword-search";
+  const body = await scrapers("search/keyword", { query, region: sampleRegion, date_posted: "this-week", sort_by: "most-liked" });
+  if (!Array.isArray(body.search_item_list)) throw new Error("search_item_list eksik");
+  return { scope, sampleRegion, items: tiktokClips(body.search_item_list.map((item) => item?.aweme_info), scope, sampleRegion) };
+}
+
+const reelPath = /^\/reels?\/([\w-]+)\/?$/;
+const shortcode = (value) => /^[\w-]{3,32}$/.test(clean(value)) ? clean(value) : "";
+
+function instagramAudio(item) {
+  const metadata = item.clips_metadata;
+  const attribution = item.clips_music_attribution_info;
+  const music = metadata?.music_info?.music_asset_info;
+  const original = metadata?.original_sound_info;
+  const title = clean(attribution?.song_name ?? music?.title ?? original?.original_audio_title);
+  const audioId = id(attribution?.audio_id) ?? id(music?.audio_id) ??
+    id(original?.audio_asset_id) ?? id(metadata?.audio_ranking_info?.best_audio_cluster_id);
+  if (!audioId || !title) return null;
+  return { id: audioId, title,
+    artist: clean(attribution?.artist_name ?? music?.display_artist ?? original?.ig_artist?.username),
+    original: attribution?.uses_original_audio === true || Boolean(original && !music && !attribution),
+    url: "https://www.instagram.com/reels/audio/" + audioId + "/" };
+}
+
+function instagramClips(body, scope) {
+  if (!Array.isArray(body.reels)) throw new Error("reels eksik");
+  return { scope, items: [...new Map(body.reels.flatMap((item) => {
+    if (!item || item.is_video === false || item.is_ad || item.is_paid_partnership) return [];
+    const link = https(item.url, "instagram.com");
+    const asPath = link ? reelPath.exec(new URL(link).pathname)?.[1] : "";
+    const code = shortcode(item.shortcode) || shortcode(item.code) || shortcode(asPath);
+    if (!code || (link && !asPath)) return [];
+    const caption = clean(typeof item.caption === "string" ? item.caption : item.caption?.text).slice(0, 700);
+    const time = item.taken_at ?? item.created_at;
+    return [[code, { id: code, url: "https://www.instagram.com/reel/" + code + "/", caption,
+      creator: clean(item.user?.username ?? item.owner?.username),
+      platform: "instagram", scope, region: countryCode(item.country_code),
+      views: number(item.play_count) ?? number(item.ig_play_count) ?? number(item.video_view_count),
+      postedAt: dateTime(typeof time === "number" && time < 1e12 ? time * 1000 : time),
+      duration: number(item.video_duration), tags: tags(caption),
+      mediaReference: Boolean(https(item.video_url) || list(item.video_versions).some((video) => https(video?.url))),
+      sound: instagramAudio(item) }]];
+  })).values()] };
+}
+
+async function instagram() {
+  const body = await scrapeCreators("/v1/instagram/reels/trending");
+  return instagramClips(body, "provider-global-sample");
+}
+
+async function instagramSearch(_market, selection) {
+  const body = await scrapeCreators("/v2/instagram/reels/search", { query: searchTerm(selection), date_posted: "last-week" });
+  return instagramClips(body, "indexed-search");
 }
 
 async function apple(market) {
@@ -148,4 +222,5 @@ async function apple(market) {
 
 export const sources = {
   google, apple, "tiktok-songs": songs, "tiktok-videos": popularVideos, "tiktok-feed": tiktokFeed,
+  "tiktok-search": tiktokSearch, instagram, "instagram-search": instagramSearch,
 };
