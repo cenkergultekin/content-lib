@@ -40,10 +40,12 @@ export default function Setup() {
   return <div className="onb onb2">
     <div className="aura onb-aura" aria-hidden="true"><i className="glow ga" /><i className="aura-grain" /></div>
     <nav className="srail" aria-label="Setup steps"><div className="tsmark"><img src="/contenthub-icon.svg" alt="" />ContentHub</div>
+      <div className="srail-brand">{b.logo ? <img src={b.logo} alt="" /> : <span>{(b.name || "?").slice(0, 1)}</span>}<b>{b.name || "Your brand"}</b></div>
       {STEPS.map((s, i) => {
         const open = i <= reach;
-        return <button key={s[0]} className={i === step ? "cur" : i < reach || (i < step) ? "done" : open ? "" : "locked"}
-          disabled={!open} aria-current={i === step ? "step" : undefined} onClick={() => go(i)}><i />{s[1]}</button>;
+        const state = i === step ? "cur" : i < reach || i < step ? "done" : open ? "" : "locked";
+        return <button key={s[0]} className={state} disabled={!open} aria-current={i === step ? "step" : undefined} onClick={() => go(i)}>
+          <i>{state === "done" && <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}</i>{s[1]}</button>;
       })}</nav>
     <div className="obody">
       <div className="steps-bar" aria-hidden="true">{STEPS.map((s, i) => <i key={s[0]} className={i < step ? "done" : i === step ? "cur" : ""} />)}</div>
