@@ -4,15 +4,16 @@ import { api, type Me } from "./lib";
 
 // Videos the product actually made, served from public/showcase (kept out of git).
 const REELS = [[1, 4, 7, 10], [2, 5, 8], [3, 6, 9]];
-const ADMIN_DEMO = { email: "admin@trendstudio.app", password: "demo1234" };
+// The fal button opens the fal brand account and walks through setup step by step.
+const FAL_DEMO = { email: "brand@fal.ai", password: "demo1234" };
 
 export default function Login() {
   const [email, setEmail] = useState(""), [pw, setPw] = useState("");
   const [err, setErr] = useState(""), [busy, setBusy] = useState<"" | "form" | "demo">("");
   useEffect(() => { fetch("/api/studio/me", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((m: Me | null) => { if (m) location.href = "/studio/home"; }); }, []);
-  async function go(body: object, who: "form" | "demo") {
+  async function go(body: object, who: "form" | "demo", to = "/studio/home") {
     setErr(""); setBusy(who);
-    try { await api("/login", body); location.href = "/studio/home"; }
+    try { await api("/login", body); location.href = to; }
     catch (x) { setErr((x as Error).message); setBusy(""); }
   }
   return <div className="entry">
@@ -35,7 +36,7 @@ export default function Login() {
       {err && <p className="err" role="alert">{err}</p>}
       <button className="btn heat" disabled={!!busy}>{busy === "form" ? <span className="spin" /> : "Sign in"}</button>
       <div className="entry-demo">
-        <button type="button" className="demo-bar" disabled={!!busy} onClick={() => go(ADMIN_DEMO, "demo")}>
+        <button type="button" className="demo-bar" disabled={!!busy} onClick={() => go(FAL_DEMO, "demo", "/studio/setup")}>
           <PixelField />
           <span className="demo-bar-label">{busy === "demo" ? <span className="spin" /> : "fal"}</span>
         </button>
