@@ -464,19 +464,19 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 /* Right side: light thermal haze (one warm hue) drifting slowly around the form. */
 .entry-side{position:relative;overflow:hidden;display:grid;background:#fbf8f4;min-height:100vh}
 .aura{position:absolute;inset:0;pointer-events:none}
-.glow{position:absolute;border-radius:50%;filter:blur(48px);opacity:.75;will-change:transform}
-.ga{width:62%;aspect-ratio:1;left:8%;top:14%;background:radial-gradient(closest-side,#ffd9bf,#ffb58a 45%,#ffb58a00);animation:glow-a 34s ease-in-out infinite alternate}
-.gb{width:44%;aspect-ratio:1;left:46%;top:46%;background:radial-gradient(closest-side,#ffe6d2,#ffa26e 50%,#ffa26e00);opacity:.55;animation:glow-b 42s ease-in-out infinite alternate}
-.gc{width:30%;aspect-ratio:1;left:30%;top:58%;background:radial-gradient(closest-side,#fff1e4,#ffc49c 55%,#ffc49c00);opacity:.6;animation:glow-c 28s ease-in-out infinite alternate}
-@keyframes glow-a{to{transform:translate(9%,12%) scale(1.12)}}
-@keyframes glow-b{to{transform:translate(-22%,-14%) scale(.9)}}
-@keyframes glow-c{to{transform:translate(30%,-26%) scale(1.2)}}
-.aura-grain{position:absolute;inset:0;opacity:.16;mix-blend-mode:multiply;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .45 0 0 0 0 .4 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+.glow{position:absolute;will-change:transform}
+.ga{inset:-24% -30% 22% -20%;background:radial-gradient(ellipse 78% 70% at 82% 6%,#120501 0%,#3a0e03 15%,#86270a 29%,#d84f17 42%,#ff8442 54%,#ffbe93 67%,#ffe6d4 76%,#fff0 86%);
+  filter:blur(22px);animation:glow-a 38s ease-in-out infinite alternate}
+.gb{inset:0 40% 35% -30%;background:radial-gradient(ellipse 60% 55% at 10% 22%,#7a2408cc 0%,#d9531a88 30%,#ff9a5c33 55%,#fff0 75%);filter:blur(30px);animation:glow-b 46s ease-in-out infinite alternate}
+.gc{display:none}
+@keyframes glow-a{0%{transform:translate(0,0) scale(1)}100%{transform:translate(-6%,7%) scale(1.08)}}
+@keyframes glow-b{0%{transform:translate(0,0)}100%{transform:translate(12%,-6%) scale(1.1)}}
+.aura-grain{position:absolute;inset:0;opacity:.38;mix-blend-mode:soft-light;filter:contrast(1.6);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E")}
 @media(prefers-reduced-motion:reduce){.glow{animation:none}}
 
 /* Form: fuller fields, warm focus, a button with depth. */
-.entry-side .entry-form{position:relative;z-index:2;margin:auto;max-width:380px;gap:16px}
+.entry-side .entry-form{position:relative;z-index:2;margin:auto auto 9vh;max-width:380px;gap:16px}
 .entry-form h2{font-size:34px;letter-spacing:-.03em;margin-bottom:6px}
 .entry-side .ofield{color:#4a403a;font-size:13px;font-weight:500;gap:7px}
 .entry-side .ofield input{min-height:52px;border-radius:14px;border:1px solid #eadfd5;background:#fffdfb;padding:0 16px;font-size:16px;
