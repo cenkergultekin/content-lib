@@ -529,3 +529,7 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 .demo-bar:disabled{opacity:.8;cursor:default}
 .demo-bar-pixels{position:absolute;inset:0 0 0 auto;width:62%;height:100%;image-rendering:pixelated}
 .demo-bar-label{position:relative;font:700 20px var(--ts-sans);letter-spacing:-.01em}
+.demo-bar{min-height:54px;border-radius:16px;padding:0 20px}
+.demo-bar-pixels{width:58%}
+.demo-bar-label{display:inline-flex;align-items:center;gap:10px;font-size:17px;font-weight:600}
+.demo-bar-label svg{width:20px;height:20px;color:#9ff3ff}

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, type Me } from "./lib";
 
 // Videos the product actually made, served from public/showcase (kept out of git).
@@ -37,7 +37,8 @@ export default function Login() {
       <div className="entry-demo">
         <button type="button" className="demo-bar" disabled={!!busy} onClick={() => go(ADMIN_DEMO, "demo")}>
           <PixelField />
-          <span className="demo-bar-label">{busy === "demo" ? <span className="spin" /> : "Admin demo"}</span>
+          <span className="demo-bar-label">{busy === "demo" ? <span className="spin" /> : <>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="M6.376 18.91a6 6 0 0 1 11.249.003" /><circle cx="12" cy="11" r="4" /></svg>Admin</>}</span>
         </button>
       </div>
     </form>
@@ -45,16 +46,45 @@ export default function Login() {
   </div>;
 }
 
-// fal-style pixel field: squares get denser toward the right edge. Fixed seed, so it never shifts between renders.
+// fal-style pixel field: cells blink in and out, denser toward the right, and the pattern slowly drifts left.
 function PixelField() {
-  const cols = 44, rows = 12, cells: { x: number; y: number; c: string }[] = [];
-  let seed = 7;
-  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let x = 0; x < cols; x++) for (let y = 0; y < rows; y++) {
-    const t = x / cols;
-    if (rand() < Math.pow(t, 2.2) * 0.85) cells.push({ x, y, c: ["#9ff3ff", "#3cc9dd", "#0f6f7f", "#e6fdff"][Math.floor(rand() * 4)] });
-  }
-  return <svg className="demo-bar-pixels" viewBox={`0 0 ${cols} ${rows}`} preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
-    {cells.map((p, i) => <rect key={i} x={p.x} y={p.y} width="1" height="1" fill={p.c} />)}
-  </svg>;
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const cv = ref.current; if (!cv) return;
+    const ctx = cv.getContext("2d"); if (!ctx) return;
+    const S = 8, colors = ["#9ff3ff", "#3cc9dd", "#0f6f7f", "#e6fdff", "#1b8fa3"];
+    let cols = 0, rows = 0, on: Float32Array = new Float32Array(0), tone: Uint8Array = new Uint8Array(0), raf = 0, last = 0, shift = 0;
+    const size = () => {
+      const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+      cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cols = Math.ceil(r.width / S) + 1; rows = Math.ceil(r.height / S);
+      on = new Float32Array(cols * rows); tone = new Uint8Array(cols * rows).map(() => Math.floor(Math.random() * colors.length));
+    };
+    const density = (x: number) => Math.pow(Math.max(0, x / cols), 2.2) * 0.5;
+    const draw = (t: number) => {
+      raf = requestAnimationFrame(draw);
+      if (t - last < 90) return;
+      last = t; shift += 0.35;
+      if (shift >= 1) { shift = 0; for (let y = 0; y < rows; y++) { for (let x = 0; x < cols - 1; x++) { on[y * cols + x] = on[y * cols + x + 1]; tone[y * cols + x] = tone[y * cols + x + 1]; } on[y * cols + cols - 1] = Math.random() < density(cols - 1) ? 1 : 0; tone[y * cols + cols - 1] = Math.floor(Math.random() * colors.length); } }
+      for (let i = 0; i < cols * rows; i++) {
+        const x = i % cols, d = density(x);
+        if (on[i] > 0) { if (Math.random() < 0.07) on[i] = 0; }
+        else if (Math.random() < d * 0.15) { on[i] = 1; tone[i] = Math.floor(Math.random() * colors.length); }
+      }
+      const w = cv.clientWidth, h = cv.clientHeight; ctx.clearRect(0, 0, w, h);
+      for (let i = 0; i < cols * rows; i++) if (on[i] > 0) {
+        const x = i % cols, y = (i / cols) | 0;
+        ctx.fillStyle = colors[tone[i]];
+        if (tone[i] === 3 && (x + y) % 5 === 0) { ctx.beginPath(); ctx.arc(x * S - shift * S + S / 2, y * S + S / 2, S / 2, 0, 7); ctx.fill(); }
+        else ctx.fillRect(x * S - shift * S, y * S, S, S);
+      }
+    };
+    size();
+    for (let i = 0; i < cols * rows; i++) if (Math.random() < density(i % cols)) on[i] = 1;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still) { last = -1e9; draw(0); cancelAnimationFrame(raf); } else raf = requestAnimationFrame(draw);
+    addEventListener("resize", size);
+    return () => { cancelAnimationFrame(raf); removeEventListener("resize", size); };
+  }, []);
+  return <canvas ref={ref} className="demo-bar-pixels" aria-hidden="true" />;
 }
