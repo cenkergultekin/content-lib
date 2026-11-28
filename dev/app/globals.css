@@ -1,0 +1,102 @@
+:root {
+  --zemin: #f3eee4;
+  --kagit: #ebe4d6;
+  --murekkep: #1d3450;
+  --ikincil: #5d6c7c;
+  --kirmizi: #b8322a;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: radial-gradient(120% 90% at 50% 0%, var(--zemin), var(--kagit));
+  color: var(--murekkep);
+  font-family: var(--serif), Georgia, serif;
+  min-height: 100vh;
+}
+
+/* hafif gren, tıklamayı engellemez */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.22;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .1 0 0 0 0 .15 0 0 0 0 .25 0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--kirmizi); outline-offset: 2px; }
+code, .olcu, .sayac, .kunye, .etiket, .suzgec { font-family: var(--mono), monospace; }
+
+.tezgah {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(300px, 1fr) minmax(320px, 420px);
+  gap: clamp(24px, 3vw, 56px);
+  height: 100vh;
+  padding: 28px clamp(20px, 3vw, 48px);
+}
+
+.dizin { display: flex; flex-direction: column; min-height: 0; }
+.dizin header { display: flex; flex-direction: column; gap: 18px; margin-bottom: 18px; }
+h1 { font-size: 30px; font-weight: 400; font-style: italic; letter-spacing: -0.01em; }
+.suzgec { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.suzgec button { padding: 5px 10px; border-radius: 999px; color: var(--ikincil); }
+.suzgec button[aria-pressed="true"] { background: var(--murekkep); color: var(--zemin); }
+.sayac { margin-left: auto; color: var(--ikincil); }
+
+.dizin ul { list-style: none; overflow-y: auto; scrollbar-width: none; margin: 0 -10px; }
+.dizin ul::-webkit-scrollbar { display: none; }
+.dizin li button {
+  display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left;
+  padding: 10px; border-radius: 8px; transition: background 0.15s;
+}
+.dizin li button:hover { background: rgba(29, 52, 80, 0.05); }
+.dizin li button[aria-current="true"] { background: rgba(29, 52, 80, 0.09); }
+.baslik { font-size: 16px; line-height: 1.25; }
+.baslik::first-letter { text-transform: uppercase; }
+.olcu { display: flex; gap: 12px; font-size: 11px; color: var(--ikincil); }
+.puan { color: var(--kirmizi); }
+.disi { opacity: 0.7; }
+
+.numune { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 0; }
+.numune video {
+  height: min(78vh, 760px); max-width: 100%; aspect-ratio: 9 / 16; object-fit: cover;
+  border-radius: 6px; background: var(--murekkep); filter: saturate(0.92);
+  box-shadow: 0 30px 60px -30px rgba(29, 52, 80, 0.45);
+}
+.kanca-buyuk {
+  max-width: 24ch; font-size: clamp(30px, 3.2vw, 48px); line-height: 1.1; font-style: italic; text-align: center;
+}
+.kunye { display: flex; gap: 16px; font-size: 11px; color: var(--ikincil); }
+.kunye a { color: var(--murekkep); text-decoration: none; }
+
+.okuma { overflow-y: auto; scrollbar-width: none; padding-bottom: 40px; }
+.okuma::-webkit-scrollbar { display: none; }
+.skor { display: flex; align-items: baseline; gap: 14px; }
+.izlenme { font-size: 72px; line-height: 0.9; letter-spacing: -0.03em; }
+.kat { font-family: var(--mono), monospace; font-size: 15px; color: var(--kirmizi); }
+.konsept { margin-top: 18px; font-size: 19px; line-height: 1.4; }
+h2 { margin: 34px 0 10px; font-size: 13px; font-weight: 400; font-style: italic; color: var(--kirmizi); }
+.satir { font-size: 15px; line-height: 1.5; color: var(--ikincil); }
+.satir + .satir { margin-top: 6px; }
+.soluk { opacity: 0.8; }
+.etiket { margin-top: 10px; font-size: 11px; }
+.etiket span { margin-left: 10px; color: var(--ikincil); }
+
+.recete { list-style: none; display: flex; flex-direction: column; gap: 18px; }
+.recete li { display: grid; gap: 3px; }
+.adim { font-size: 17px; }
+.recete code { font-size: 11px; color: var(--kirmizi); }
+.girdi { font-size: 14px; line-height: 1.45; color: var(--ikincil); }
+
+.bos { display: grid; place-items: center; height: 100vh; font-style: italic; }
+
+@media (max-width: 900px) {
+  .tezgah { grid-template-columns: 1fr; height: auto; }
+  .dizin ul { max-height: 40vh; }
+  .numune video { height: 70vh; }
+  .izlenme { font-size: 56px; }
+}

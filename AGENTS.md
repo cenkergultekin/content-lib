@@ -2,7 +2,7 @@
 
 Kasa: `C:/Users/gulte/Documents/Obsidian Vault`. Akış `beceriler/hackathon/SKILL.md`, proje `projeler/fal-hackathon/fal-hackathon.md`, durum `gunluk-fal-hackathon.md`. İş bitince oraya yazılır.
 
-- `dev/`: dev track, uygulama kodu.
+- `dev/`: content brain uygulaması (Next.js, `npm run dev`, port 3220). `lib/kaynak.ts` havuzu `../creative/havuz/viral.jsonl`'den okur, `lib/brain.ts` kaydı okur ve gün 1 önceliğini verir (Haiku yalnız ham vidIQ metnini kayda çevirirken, `ANTHROPIC_API_KEY`), `lib/pipeline.ts` üretim reçetesi çıkarır, çalıştırmaz. Tasarım: kâğıt zemin, siyanotip mürekkep, numune kırmızısı.
 - `creative/`: creative track. fal SDK `@fal-ai/client@1.11.0-alpha.4` (agent metotları yalnız bu alpha'da; alpha.6 ve 1.11.0'da yok), fal MCP `creative/.mcp.json`.
   - `npm run uret -- "prompt"`: doğrudan model, varsayılan Z-Image Turbo.
   - `node --env-file=.env ajan.mjs "istek"`: fal Agent, `cenker-modeller` skill'i açık.
