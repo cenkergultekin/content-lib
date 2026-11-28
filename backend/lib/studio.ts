@@ -20,6 +20,7 @@ export type Brand = {
   cats: string[]; never: string; fallback: boolean; ctops: string[]; fmts: string[]; autoFmt: boolean;
   mascot: Mascot; styles: Record<string, boolean>; pmode: "safe" | "medium" | "danger";
   perDay: number; days: string[]; setupDone: boolean; createdAt: string;
+  heard?: string; // where the brand heard about ContentHub (last setup question)
   // Autopilot: on posting days the studio finds ideas, writes scripts and makes videos on its own, then queues them by pmode.
   autopilot?: boolean; // old brand switch, no longer used: autopilot is always on once setup is done
   adminPaused?: boolean; // only admins pause/resume a brand's autopilot
@@ -209,6 +210,7 @@ export async function sessionUser(token: string | null) {
 export const publicUser = (u: User) => ({ email: u.email, role: u.role, brandId: u.brandId });
 
 // ---- brand setup --------------------------------------------------------------------------
+export const HEARD = ["fal", "X", "LinkedIn", "Instagram", "TikTok", "YouTube", "A friend", "Hackathon", "Other"];
 const str = (v: unknown, max = 200) => (typeof v === "string" ? v.slice(0, max) : "");
 const list = (v: unknown, allowed?: readonly string[]) =>
   Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === "string" && (!allowed || allowed.includes(x))))] : [];
@@ -236,6 +238,7 @@ export function cleanBrand(old: Brand, p: Record<string, unknown>): Brand {
     perDay: Math.min(MAX_PER_DAY, Math.max(1, Math.round(Number(p.perDay) || old.perDay))),
     autopilot: old.autopilot, adminPaused: old.adminPaused, // brands can't change these
     days: list(p.days, DAYS),
+    heard: HEARD.includes(p.heard as string) ? (p.heard as string) : old.heard,
     setupDone: old.setupDone || Boolean(p.setupDone),
   };
 }

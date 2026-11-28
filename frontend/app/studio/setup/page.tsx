@@ -1,14 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { api, type Brand, type Me, type Options } from "../lib";
-import { STEPS, Section } from "../sections";
-
-// What each step needs before the next one opens.
-const ready = (k: string, b: Brand) =>
-  k === "brand" ? Boolean(b.name.trim()) && b.tones.length > 0 && b.markets.length > 0
-  : k === "topics" ? b.cats.length > 0 || b.fallback
-  : k === "posting" ? b.days.length > 0 && b.perDay > 0
-  : true;
+import { SETUP_STEPS as STEPS, SetupStep, ready } from "./steps";
 
 const Arrow = ({ back }: { back?: boolean }) =>
   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={back ? { transform: "scaleX(-1)" } : undefined}>
@@ -50,14 +43,14 @@ export default function Setup() {
     <div className="obody">
       <div className="steps-bar" aria-hidden="true">{STEPS.map((s, i) => <i key={s[0]} className={i < step ? "done" : i === step ? "cur" : ""} />)}</div>
       <h1>{title}</h1>
-      <Section k={k} b={b} set={set} opt={opt} />
+      <SetupStep k={k} b={b} set={set} opt={opt} />
       {err && <p className="err" style={{ marginTop: 12 }}>{err}</p>}
-    </div>
-    <div className="obar">
+      <div className="obar">
       {step > 0 && <button className="arrow-btn" aria-label="Previous step" onClick={() => go(step - 1)}><Arrow back /></button>}
       {last
         ? <button className="btn heat" disabled={!ok} onClick={next}>Start making videos</button>
         : <button className="arrow-btn next" aria-label="Next step" disabled={!ok} onClick={next}><Arrow /></button>}
+      </div>
     </div>
   </div>;
 }
