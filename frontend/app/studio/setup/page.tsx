@@ -2,13 +2,21 @@
 import { useEffect, useRef, useState } from "react";
 import { api, type Brand, type Me, type Options } from "../lib";
 import { STEPS, Section } from "../sections";
-import { PlanCard } from "./plan";
-import { useToast } from "../ui";
+
+// What each step needs before the next one opens.
+const ready = (k: string, b: Brand) =>
+  k === "brand" ? Boolean(b.name.trim()) && b.tones.length > 0 && b.markets.length > 0
+  : k === "topics" ? b.cats.length > 0 || b.fallback
+  : k === "posting" ? b.days.length > 0 && b.perDay > 0
+  : true;
+
+const Arrow = ({ back }: { back?: boolean }) =>
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={back ? { transform: "scaleX(-1)" } : undefined}>
+    <path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>;
 
 export default function Setup() {
   const [b, setB] = useState<Brand | null>(null), [opt, setOpt] = useState<Options | null>(null);
-  const [step, setStep] = useState(0), [err, setErr] = useState("");
-  const [toast, say] = useToast();
+  const [step, setStep] = useState(0), [reach, setReach] = useState(0), [err, setErr] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
     api<Me>("/me").then((m) => { if (m.user.role !== "brand") location.href = "/studio/home"; else setB(m.brand); });
@@ -20,25 +28,34 @@ export default function Setup() {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => api("/brand", next).catch((e) => setErr((e as Error).message)), 500);
   };
-  const [k, , title, lead] = STEPS[step];
-  const go = (i: number) => { setStep(i); scrollTo(0, 0); };
+  const [k, , title] = STEPS[step];
+  const ok = ready(k, b), last = step === STEPS.length - 1;
+  const go = (i: number) => { setStep(i); setReach((r) => Math.max(r, i)); scrollTo(0, 0); };
   async function next() {
-    if (step === 1 && !b!.cats.length && !b!.fallback) { say("Pick at least one topic, or turn on classic stories"); return; }
-    if (step < STEPS.length - 1) { setStep(step + 1); scrollTo(0, 0); return; }
+    if (!ok) return;
+    if (!last) { go(step + 1); return; }
     clearTimeout(timer.current);
     try { await api("/brand", { ...b, setupDone: true }); location.href = "/studio/home"; } catch (e) { setErr((e as Error).message); }
   }
-  return <div className="onb">
+  return <div className="onb onb2">
     <div className="aura onb-aura" aria-hidden="true"><i className="glow ga" /><i className="aura-grain" /></div>
     <nav className="srail" aria-label="Setup steps"><div className="tsmark"><img src="/contenthub-icon.svg" alt="" />ContentHub</div>
-      {STEPS.map((s, i) => <button key={s[0]} className={i === step ? "cur" : i < step ? "done" : ""} onClick={() => setStep(i)}><i />{s[1]}</button>)}</nav>
-    <div className="obody"><div className="prog"><i style={{ width: ((step + 1) / STEPS.length) * 100 + "%" }} /></div>
-      <PlanCard mobile b={b} opt={opt} step={step} go={go} />
-      <h1>{title}</h1><p className="lead">{lead}</p>
+      {STEPS.map((s, i) => {
+        const open = i <= reach;
+        return <button key={s[0]} className={i === step ? "cur" : i < reach || (i < step) ? "done" : open ? "" : "locked"}
+          disabled={!open} aria-current={i === step ? "step" : undefined} onClick={() => go(i)}><i />{s[1]}</button>;
+      })}</nav>
+    <div className="obody">
+      <div className="prog"><i style={{ width: ((step + 1) / STEPS.length) * 100 + "%" }} /></div>
+      <h1>{title}</h1>
       <Section k={k} b={b} set={set} opt={opt} />
-      {err && <p className="err" style={{ marginTop: 12 }}>{err}</p>}</div>
-    <PlanCard b={b} opt={opt} step={step} go={go} />
-    <div className="obar"><button className="btn ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>Back</button><button className="btn heat" onClick={next}>{step === STEPS.length - 1 ? "Start making videos" : "Next"}</button></div>
-    {toast}
+      {err && <p className="err" style={{ marginTop: 12 }}>{err}</p>}
+    </div>
+    <div className="obar">
+      <button className="arrow-btn" aria-label="Previous step" disabled={step === 0} onClick={() => go(step - 1)}><Arrow back /></button>
+      {last
+        ? <button className="btn heat" disabled={!ok} onClick={next}>Start making videos</button>
+        : <button className="arrow-btn next" aria-label="Next step" disabled={!ok} onClick={next}><Arrow /></button>}
+    </div>
   </div>;
 }

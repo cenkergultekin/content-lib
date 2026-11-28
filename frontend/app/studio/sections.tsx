@@ -32,21 +32,23 @@ export function Section({ k, b, set, opt }: { k: string; b: Brand; set: Set; opt
 
 function BrandSec({ b, set }: { b: Brand; set: Set }) {
   return <>
-    <div className="blk" style={{ marginTop: 0 }}><div className="logo-up">
-      <div className="lg">{b.logo ? <img src={b.logo} alt="Logo" /> : (b.name || "?").slice(0, 1)}</div>
-      <div className="ofield" style={{ flex: 1 }}><label htmlFor="bName">Brand name</label><input id="bName" value={b.name} onChange={(e) => set({ name: e.target.value })} /></div>
-      <span className="btn ghost filebtn">Upload logo<input type="file" accept="image/*" aria-label="Upload logo" onChange={async (e) => {
-        const f = e.target.files?.[0]; if (!f) return;
-        const logo = await shrinkImage(f); const colors = await logoColors(logo);
-        set(colors ? { logo, colors } : { logo });
-      }} /></span>
-    </div></div>
-    <div className="blk"><h3>How should your brand sound?</h3><div className="chips">
+    <div className="brand-id">
+      <label className="logo-tile" title="Upload logo">
+        {b.logo ? <img src={b.logo} alt="Logo" /> : <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="3" rx="4" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" /></svg>}
+        <input type="file" accept="image/*" aria-label="Upload logo" onChange={async (e) => {
+          const f = e.target.files?.[0]; if (!f) return;
+          const logo = await shrinkImage(f); const colors = await logoColors(logo);
+          set(colors ? { logo, colors } : { logo });
+        }} />
+      </label>
+      <label className="ofield" style={{ flex: 1 }}>Brand name<input value={b.name} onChange={(e) => set({ name: e.target.value })} placeholder="fal" /></label>
+    </div>
+    <div className="blk"><h3>Sound</h3><div className="chips">
       {["Witty", "Nerdy", "Bold", "Wholesome", "Chaotic", "Premium"].map((t) => <Chip key={t} on={b.tones.includes(t)} onClick={() => set({ tones: toggle(b.tones, t) })}>{t}</Chip>)}
     </div></div>
-    <div className="blk"><h3>Where is your audience?</h3><div className="chips">
+    <div className="blk"><h3>Audience</h3><div className="chips">
       {[["US", "US"], ["TR", "Turkey"]].map(([k, l]) => <Chip key={k} on={b.markets.includes(k)} onClick={() => set({ markets: toggle(b.markets, k) })}>{l}</Chip>)}
-    </div><p className="note" style={{ marginTop: 6 }}>We pick trends that are hot in these countries and follow each country&apos;s topic rules.</p></div>
+    </div></div>
   </>;
 }
 

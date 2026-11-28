@@ -586,3 +586,47 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 .onb .learnnote{background:#fff1e8;color:#5a3d2c;border-radius:12px}
 .onb .skipall,.onb .mwarn{background:#f7efe8;border-radius:12px}
 .onb .perday input{max-width:120px}
+
+/* Setup, one question per screen: no plan card, arrows to move, later steps locked. */
+.onb2{grid-template-columns:240px minmax(0,1fr)}
+.onb2 .onb-aura{left:240px}
+.onb2 .obody{max-width:760px;width:100%;margin:0 auto;padding:clamp(40px,8vh,88px) clamp(20px,4vw,48px) 140px}
+.onb2 .prog{margin-bottom:clamp(32px,6vh,56px)}
+.onb2 .obody h1{font-size:clamp(32px,3.6vw,48px);margin-bottom:34px}
+.onb2 .obar{left:240px;right:0;justify-content:space-between;padding:18px clamp(20px,4vw,48px);background:transparent;backdrop-filter:none;border-top:0}
+.onb2 .obar .btn{min-height:56px;padding:10px 30px;border-radius:999px;font-size:16px}
+.arrow-btn{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;border:1px solid #eadfd5;background:#fffdfb;color:#2a211c;
+  box-shadow:0 1px 2px #3a1d0a0d,0 8px 20px -12px #3a1d0a40;transition:transform .12s,box-shadow .15s,opacity .15s}
+.arrow-btn svg{width:22px;height:22px}
+.arrow-btn:hover:not(:disabled){transform:translateY(-1px)}
+.arrow-btn.next{border:0;color:#fff;background:linear-gradient(180deg,#ff8c4f 0%,#f2622a 55%,#e4521c 100%);
+  box-shadow:inset 0 1px 0 #ffffff59,inset 0 -2px 0 #0000001f,0 1px 2px #8a2d0a33,0 10px 24px -10px #e4521c99}
+.arrow-btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.onb2 .btn.heat:disabled{opacity:.4}
+/* rail: quiet list, a glowing dot for the current step, locked steps faded */
+.onb2 .srail{padding:28px 16px;gap:4px}
+.onb2 .srail .tsmark{padding:0 10px 34px}
+.onb2 .srail button{min-height:48px;padding:12px 12px;gap:14px;font-size:14px;background:none}
+.onb2 .srail button i{width:10px;height:10px;border:0;background:#3a3532;margin-left:4px}
+.onb2 .srail button.cur{background:#1f1c1a;color:#fff}
+.onb2 .srail button.cur i{background:#ff8a4f;box-shadow:0 0 0 4px #ff8a4f2e,0 0 16px #ff8a4fb3}
+.onb2 .srail button.done{color:#cfc7c0}
+.onb2 .srail button.done i{background:#c9673d}
+.onb2 .srail button.done i::after{display:none}
+.onb2 .srail button.locked{color:#5c5651;cursor:not-allowed}
+.onb2 .srail button.locked:hover{background:none;color:#5c5651}
+/* brand step */
+.brand-id{display:flex;align-items:flex-end;gap:16px}
+.logo-tile{position:relative;width:96px;height:96px;flex:none;border-radius:22px;display:grid;place-items:center;overflow:hidden;cursor:pointer;color:#c9a58c;
+  background:#fffdfb;border:1px dashed #e2cdbd;box-shadow:0 1px 2px #3a1d0a0d,0 10px 24px -16px #3a1d0a4d;transition:border-color .15s}
+.logo-tile:hover{border-color:#f2622a;color:#f2622a}
+.logo-tile svg{width:30px;height:30px}
+.logo-tile img{width:100%;height:100%;object-fit:cover}
+.logo-tile input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.onb2 .blk{margin-top:30px}
+.onb2 .blk>h3{font-size:14px;color:#7a6e66;font-weight:600;margin-bottom:12px}
+@media(max-width:760px){.onb2{grid-template-columns:1fr}.onb2 .obar{left:0}.onb2 .onb-aura{left:0}}
+.onb-aura{-webkit-mask-image:linear-gradient(180deg,#000 40%,transparent 100%);mask-image:linear-gradient(180deg,#000 40%,transparent 100%)}
+.onb2 .obar{padding-inline:max(clamp(20px,4vw,48px),calc((100vw - 240px - 760px) / 2 + clamp(20px,4vw,48px)));padding-bottom:28px}
+@media(max-width:760px){.onb2 .obar{padding-inline:20px}}
+.onb2 .obar{background:linear-gradient(180deg,#fbf8f400,#fbf8f4 45%);padding-top:36px}
