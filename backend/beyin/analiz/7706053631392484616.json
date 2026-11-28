@@ -1,0 +1,128 @@
+{
+ "id": "7706053631392484616",
+ "tur": "ai-karakter-drama",
+ "izlenme": "32.2M",
+ "sure": 44.1,
+ "cekim_sayisi": 25,
+ "ort_cekim_sn": 1.76,
+ "anlatim": {
+  "araclar": [
+   "muzik",
+   "ekran_yazisi"
+  ],
+  "dil": "belirsiz (karelerde konuşma balonu veya altyazı yok; tek okunan yazı İngilizce 'Wedding Invitation')",
+  "ozet": "Erişte paketi kız, aç brokoli adama yemek verir; brokoli güçlenip onu terk ederek yatlı bir düğünde yumurta gelinle evlenir, kız ezilip hastaneye düşer, altın çorba kasesi adam ise onu gizlice seven kurtarıcı olarak kendi özünü döküp kızı iyileştirir."
+ },
+ "hikaye": {
+  "oncul": "Yemek karakterlerinden oluşan bir dünyada erişte paketi kız mutfakta çorba pişirir; yağmurlu bir gecede kapıdaki aç, solgun brokoliyi doyurur.",
+  "istek": "Erişte kız brokoliyi doyurup onun sevgisini kazanmak ister.",
+  "ihtiyac": "Karşılıksız sevgi görmek, değerinin bilinmesi (karelerden çıkarım, belirsiz).",
+  "donus": "Brokoli güçlenip Hulk gibi kaslı bir adama dönüşür ve onu bırakıp zengin yumurta gelinle evlenir; sonra altın çorba kasesi adamın uzun süredir sevdiği ortaya çıkar ve kendini feda ederek kızı kurtarır.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 2.07,
+    "ne_olur": "Erişte kız yüzünde sert ifadeyle paketini yırtıp erişteyi kaldırır, çorba tenceresi kaynıyor."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 2.07,
+    "son": 5.1,
+    "ne_olur": "Kız çorbayı hazırlar, yağmurlu gecede aç ve çökmüş brokoliye kase uzatır; brokolinin gözleri yeşil parlar."
+   },
+   {
+    "ad": "donus",
+    "bas": 5.1,
+    "son": 9.6,
+    "ne_olur": "Brokoli kaslı dev bir adama dönüşür, kız şaşkın bakar; ilişkinin gücü tersine döner."
+   },
+   {
+    "ad": "baski",
+    "bas": 9.6,
+    "son": 17.93,
+    "ne_olur": "Hızlı akış, ardından Wedding Invitation afişi ve yat düğünü; altın kase adam izler, kız brokolinin ayağına kapanıp yalvarır, eli erişteyi ufalar."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 17.93,
+    "son": 23.43,
+    "ne_olur": "Brokoli ve yumurta gelin dururken kız yerde yatar, kaşık misafirler şampanya tutar; altın kase adam öfkeyle izler."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 23.43,
+    "son": 31.93,
+    "ne_olur": "Geri dönüş: altın kase adam ağaç arkasında elinde gülle kızı gizlice seyreder; sevgisi gösterilir."
+   },
+   {
+    "ad": "donus",
+    "bas": 31.93,
+    "son": 36.97,
+    "ne_olur": "Kase adam brokoli ve kızın fotoğrafını tutar, hastanede kızın başında kâğıtları savurur; kız gözlerini açar, kase adamın yüzüne dokunur."
+   },
+   {
+    "ad": "odul",
+    "bas": 36.97,
+    "son": 44.1,
+    "ne_olur": "Kase adam kendi çorbasını kızın paketine dökerek onu altın ışıkla iyileştirir; kapanış."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "anlati",
+  "aciklama": "Doğrusal melodram: iyilik, ihanet, kayıp, gizli sevgi ve fedakârlıkla kurtuluş. Ortada kısa bir geri dönüşle üçüncü karakterin motivasyonu açılır.",
+  "basamaklar": []
+ },
+ "kesmeler": [
+  {
+   "zaman": 0.57,
+   "tur": "sert",
+   "neden": "Paket yırtma yakın çekimiyle kanca ve dokunsal ritim."
+  },
+  {
+   "zaman": 5.1,
+   "tur": "acilim",
+   "neden": "Brokolinin dönüşümü geniş planda gösterilir."
+  },
+  {
+   "zaman": 9.6,
+   "tur": "hizlanan_montaj",
+   "neden": "Bulanık geçişle zaman atlanır, düğüne bağlanır."
+  },
+  {
+   "zaman": 12.57,
+   "tur": "acilim",
+   "neden": "Afişten yat düğününün genel planına geçilir."
+  },
+  {
+   "zaman": 13.73,
+   "tur": "tepki",
+   "neden": "Altın kase adamın kıskanç bakışı üçüncü köşeyi tanıtır."
+  },
+  {
+   "zaman": 17.93,
+   "tur": "ayni_kadraj_yeni_durum",
+   "neden": "Aynı yat güvertesinde kız şimdi yerde yatar."
+  },
+  {
+   "zaman": 23.43,
+   "tur": "zaman_atlama",
+   "neden": "Kase adamın geçmişine/gizli sevgisine geri dönülür."
+  },
+  {
+   "zaman": 32.9,
+   "tur": "zaman_atlama",
+   "neden": "Hastane sahnesine geçilir, kurtarma başlar."
+  },
+  {
+   "zaman": 40.23,
+   "tur": "sert",
+   "neden": "Son iyileştirme ritüeline hızlı yakın plan."
+  }
+ ],
+ "ekran_yazisi": [
+  "Wedding Invitation"
+ ],
+ "tekrar_eden_kalip": "Besin/yemek nesnelerini insan bedenli, büyük gözlü, yüzü nesne olan karakterlere dönüştür; üç köşeli aşk üçgeni kur: iyilik yapan masum kız, nankör sevgili ve gizlice seven zengin üçüncü karakter. İlk 5 saniyede kızın iyiliğini göster, sonra sevgilinin dönüşümü ve ihaneti (düğün afişi, lüks mekân), kızın aşağılanması ve çöküşü gelsin. Ortada üçüncü karakterin geçmişte gizli sevgisini gösteren sakin bir geri dönüş ver, sonra hastane sahnesinde fedakârlıkla (kendi özünü dökerek) kurtarışı altın ışıkla bitir. Sinematik AI görseller, dramatik müzik, güçlü ifadeli yakın planlar ve sık kesmelerle ilerle."
+}

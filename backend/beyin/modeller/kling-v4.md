@@ -9,12 +9,12 @@ sure: "tamsayı, varsayılan 5"
 ses: yok
 negative_prompt: hayir
 prompt_yapisi: serbest
-durum: kenarda
+durum: aday
 ---
 
 # Kling v4, görüntüden video
 
-İlk canlı denemede kullanıldı (2026-11-28, nar kesimi): ~11 dk sürdü, Cenker beğenmedi; kesim gerçekçi değildi. Yeni rotalarda kullanılmıyor.
+İlk canlı denemede (2026-11-28, nar kesimi, tek 5 sn klip) ~11 dk sürdü ve beğenilmedi; o deneme senaryosuz ve kuralsızdı. Cenker yeniden denemek istedi: referans sürümü `kling/v4/reference-to-video` `elements` ile karakter kilidi taşır.
 
 ## Ayar
 

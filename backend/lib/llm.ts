@@ -9,7 +9,10 @@ export const LLM = {
 
 const UC = "https://fal.run/openrouter/router/openai/v1/chat/completions";
 
-export async function yaz(system: string, icerik: string, maxTokens = 8000): Promise<string> {
+export type Parca = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
+
+// icerik metin ya da metin + görsel parçaları (görsel: data URL).
+export async function yaz(system: string, icerik: string | Parca[], maxTokens = 8000): Promise<string> {
   const key = anahtar("FAL_KEY");
   if (!key) throw new Error("FAL_KEY yok");
   const r = await fetch(UC, {

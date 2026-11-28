@@ -1,0 +1,90 @@
+{
+ "id": "DgDP1olAZeu",
+ "tur": "kesim-sayac",
+ "izlenme": "2M",
+ "sure": 19.3,
+ "cekim_sayisi": 1,
+ "ort_cekim_sn": 19.31,
+ "anlatim": {
+  "araclar": [
+   "ekran_yazisi",
+   "sayac"
+  ],
+  "dil": "yok",
+  "ozet": "Üstte sabit duran 'CUTS' sayacı ve '4 → 16 → 64' hedef çubuğu eşliğinde, bıçak bir mango dilimini giderek daha fazla parçaya böler ve parçalar şeffaf bir kaseye dökülür."
+ },
+ "hikaye": {
+  "oncul": "Mor arka planda havada duran tek bir mango dilimi, altında boş şeffaf bir kase ve yanında bir bıçak var.",
+  "istek": "Mangoyu önce 4, sonra 16, sonra 64 parçaya bölmek; sayacı hedeflere ulaştırmak.",
+  "ihtiyac": "Belirsiz. Hikâye yok, tatmin edici kesim ve sayı artışı var.",
+  "donus": "Yok. Aynı kesim döngüsü her turda daha yoğun hâliyle tekrarlanır; son turda mango en küçük parçalara ayrılır.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 1.2,
+    "ne_olur": "Bıçak mango dilimine iner, sayaç 'CUTS: 2' gösterir ve '4 → 16 → 64' hedef çubuğu merakı başlatır."
+   },
+   {
+    "ad": "basamak",
+    "bas": 1.2,
+    "son": 5,
+    "ne_olur": "Kesim sayısı 4'e çıkar, ızgara çizgileri oluşur. Bıçak yatay geçer, parçalar kaseye düşer, sonra mango yeniden belirir."
+   },
+   {
+    "ad": "basamak",
+    "bas": 5,
+    "son": 11,
+    "ne_olur": "Sayaç 9, sonra 16 olur. Daha sık dikey çizgiler, kübik parçalar ve kaseye dolan bir parça yağmuru görünür."
+   },
+   {
+    "ad": "basamak",
+    "bas": 11,
+    "son": 16.5,
+    "ne_olur": "Sayaç 1'den 35'e, oradan 64'e hızla çıkar. Mango yoğun kafes dokusuna döner, kesilir ve kase küçük parçalarla dolar."
+   },
+   {
+    "ad": "kapanis",
+    "bas": 16.5,
+    "son": 19.3,
+    "ne_olur": "Parçalar kaseye akar, ardından temiz bir mango dilimi yeniden belirir. Bu, videonun başa dönen döngüsüne işaret eder."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "tirmanma",
+  "aciklama": "Aynı sahne ve aynı hareket, her turda daha çok kesimle tekrarlanır. Üst sayaç ve renk kodlu hedef çubuğu (mavi 16, kırmızı 64) ilerlemeyi gösterir. Sonda başlangıç karesine dönülerek döngü kurulur.",
+  "basamaklar": [
+   "Tur 1: 4 kesim",
+   "Tur 2: 16 kesim",
+   "Tur 3: 64 kesim"
+  ]
+ },
+ "kesmeler": [
+  {
+   "zaman": 0,
+   "tur": "ayni_kadraj_yeni_durum",
+   "neden": "Tek çekim: kamera sabit kalır, mango durumu ve sayaç değişir. Kesme yok, değişim sahne içi animasyonla olur."
+  },
+  {
+   "zaman": 5,
+   "tur": "ayni_kadraj_yeni_durum",
+   "neden": "Tur sıfırlanır, mango yeniden belirir ve ikinci tur başlar (4 → 16)."
+  },
+  {
+   "zaman": 11,
+   "tur": "ayni_kadraj_yeni_durum",
+   "neden": "Sayaç 1'e döner, üçüncü tur başlar (hedef 64)."
+  }
+ ],
+ "ekran_yazisi": [
+  "CUTS: 2",
+  "CUTS: 4",
+  "CUTS: 9",
+  "CUTS: 16",
+  "CUTS: 35",
+  "CUTS: 64",
+  "4 → 16 → 64"
+ ],
+ "tekrar_eden_kalip": "Tek sabit çekimde, düz renkli arka plan önünde tek bir nesne (meyve) ve altında şeffaf bir kap bulunur. Üstte büyük bir 'CUTS' sayacı ve altında '4 → 16 → 64' gibi renk kodlu hedef çubuğu durur. Bıçak nesneyi kesip parçaları kaba düşürür. Her turda kesim sayısı büyür (4, 16, 64) ve kesim deseni daha yoğun görünür. Tur sonunda nesne sıfırlanır, böylece video döngüye uygun olur ve tekrar izlenir. Parçalar kaba doldukça tatmin edici ASMR hissi ve ilerleme merakı artar. Sürenin yarısından fazlası yoğun kesimlere ayrılır, kapanışta başlangıç karesi geri gelir."
+}

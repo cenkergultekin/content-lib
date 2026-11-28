@@ -1,0 +1,124 @@
+{
+ "id": "7707300979443584286",
+ "tur": "ai-karakter-drama",
+ "izlenme": "908.6K",
+ "sure": 161.6,
+ "cekim_sayisi": 14,
+ "ort_cekim_sn": 11.54,
+ "anlatim": {
+  "araclar": [
+   "altyazi",
+   "seslendirme"
+  ],
+  "dil": "İngilizce",
+  "ozet": "Meyve karakterli yapay zeka draması: güzellik puanı 0/100 doğan ilk kız, ailesi tarafından peçeyle saklanır ve görücü usulü evlilik için değerli bir talip seçilirken aşağılanır. Sonunda gerçek bir talip onu seçer, kız kardeşi ve diğerleri şaşkınlık yaşar."
+ },
+ "hikaye": {
+  "oncul": "Elma baba (80/100) ve turuncu anne (88/100) ile 100/100 puanlı bir bebek ve 0/100 puanlı bir bebek dünyaya gelir. 0/100 puanlı ilk kız, peçe altında saklanarak büyür.",
+  "istek": "Ailesi, güzel kız kardeşlerin zengin ve ünlü biriyle (milyarder, influencer) evlenmesini ve aile statüsünü yükseltmeyi ister; peçeli kız ise kabul görmek ister.",
+  "ihtiyac": "Dış görünüşe göre değil, kişiliğine göre sevilmek ve değer görmek.",
+  "donus": "Mavi, 100/100 puanlı bir talip peçeli kızla ilgilenir ve onu seçer. Yeşil kız kardeş öfkelenir, sarı talip (90/100) ise şok olur.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 12.1,
+    "ne_olur": "İki yenidoğan kıyaslanır: biri 100/100, diğeri 0/100; ebeveynlerin tepkisi gösterilir."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 12.1,
+    "son": 44.8,
+    "ne_olur": "Peçe kuralı açıklanır, kız utanç içinde gelinlikle bekler, okulda ayrı tutulur ve kardeşleri öne çıkar."
+   },
+   {
+    "ad": "baski",
+    "bas": 44.8,
+    "son": 79.9,
+    "ne_olur": "Baba mali sıkıntıdadır (düşen grafikler). Aile bir talibi seçtirmek için portre gösterir; biri altın sarısı milyarder, diğeri gizemli (?)."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 79.9,
+    "son": 110.03,
+    "ne_olur": "Kız kardeşler süslenirken peçeli kızı dışlar ve alay eder; evlilik baskısı artar."
+   },
+   {
+    "ad": "donus",
+    "bas": 110.03,
+    "son": 125.43,
+    "ne_olur": "Balo salonunda yeşil kız peçeli kıza bağırır; \"sana o bile vazgeçti\" diyerek aşağılar."
+   },
+   {
+    "ad": "odul",
+    "bas": 125.43,
+    "son": 151.53,
+    "ne_olur": "Mavi 100/100 talip peçeli kıza yaklaşır, onunla konuşur ve onu seçer; yeşil kız şaşırır, kendi puanını ileri sürer."
+   },
+   {
+    "ad": "kapanis",
+    "bas": 151.53,
+    "son": 161.57,
+    "ne_olur": "Sarı talip (90/100) şokla ağzını kapatır; salon tepkileri izler."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "anlati",
+  "aciklama": "Kronolojik melodram: doğum, saklanma, evlilik baskısı, aşağılanma, sürpriz talip ve intikam benzeri sonuç. Puan etiketleri (80/100, 100/100, 0/100) statüyü görsel olarak taşır.",
+  "basamaklar": []
+ },
+ "kesmeler": [
+  {
+   "zaman": 12.1,
+   "tur": "zaman_atlama",
+   "neden": "Bebeklikten yetişkin düğün/görücü sahnesine geçiş."
+  },
+  {
+   "zaman": 31.73,
+   "tur": "zaman_atlama",
+   "neden": "Okul geçmişi anlatımı için geçmiş sahneye atlanır."
+  },
+  {
+   "zaman": 44.8,
+   "tur": "ziplama",
+   "neden": "Baba ve para sıkıntısına geçilir."
+  },
+  {
+   "zaman": 54.83,
+   "tur": "ayni_kadraj_yeni_durum",
+   "neden": "Aynı salonda portrelerle evlilik tartışması başlar."
+  },
+  {
+   "zaman": 92.97,
+   "tur": "ziplama",
+   "neden": "Hazırlık odasında kız kardeşlerin süslenmesi."
+  },
+  {
+   "zaman": 110.03,
+   "tur": "zaman_atlama",
+   "neden": "Balo salonuna geçilir, talipler ortaya çıkar."
+  },
+  {
+   "zaman": 125.43,
+   "tur": "tepki",
+   "neden": "Mavi talip ve peçeli kıza odaklanılır."
+  },
+  {
+   "zaman": 151.53,
+   "tur": "tepki",
+   "neden": "Sarı talibin şoku kapanış tepkisi olarak gösterilir."
+  }
+ ],
+ "ekran_yazisi": [
+  "80/100",
+  "88/100",
+  "100/100",
+  "0/100",
+  "90/100",
+  "Baby Girl",
+  "that she was",
+  "I am a 100 hundred"
+ ],
+ "tekrar_eden_kalip": "Nesne veya meyve temalı karakterlerin alt yazılı, puan etiketli yapay zeka draması: kurban karakter fiziksel değerine göre aşağılanır, ailesi onu saklar, kıyas yapılır. Zengin talipler üzerinden gerilim kurulur; balo gibi toplu bir mekânda sürpriz bir talip kurbanı seçer, kıskanç karakter şok olur. Her sahne kısa çekimlerle, dikey kadraj ve abartılı yüz ifadeleriyle ilerler."
+}

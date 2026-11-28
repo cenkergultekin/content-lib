@@ -1,0 +1,110 @@
+{
+ "id": "7706193180223376662",
+ "tur": "kesim-sayac",
+ "izlenme": "1.8M",
+ "sure": 70,
+ "cekim_sayisi": 6,
+ "ort_cekim_sn": 11.67,
+ "anlatim": {
+  "araclar": [
+   "sayac",
+   "ekran_yazisi",
+   "muzik"
+  ],
+  "dil": "İngilizce (ekranda CUTS ve PIECES etiketleri); konuşma yok, belirsiz",
+  "ozet": "Ahşap bir masanın üstündeki 3D Dünya'yı bir bıçak defalarca kesiyor; ekrandaki KESİK ve PARÇA sayaçları 8 parçadan milyonlarca parçaya fırlıyor."
+ },
+ "hikaye": {
+  "oncul": "Uzayda, ahşap bir masanın üzerinde duran gerçekçi bir Dünya modeli bıçakla kesiliyor.",
+  "istek": "Dünya'yı mümkün olan en çok sayıda parçaya bölmek.",
+  "ihtiyac": "Belirsiz; örtük merak: kesik sayısı arttıkça parça sayısı nereye varacak?",
+  "donus": "Kesikler 500'ü geçince Dünya toz gibi milyonlarca parçaya dönüşüp masaya dökülüyor. Sonraki çekimler yeni bir deneme olarak aynı küreyle yeniden başlıyor ve 913 kesikte 16 milyonu aşıyor.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 5,
+    "ne_olur": "4 kesik, 8 parça: bıçak parlayarak Dünya'yı enlem ve boylam çizgileriyle dilimlemeye başlıyor."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 5,
+    "son": 16,
+    "ne_olur": "Kesik 7'den 50'ye, parça 8'den 3.612'ye çıkıyor; Dünya ızgara gibi doğranıp dağılmaya başlıyor."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 16,
+    "son": 28,
+    "ne_olur": "Kesik 30'dan 68'e, parça 31'den 1.118'e çıkıyor; ızgara sıklaşıyor."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 28,
+    "son": 41,
+    "ne_olur": "Yeni tur: Asya yüzü dönüyor, kesik 6'dan 181'e, parça 7'den 31.876'ya çıkıyor."
+   },
+   {
+    "ad": "odul",
+    "bas": 41,
+    "son": 55,
+    "ne_olur": "Kesik 14'ten 500'e, parça 2.534.216'ya çıkıyor; Dünya masada parlayan kırmızı-turuncu bir toz halkasına dönüşüyor."
+   },
+   {
+    "ad": "kapanis",
+    "bas": 55,
+    "son": 70,
+    "ne_olur": "Son tur: kesik 265'ten 913'e, parça 16.469.576'ya çıkıyor; küre kararıp bulanıklaşıyor ve video bitiyor."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "tirmanma",
+  "aciklama": "Her çekim, küçük sayılarla (4-30 kesik) bozulmamış bir Dünya'da yeniden başlıyor ve sayaçlar üstel biçimde büyüyor. Çekimler arasında sayaç sıfırlanıyor, ama her seferinde daha yüksek bir zirveye ulaşılıyor.",
+  "basamaklar": [
+   "Çekim 2: 50 kesik, 3.612 parça",
+   "Çekim 3: 68 kesik, 1.118 parça",
+   "Çekim 4: 181 kesik, 31.876 parça",
+   "Çekim 5: 500 kesik, 2.534.216 parça (en büyük görsel sonuç)",
+   "Çekim 6: 913 kesik, 16.469.576 parça"
+  ]
+ },
+ "kesmeler": [
+  {
+   "zaman": 5,
+   "tur": "ayni_kadraj_yeni_durum",
+   "neden": "Aynı masa ve Dünya kadrajı korunuyor; sayaç 8 parçadan sonra yeni bir kesik dizisiyle devam ediyor."
+  },
+  {
+   "zaman": 16,
+   "tur": "zaman_atlama",
+   "neden": "Dünya'nın Afrika yüzü yeniden bozulmamış görünüyor; sayaç 30 kesikten başlıyor, yeni tur."
+  },
+  {
+   "zaman": 28,
+   "tur": "zaman_atlama",
+   "neden": "Dünya Asya yüzüne dönüyor, sayaç 6 kesiğe sıfırlanıyor; farklı bir açı ve güneş ışığı."
+  },
+  {
+   "zaman": 41,
+   "tur": "zaman_atlama",
+   "neden": "Afrika yüzü ve Ay görünüyor; sayaç 14'ten başlayıp daha yüksek zirvelere hazırlanıyor."
+  },
+  {
+   "zaman": 55,
+   "tur": "zaman_atlama",
+   "neden": "Toz halkası sonrası bozulmamış küreyle son tur başlıyor; sayaç 265 kesikten devam ediyor."
+  }
+ ],
+ "ekran_yazisi": [
+  "4 CUTS 8 PIECES",
+  "27 CUTS 178 PIECES",
+  "50 CUTS 3,612 PIECES",
+  "181 CUTS 31,876 PIECES",
+  "336 CUTS 24,156 PIECES",
+  "500 CUTS 2,534,216 PIECES",
+  "572 CUTS 67,687 PIECES",
+  "913 CUTS 16,469,576 PIECES"
+ ],
+ "tekrar_eden_kalip": "Sabit bir kadrajda (dikey, uzay arka planı, ahşap masa) tanıdık bir nesneyi bir araçla (bıçak) tekrar tekrar kesin. Üst ortada iki büyük sayaç (CUTS ve PIECES) durmadan artsın. Video 5-6 uzun tura bölünsün; her tur nesnenin bozulmamış haliyle ve düşük sayılarla başlayıp hızla büyüyen sayılara çıksın. Sayılar üstel artsın ki izleyici her turda 'bu sefer nereye varacak' diye beklesin. Sonlara doğru nesne toza dönüşsün ve en büyük sayı zirvede kalsın. Arka planda uydu, Ay ve asteroit gibi küçük hareketli ayrıntılar dikkati canlı tutsun."
+}

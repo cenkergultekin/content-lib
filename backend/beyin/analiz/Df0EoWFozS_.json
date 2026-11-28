@@ -1,0 +1,97 @@
+{
+ "id": "Df0EoWFozS_",
+ "tur": "kesim-sayac",
+ "izlenme": "5.2M",
+ "sure": 61.7,
+ "cekim_sayisi": 1,
+ "ort_cekim_sn": 61.72,
+ "anlatim": {
+  "araclar": [
+   "sayac",
+   "ekran_yazisi",
+   "muzik"
+  ],
+  "dil": "İngilizce ekran yazısı (CUTS / CUBES), konuşma yok",
+  "ozet": "Tek sahnede 3D bir mor soğan bıçakla sürekli dilimlenir; ekrandaki CUTS ve CUBES sayaçları 0'dan 1.000 kesime ve yaklaşık 53 milyon küpe tırmanır."
+ },
+ "hikaye": {
+  "oncul": "Tahta tahta üzerinde bütün bir mor soğan duruyor, bıçak hazır.",
+  "istek": "Soğanı olabildiğince çok kez kesmek ve en küçük küplere bölmek.",
+  "ihtiyac": "Belirsiz; örtük merak: sayıların ne kadar büyüyeceğini görmek.",
+  "donus": "Soğan bütünken sayaç 0 küp gösterir. Kesimler sürdükçe yığın tahtayı kaplayan ince bir kırıntıya dönüşür ve küp sayısı milyonlara çıkar.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 4,
+    "ne_olur": "Bıçak soğana iner, sayaç hızla artar (5, 7 kesim) ve küp sayısı 0'da kalır."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 4,
+    "son": 12,
+    "ne_olur": "Soğan kesildikçe küçük küpler dökülür; 28 kesimde 294 küp görünür."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 12,
+    "son": 34,
+    "ne_olur": "Sayaç sıfırlanıp yeniden başlar; kesim sayısı 41, 78, 125, 215'e çıkar, küp sayısı 32.732 ve yaklaşık 682.000 olur."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 34,
+    "son": 54,
+    "ne_olur": "Kesim 256, 436 ve 489'a ilerler, küp sayısı yaklaşık 12.000'den 5.602.000'e sıçrar."
+   },
+   {
+    "ad": "odul",
+    "bas": 54,
+    "son": 61.7,
+    "ne_olur": "770 kesimde yaklaşık 30 milyon küp, sonra 1.000 kesim ve yaklaşık 53.152.000 küp ile son yığın görünür."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "tirmanma",
+  "aciklama": "Aynı kadrajda döngüsel turlar halinde ilerler: tam soğan, bıçak hareketi, ince doğranmış yığın. Her turda kesim ve küp sayıları öncekinden daha büyük olur. Aralarda soğan sıfırlanıp yeni tur başlar.",
+  "basamaklar": [
+   "5-7 kesim: 0 küp",
+   "28 kesim: 294 küp",
+   "78 kesim: 32.732 küp",
+   "215 kesim: ≈682.000 küp",
+   "256 kesim: ≈12.000 küp (ara tur)",
+   "436 kesim: ≈5.602.000 küp",
+   "770 kesim: ≈30.186.000 küp",
+   "1.000 kesim: ≈53.152.000 küp"
+  ]
+ },
+ "kesmeler": [
+  {
+   "zaman": 13.5,
+   "tur": "ayni_kadraj_yeni_durum",
+   "neden": "Soğan sıfırlanır ve sayaç 0'a döner, yeni tur başlar; kadraj aynı kalır."
+  },
+  {
+   "zaman": 21.22,
+   "tur": "ayni_kadraj_yeni_durum",
+   "neden": "Bütün soğandan doğranmış yığına geçilir, sayılar büyür."
+  },
+  {
+   "zaman": 44.36,
+   "tur": "ayni_kadraj_yeni_durum",
+   "neden": "Daha büyük bir yığın ve daha büyük sayılar gösterilir; her tur bir öncekini geçer."
+  }
+ ],
+ "ekran_yazisi": [
+  "5 CUTS",
+  "28 CUTS",
+  "294 CUBES",
+  "32,732 CUBES",
+  "≈ 682,000 CUBES",
+  "≈ 5,602,000 CUBES",
+  "≈ 30,186,000 CUBES",
+  "1,000 CUTS ≈ 53,152,000 CUBES"
+ ],
+ "tekrar_eden_kalip": "Sabit kadrajda tek bir 3D nesne (soğan) ve üstte kesim, altta parça sayacı olur. Her tur nesne bütünken başlar, hızlı kesimlerle ince parçalara dönüşür. Sayaçlar her turda öncekinden büyük rakamlara çıkar (üstel artış). Sonda 1.000 gibi yuvarlak bir kesim hedefine ve devasa bir parça sayısına ulaşılır. Konuşma yoktur; tatmin edici kesim görüntüsü ve büyüyen sayılar izleyiciyi sona kadar tutar."
+}

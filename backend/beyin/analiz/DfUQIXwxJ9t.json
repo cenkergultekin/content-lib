@@ -1,0 +1,106 @@
+{
+ "id": "DfUQIXwxJ9t",
+ "tur": "ai-karakter-drama",
+ "izlenme": "4.6M",
+ "sure": 27.7,
+ "cekim_sayisi": 7,
+ "ort_cekim_sn": 3.95,
+ "anlatim": {
+  "araclar": [
+   "muzik",
+   "yok"
+  ],
+  "dil": "belirsiz (karede yazı yok, seslendirme veya diyalog görünmüyor)",
+  "ozet": "Yağ damlası, patates, tuz, acı biber ve domates karakterleri sırayla kendi içeriklerini kızartmaya ya da tabağa boşaltarak patates kızartmasını hazırlar; sonunda hepsi sonuçla birlikte kutlama yapar."
+ },
+ "hikaye": {
+  "oncul": "Köy mutfağı ortamında yemek malzemeleri canlı karakterlerdir ve her biri patates kızartması için kendi payını koyar.",
+  "istek": "Her malzeme kendi katkısını (yağ, patates, tuz, baharat, ketçap) kızartmaya ekleyerek yemeği tamamlamak ister.",
+  "ihtiyac": "Yemeğin eksiksiz ve lezzetli olması için malzemelerin doğru sırayla katkı yapması gerekir (karede açıkça söylenmiyor, çıkarım).",
+  "donus": "Domates ketçap olarak patateslerin üstüne boşalınca yemek tamamlanır ve tüm karakterler kutlamaya geçer.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 5.33,
+    "ne_olur": "Kaşları çatık yağ damlası karakteri ocaktaki tavaya yağını boşaltır; absürt 'karakter vücudundan içerik akıtıyor' fikri hemen kurulur."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 5.33,
+    "son": 13.33,
+    "ne_olur": "Güneş gözlüklü patates tavanın üstünde durur, ağzından çubuk patatesler yağa dökülür ve sonunda sevinçle ellerini kaldırır."
+   },
+   {
+    "ad": "basamak",
+    "bas": 13.33,
+    "son": 17,
+    "ne_olur": "Gerçek görünümlü kızaran patatesler gösterilir, ardından tuzluk karakteri tuzunu serper."
+   },
+   {
+    "ad": "basamak",
+    "bas": 17,
+    "son": 20.57,
+    "ne_olur": "Kızgın yüzlü acı biber kavanozu karakteri oturur, ardından baharat serpilmiş kızartma yakın planda görülür."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 20.57,
+    "son": 26.17,
+    "ne_olur": "Servis tabağındaki kızartmanın önünde domates karakteri sinirli ifadeyle durur, sonra üstüne ketçap sıkar."
+   },
+   {
+    "ad": "odul",
+    "bas": 26.17,
+    "son": 27.68,
+    "ne_olur": "Ketçaplı kızartma yakın planda gösterilir, arkada yağ, patates ve acı sos karakterleri dans edip kutlar."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "liste",
+  "aciklama": "Her malzeme karakteri sırayla sahneye çıkıp tek bir eylemle (akıtma, dökme, serpme, sıkma) yemeğe katkı yapar; kızartma her adımda biraz daha tamamlanır ve son adım kutlamayla kapanır.",
+  "basamaklar": [
+   "Yağ tavaya dökülür",
+   "Patates çubukları yağa dökülür",
+   "Tuz serpilir",
+   "Acı biber/baharat serpilir",
+   "Ketçap sıkılır",
+   "Tüm karakterler kutlar"
+  ]
+ },
+ "kesmeler": [
+  {
+   "zaman": 5.33,
+   "tur": "ayni_kadraj_yeni_durum",
+   "neden": "Yağ sahnesinden patates sahnesine geçilir; tava ve köy ortamı sürer ama yeni karakter devreye girer."
+  },
+  {
+   "zaman": 13.33,
+   "tur": "ziplama",
+   "neden": "Animasyondan gerçek kızartma görüntüsüne geçilir ve tuzluk karakteri köşede belirir; yağdaki pişme gerçekçi gösterilir."
+  },
+  {
+   "zaman": 17,
+   "tur": "sert",
+   "neden": "Tuzluktan acı biber karakterine geçilerek sıradaki malzeme tanıtılır."
+  },
+  {
+   "zaman": 19.47,
+   "tur": "acilim",
+   "neden": "Baharat serpilmiş kızartma yakın planda gösterilerek ilerleme kanıtlanır."
+  },
+  {
+   "zaman": 20.57,
+   "tur": "zaman_atlama",
+   "neden": "Tava ortamından servis tabağı ve masaya geçilir; domates karakteri tanıtılır."
+  },
+  {
+   "zaman": 26.17,
+   "tur": "tepki",
+   "neden": "Ketçaplı sonuç ve kutlayan karakterlerle final verilir."
+  }
+ ],
+ "ekran_yazisi": [],
+ "tekrar_eden_kalip": "Her biri belirgin yüz ve kişiliğe sahip yemek malzemesi karakterlerini aynı mutfak dünyasında sırayla tanıt; her karakter tek bir mizahi vücut eylemiyle (içeriğini akıtma/serpme/sıkma) yemeğe katkı yapsın. Yemeği her adımda biraz daha tamamlanmış göster, araya gerçekçi yakın plan ekle, sonda tüm karakterleri bitmiş yemekle kutlama yaparken topla. Yazı ve diyalog gerekmez; görsel absürtlük ve tekrar eden ritim yeterlidir."
+}
