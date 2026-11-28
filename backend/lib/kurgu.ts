@@ -28,23 +28,23 @@ export function klipleriBirlestir(girdiler: string[], cikti: string) {
 }
 
 // 1080x1920'ye ölçekler, satırları alt üçte bire basar.
-export function altyaziBas(girdi: string, cikti: string, satirlar: Satir[]) {
+export function altyaziBas(girdi: string, cikti: string, satirlar: Satir[], sessiz = false) {
   const yazi = satirlar
     .map(([a, b, t]) => `drawtext=fontfile='${FONT}':text='${kacis(t)}':fontsize=64:fontcolor=white:borderw=5:bordercolor=black:x=(w-text_w)/2:y=h*0.78:enable='between(t,${a},${b})'`)
     .join(",");
-  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", girdi, "-vf", `scale=1080:1920,setsar=1${yazi ? "," + yazi : ""}`, "-c:v", "libx264", "-crf", "20", "-c:a", "aac", cikti]);
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", girdi, "-vf", `scale=1080:1920,setsar=1${yazi ? "," + yazi : ""}`, "-c:v", "libx264", "-crf", "20", ...(sessiz ? ["-an"] : ["-c:a", "aac"]), cikti]);
 }
 
 // Son `sn` saniye yarı hızda ve siyah-beyaz; ses de yavaşlar ve kısılarak biter. Sonuç: video + sn saniye uzar.
-export function sbSon(girdi: string, cikti: string, sn = 3) {
+export function sbSon(girdi: string, cikti: string, sn = 3, sessiz = false) {
   const t = sure(girdi);
   const k = Math.max(0, t - sn);
   const f = [
     `[0:v]trim=0:${k},setpts=PTS-STARTPTS,scale=1080:1920,setsar=1[v0]`,
     `[0:v]trim=${k}:${t},setpts=2*(PTS-STARTPTS),scale=1080:1920,setsar=1,hue=s=0,eq=contrast=1.15[v1]`,
-    `[0:a]atrim=0:${k},asetpts=PTS-STARTPTS[a0]`,
+    ...(sessiz ? ["[v0][v1]concat=n=2:v=1:a=0[v]"] : [`[0:a]atrim=0:${k},asetpts=PTS-STARTPTS[a0]`,
     `[0:a]atrim=${k}:${t},asetpts=PTS-STARTPTS,atempo=0.5,afade=t=out:st=${sn * 2 - 1.5}:d=1.5[a1]`,
-    `[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]`,
+      "[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]"]),
   ].join(";");
-  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", girdi, "-filter_complex", f, "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-crf", "20", "-c:a", "aac", cikti]);
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", girdi, "-filter_complex", f, "-map", "[v]", ...(sessiz ? ["-an"] : ["-map", "[a]", "-c:a", "aac"]), "-c:v", "libx264", "-crf", "20", cikti]);
 }

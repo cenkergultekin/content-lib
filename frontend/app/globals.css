@@ -160,3 +160,18 @@ code { font-family: var(--mono), monospace; }
 
 .sb-kunye { font-family: var(--mono), monospace; font-size: 11px; color: var(--soluk); white-space: pre; }
 .sb-kunye span { color: #d2491e; }
+
+.ajan { display: grid; gap: 14px; min-width: 0; }
+.ajan > .eylem, .ajan form > .eylem, .ajan article > .eylem { justify-self: start; align-self: start; }
+.ajan form { display: grid; gap: 12px; max-width: 720px; }
+.ajan label { display: grid; gap: 5px; font-size: 0.9rem; }
+.ajan input, .ajan textarea, .ajan select { min-width: 0; color: #241a17; background: #fff9; border: 1px solid #241a1754; border-radius: 6px; padding: 8px; font: inherit; }
+.ajan :is(input, textarea, select, button):focus-visible { outline: 2px solid var(--ajan-renk); outline-offset: 2px; }
+.ajan-secimler { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 10px; }
+.ajan ol { padding-left: 1.5em; }
+.ajan ol li { margin-top: 0.5em; }
+.ajan-kareler { max-width: 100%; max-height: 240px; object-fit: contain; object-position: left; }
+.ajan-video { width: min(100%, 330px); }
+.naturmort > .ajan { grid-column: 1 / -1; }
+.ajan .ajan-arastir { display: flex; align-items: center; gap: 8px; }
+.ajan-maliyet { padding-left: 1.4em; font-size: 0.9rem; overflow-wrap: anywhere; }

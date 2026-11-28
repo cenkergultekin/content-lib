@@ -8,7 +8,7 @@ import matter from "gray-matter";
 import type { Kayit } from "./kaynak";
 import { videoYolu } from "./kaynak";
 import { BEYIN } from "./beyinler";
-import { yaz, jsonAl, type Parca } from "./llm";
+import { yaz, yazDetay, jsonAl, type ModelUsage, type Parca } from "./llm";
 
 const ANALIZ = path.join(BEYIN, "analiz");
 const ESIK = 0.3; // ffmpeg sahne değişimi eşiği
@@ -59,6 +59,7 @@ export type Analiz = {
   kesmeler: { zaman: number; tur: string; neden: string }[];
   ekran_yazisi: string[];
   tekrar_eden_kalip: string;
+  performans?: { hareket: string; tepki: string; komedi: string; altyazi_ve_konusma: string };
 };
 
 const SISTEM = `Kısa dikey viral video çözümleyicisisin. Sana videonun çekim zaman çizelgesi (ffmpeg kesme tespiti) ve her çekimin orta karesi verilir.
@@ -69,11 +70,12 @@ Görüntüde gördüğüne ve karedeki yazıya dayan; görmediğini uydurma, emi
 - ilerleme: tip (anlati, tirmanma, dongu, karsilastirma, liste, gosteri) ve nasıl ilerlediği; tırmanma ise basamaklar.
 - kesmeler: önemli kesmeler ve türü (sert, eslesme, ziplama, tepki, acilim, zaman_atlama, ayni_kadraj_yeni_durum, hizlanan_montaj) ve neden kesildiği.
 - ekran_yazisi: okunan yazı örnekleri (en çok 8).
+- performans: karakterin hareket ve jesti, yüz tepkisinin zamanı, komik ölçek/malzeme kuralı, karede okunabilen replik ritmi. Ses verilmediği için duyulan replik iddiası kurma.
 - tekrar_eden_kalip: bu videoyu bu türde yeniden üretmek için kopyalanması gereken yapı, tek paragraf.
 Türkçe yaz. Yalnız JSON:
-{"anlatim": {"araclar": [], "dil": "", "ozet": ""}, "hikaye": {"oncul": "", "istek": "", "ihtiyac": "", "donus": "", "vuruslar": [{"ad": "", "bas": 0, "son": 0, "ne_olur": ""}]}, "ilerleme": {"tip": "", "aciklama": "", "basamaklar": []}, "kesmeler": [{"zaman": 0, "tur": "", "neden": ""}], "ekran_yazisi": [], "tekrar_eden_kalip": ""}`;
+{"anlatim": {"araclar": [], "dil": "", "ozet": ""}, "hikaye": {"oncul": "", "istek": "", "ihtiyac": "", "donus": "", "vuruslar": [{"ad": "", "bas": 0, "son": 0, "ne_olur": ""}]}, "ilerleme": {"tip": "", "aciklama": "", "basamaklar": []}, "kesmeler": [{"zaman": 0, "tur": "", "neden": ""}], "ekran_yazisi": [], "performans": {"hareket":"","tepki":"","komedi":"","altyazi_ve_konusma":""}, "tekrar_eden_kalip": ""}`;
 
-export async function cozumle(k: Kayit, yeniden = false): Promise<Analiz> {
+export async function cozumle(k: Kayit, yeniden = false, onUsage?: (result: ModelUsage) => void): Promise<Analiz> {
   mkdirSync(ANALIZ, { recursive: true });
   const hedef = path.join(ANALIZ, `${k.id}.json`);
   if (!yeniden && existsSync(hedef)) return JSON.parse(readFileSync(hedef, "utf-8"));
@@ -92,7 +94,9 @@ export async function cozumle(k: Kayit, yeniden = false): Promise<Analiz> {
       { type: "image_url", image_url: { url: x.url } },
     ]),
   ];
-  const j = jsonAl<Omit<Analiz, "id" | "tur" | "izlenme" | "sure" | "cekim_sayisi" | "ort_cekim_sn">>(await yaz(SISTEM, parcalar, 6000), "{", "}");
+  const result = await yazDetay(SISTEM, parcalar, { maxTokens: 6000 });
+  onUsage?.({ model: result.model, usage: result.kullanim });
+  const j = jsonAl<Omit<Analiz, "id" | "tur" | "izlenme" | "sure" | "cekim_sayisi" | "ort_cekim_sn">>(result.metin, "{", "}");
   const a: Analiz = { id: k.id, tur: k.kategori, izlenme: k.views, sure: +toplam.toFixed(1), cekim_sayisi: l.length, ort_cekim_sn: +(toplam / l.length).toFixed(2), ...j };
   writeFileSync(hedef, JSON.stringify(a, null, 1));
   return a;

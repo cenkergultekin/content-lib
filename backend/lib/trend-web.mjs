@@ -15,7 +15,7 @@ export function citationsFrom(response, domains) {
   for (const item of Array.isArray(annotations) ? annotations : []) {
     if (item?.type !== "url_citation") continue;
     const citation = item.url_citation;
-    const allowed = domains.map((domain) => https(citation?.url, domain)).find(Boolean);
+    const allowed = domains ? domains.map((domain) => https(citation?.url, domain)).find(Boolean) : https(citation?.url);
     if (!allowed) continue;
     const url = new URL(allowed);
     url.hash = "";

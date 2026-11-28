@@ -5,6 +5,7 @@ import type { Satir, Uretim } from "@/lib/types";
 
 
 const Studyo = dynamic(() => import("./Studyo"), { ssr: false });
+import Ajan from "./Ajan";
 import Bakiye from "./Bakiye";
 import Logo from "./Logo";
 
@@ -21,7 +22,8 @@ const TUR: Record<string, string> = {
   "obje-tuhaf-dert": "obje tuhaf dert",
   "imparatorluk-montaji": "çöpten imparatorluk",
   "patron-darbesi": "patron darbesi",
-  "hamam-baskin": "hamam böceği ailesi",
+  "hamam-baskin": "hamam böceği",
+  "sera-mirasi": "sera mirası",
   "minyatur-dunya": "minyatür",
   "hibrit-yaratik": "hibrit yaratık",
   "oyun-strateji": "strateji reklamı",
@@ -78,9 +80,10 @@ function Pencere({ id, sekil, oynat }: { id?: string; sekil: string; oynat?: boo
   );
 }
 
-export default function Tezgah({ satirlar, ilkTur }: {
+export default function Tezgah({ satirlar, ilkTur, ilkKonu }: {
   satirlar: Satir[];
   ilkTur?: string;
+  ilkKonu?: string;
 }) {
   const gun1 = useMemo(() => satirlar.filter((s) => s.gun1), [satirlar]);
   const turler = useMemo(() => {
@@ -103,40 +106,24 @@ export default function Tezgah({ satirlar, ilkTur }: {
 
   // generation: türün işleri; bekleyen varsa 5 sn'de bir ilerletilir
   const [uretimler, setUretimler] = useState<Uretim[]>([]);
-  const [bekle, setBekle] = useState(false);
-  const [uretimHatasi, setUretimHatasi] = useState("");
   useEffect(() => {
     if (!secTur) return setUretimler([]);
     let dur = false;
     const getir = async () => {
+      if (dur) return;
       const params = new URLSearchParams({ tur: secTur });
       const response = await fetch("/api/uret?" + params);
       if (!response.ok) return;
       const l: Uretim[] = await response.json();
       if (dur) return;
       setUretimler(l);
-      if (l.some((u) => u.asama === "kareler")) setTimeout(getir, 4000);
+      if (l.some((u) => u.asama === "kareler")) setTimeout(() => getir().catch(() => {}), 4000);
     };
     getir().catch(() => {});
     return () => {
       dur = true;
     };
-  }, [secTur, bekle]);
-  const uret = async () => {
-    setBekle(true);
-    setUretimHatasi("");
-    try {
-      const response = await fetch("/api/uret", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tur: secTur }),
-      });
-      if (!response.ok) throw new Error((await response.json()).hata);
-    } catch (error) {
-      setUretimHatasi(error instanceof Error ? error.message : "Üretim başlatılamadı.");
-    } finally {
-      setBekle(false);
-    }
-  };
+  }, [secTur]);
 
   return (
     <main className="sayfa">
@@ -177,12 +164,8 @@ export default function Tezgah({ satirlar, ilkTur }: {
         <section className="seri">
           <div className="seri-ust">
             <h1 style={{ color: renk[0] === "#f4efe6" ? "#241a17" : renk[0] }}>{tur(t.ad)}</h1>
-            <button className="eylem" style={{ background: renk[0] === "#f4efe6" ? "#2747a8" : renk[0] }} disabled={bekle} onClick={uret}>
-              üret
-            </button>
           </div>
-          {bekle && <p className="yaziliyor">storyboard yazılıyor</p>}
-          {uretimHatasi && <p role="alert">{uretimHatasi}</p>}
+          <Ajan key={t.ad} tur={t.ad} ilkKonu={ilkKonu} renk={renk[0] === "#f4efe6" ? "#2747a8" : renk[0]} />
           {uretimler.map((u) => (
             <article key={u.id} className="storyboard" aria-label={u.baslik}>
               <h2>{u.baslik}</h2>
@@ -261,6 +244,7 @@ ${sh.ses}`}>
               </ul>
             )}
           </div>
+          <Ajan key={s.kayit.id} tur={t.ad} ilkKonu={ilkKonu} referans={s.kayit.id} renk={renk[0] === "#f4efe6" ? "#2747a8" : renk[0]} />
         </section>
       )}
     </main>

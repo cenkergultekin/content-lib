@@ -6,16 +6,48 @@ import { anahtar } from "./env";
 
 const h = () => ({ Authorization: `Key ${anahtar("FAL_KEY")}`, "Content-Type": "application/json" });
 
+export const FLUX_VIDEO = "blackforestlabs/flux-3-max/image-to-video";
+export const OMNI_VIDEO = "google/gemini-omni-flash/v1.2/reference-to-video";
+export const H3_MAX_VIDEO = "minimax/h3-max/reference-to-video";
+
+export function fallbackEndpoint(endpoint: string, duration: number) {
+  if (endpoint === OMNI_VIDEO && duration >= 5) return FLUX_VIDEO;
+  if (endpoint === FLUX_VIDEO && duration <= 15) return OMNI_VIDEO;
+  if (endpoint.startsWith("minimax/h3/")) return H3_MAX_VIDEO;
+}
+
+export class ModelUnavailable extends Error {}
+
 export async function calis(ep: string, input: object): Promise<any> {
-  const q = await fetch(`https://queue.fal.run/${ep}`, { method: "POST", headers: h(), body: JSON.stringify(input) }).then((r) => r.json());
-  if (!q.status_url) throw new Error(JSON.stringify(q).slice(0, 400));
-  for (;;) {
-    await new Promise((r) => setTimeout(r, 3000));
-    const s = await fetch(q.status_url, { headers: h() }).then((r) => r.json());
-    if (s.status === "COMPLETED") break;
-    if (s.status === "FAILED" || s.error) throw new Error(JSON.stringify(s).slice(0, 400));
+  const r = await fetch(`https://queue.fal.run/${ep}`, { method: "POST", headers: h(), body: JSON.stringify(input), signal: AbortSignal.timeout(60_000) });
+  if ([429, 502, 503, 504].includes(r.status)) throw new ModelUnavailable(`Model kullanılamıyor (HTTP ${r.status}).`);
+  if (!r.ok) throw new Error(`Üretim isteği reddedildi (HTTP ${r.status}): ${(await r.text()).slice(0, 300)}`);
+  const q = await r.json();
+  if (!q.status_url) throw new Error("Üretim kuyruğu kimliği dönmedi.");
+  const deadline = Date.now() + 20 * 60_000;
+  while (Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    const status = await fetch(q.status_url, { headers: h(), signal: AbortSignal.timeout(30_000) });
+    if ([429, 502, 503, 504].includes(status.status)) continue;
+    if (!status.ok) throw new Error(`Üretim durumu okunamadı (HTTP ${status.status}).`);
+    const s = await status.json();
+    if (s.status === "COMPLETED") {
+      const result = await fetch(q.response_url, { headers: h(), signal: AbortSignal.timeout(60_000) });
+      if (!result.ok) throw new Error(`Kuyruktaki üretim tamamlanamadı (HTTP ${result.status}): ${(await result.text()).slice(0, 300)}`);
+      return result.json();
+    }
+    if (s.status === "FAILED" || s.error) {
+      if (["service_unavailable", "rate_limit_exceeded", "model_unavailable"].includes(s.error?.type ?? s.error?.code)) {
+        throw new ModelUnavailable("Model kuyruğu bu isteği çalıştıramadı.");
+      }
+      throw new Error(`Sağlayıcı üretimi tamamlayamadı: ${JSON.stringify(s.error ?? s).slice(0, 300)}`);
+    }
   }
-  return fetch(q.response_url, { headers: h() }).then((r) => r.json());
+  throw new Error("Üretim kuyruğunun zaman sınırı aşıldı.");
+}
+
+export function fluxGirdisi(prompt: string, frame: string, seconds: number) {
+  return { prompt, image_url: frame, duration: Math.max(5, Math.ceil(seconds)), aspect_ratio: "9:16", resolution: "720p", generate_audio: false };
 }
 
 export async function indir(url: string, dosya: string) {
