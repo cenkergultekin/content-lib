@@ -221,6 +221,7 @@ export function buildRequest(topic: Topic, template: Template, brand: Brand | nu
 - Image prompts never contain on-screen text, captions, counters or logos drawn as text; text is added in compositing. Write a clean plate.
 - Repeat every recurring character or object with the same absolute description in every prompt (same words for material, color, size).
 - Hook in the first second; the video must make sense on mute.
+- Consistency: captions, counters and voiceover describe what is on screen in THAT shot (never ahead of the story); numbers must add up (e.g. 4 straight cuts make 5 pieces); each shot's sound line must agree with its video prompt; a costume or prop change stays changed in later prompts.
 - Prompts are in English and follow the exact prompt structure of the model files below.
 - Caption: ${template.caption_pattern ? `the template uses on-screen text: "${template.caption_pattern}". Write the lines, within floor(seconds x 2.5) words per shot.` : "the template has NO on-screen text. caption must be null and every on_screen_text empty."}
 - Sound: the template sound is "${template.sound}". If that is a trending song, the trend sound is attached when posting: set mode "template-trend-sound", mute_model_audio true, and give a track_hint. If the template is voice-led, mode "voiceover" with lines that fit floor(seconds x 2.5) words. If it is SFX/ASMR, mode "native-audio" and list the SFX.
@@ -235,7 +236,7 @@ ${brand ? `
 Allowed style${styles.length > 1 ? "s (pick the one that fits this topic + template best)" : ""}: ${styles.map((s) => `${s}: ${STYLE_TEXT[s]}`).join(" | ")}
 - The brand moment must feel native to the trend. Rejected: end card, watermark, logo slapped on.
 - Never invent facts, prices or claims about the brand. Respect the brand's "avoid" list.
-- Put the brand moment in the shot's brand_moment field and summarize it in brand.how.${mascot ? `
+- Put the brand moment in the shot's brand_moment field AND write the same brand object into that shot's image_prompt and video_prompt (otherwise it will not be rendered). Summarize it in brand.how.${mascot ? `
 - Mascot "${mascot.name}". look_locked (paste WORD FOR WORD into every image prompt where the mascot appears): "${mascot.look_locked}". Never: ${(mascot.never ?? []).join("; ") || "-"}. Allowed roles: ${(mascot.allowed_roles ?? ["cameo"]).join(", ")}; for a "${template.accepts}" template prefer ${MASCOT_ROLES[template.accepts]}. style_flex ${mascot.style_flex ?? "keep_look"}${mascot.style_flex === "restyle_ok" ? " (render it in the template's visual style, keep its shape, colors and badge)" : " (keep its exact look even if the template style differs)"}. Reference images available: ${Object.keys(mascot.reference_images ?? {}).join(", ") || "none yet"}.
 - For each shot set mascot_in_shot, mascot_role (or null), references_to_use (names from the available reference images), why_mascot_fits. If the mascot does not fit this template, set mascot_in_shot false everywhere, give brand.mascot_reason, and use another allowed style.` : ""}` : ""}
 
@@ -287,6 +288,10 @@ export function check(pkg: Omit<PromptPackage, "warnings" | "estimated_media_usd
     if (!shots.some((s) => s.mascot_in_shot)) w.push("brand style is mascot but no shot has the mascot");
   }
   if (brand && !pkg.brand) w.push("brand given but no brand moment in the output");
+  if (brand)
+    shots
+      .filter((s) => s.brand_moment?.trim() && !/^none\b/i.test(s.brand_moment.trim()) && !s.image_prompt.toLowerCase().includes(brand.name.toLowerCase()))
+      .forEach((s) => w.push(`shot ${s.n}: brand moment is not in the image prompt, so it will not be rendered`));
   for (const a of brand?.avoid ?? []) {
     const hit = shots.find((s) => `${s.image_prompt} ${s.video_prompt}`.toLowerCase().includes(a.toLowerCase()));
     if (hit) w.push(`shot ${hit.n}: mentions avoided item "${a}"`);
@@ -301,6 +306,12 @@ export function fixH3(p: string) {
   let t = p.replace(/\s*(overall_soundscape:|non_diegetic_music:)/g, "\n$1").trim();
   if (!/^integrated_multimodal_description:/.test(t)) t = `integrated_multimodal_description: ${t}`;
   return t;
+}
+
+// DECISIONS 4: clips are labeled as AI. The post text always ends with #AI.
+export function endWithAiTag(t: string) {
+  const x = t.trim().replace(/\s*#AI\b/gi, "").trim();
+  return x ? `${x} #AI` : "#AI";
 }
 
 export function estimateMediaUsd(shots: Shot[], c: Cozum, characters = 0) {
@@ -368,7 +379,7 @@ export async function writePrompts(topic: Topic, template: Template, brand: Bran
     sound: out.sound,
     brand: brand ? { ...out.brand, disclosure: brand.disclosure } : null,
     public_figure: out.public_figure ?? null,
-    post_text: out.post_text ?? "",
+    post_text: endWithAiTag(out.post_text ?? ""),
     estimated_media_usd: skipped ? 0 : estimateMediaUsd(shots, c, (out.characters ?? []).length),
     llm: { model: res.model, usage: res.kullanim },
     warnings: check(body, template, brand, c),

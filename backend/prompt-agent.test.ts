@@ -1,7 +1,7 @@
 // Offline tests for the prompt agent: a fake LLM answer, no network, no cost.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fixH3, loadTemplate, loadBrand, loadTopic, writePrompts, buildRequest, toMarkdown, brandStyles } from "./lib/prompt-agent";
+import { endWithAiTag, fixH3, loadTemplate, loadBrand, loadTopic, writePrompts, buildRequest, toMarkdown, brandStyles } from "./lib/prompt-agent";
 import { coz } from "./lib/beyinler";
 
 const LOOK = "a small round royal-blue robot with a black visor and two glowing cyan eyes, a white fal badge on its chest";
@@ -112,4 +112,18 @@ test("H3 prompts on one line or missing the first label are repaired", () => {
   const f = fixH3("Glossy 3D animated, the banana walks. overall_soundscape: strings. non_diegetic_music: N/A");
   assert.equal(f.split("\n").length, 3);
   assert.match(f, /^integrated_multimodal_description: Glossy/);
+});
+
+test("post text always ends with #AI", () => {
+  assert.equal(endWithAiTag("Funny cat #funny"), "Funny cat #funny #AI");
+  assert.equal(endWithAiTag("Made with fal #AI #fal"), "Made with fal #fal #AI");
+});
+
+test("brand moment missing from the image prompt is flagged", async () => {
+  const a = structuredClone(goodAnswer);
+  a.brand = { style: "prop", how: "fal sticker on a laptop" };
+  a.shots.forEach((s: any) => { s.mascot_in_shot = false; s.brand_moment = ""; });
+  a.shots[1].brand_moment = "fal sticker on the laptop";
+  const r = await writePrompts({ label: "x" }, loadTemplate("ai-karakter-drama"), loadBrand("fal"), { llm: fake(a) });
+  assert.ok(r.package!.warnings.some((w) => /shot 2: brand moment is not in the image prompt/.test(w)));
 });
