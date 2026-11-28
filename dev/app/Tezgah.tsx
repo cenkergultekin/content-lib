@@ -5,109 +5,122 @@ import type { Adim } from "@/lib/pipeline";
 
 type Satir = Beyin & { video: boolean; recete: Adim[] | null };
 
-const kisa = (s: string) => {
-  const t = s
-    .replace(/^(this is |the video (is |features |presents |showcases ))?(an? |the )?/i, "")
-    .replace(/^((ai-generated|3d|animated|whimsical|rapid-fire|cinematic) )+/i, "")
-    .replace(/^(video|compilation|montage|series|simulation video)( of)?( featuring| showing| depicting| depicts| shows| that)? /i, "")
-    .replace(/^((ai-generated|3d|animated) )+/i, "")
-    .split(/[.,;]/)[0];
-  return t.length <= 64 ? t : t.slice(0, t.lastIndexOf(" ", 64)) + "…";
+const TUR: Record<string, string> = {
+  "kesim-sayac": "kesim sayacı",
+  "fizik-simulasyon": "fizik",
+  "ai-hayvan-hikaye": "hayvan hikayesi",
+  "ai-karakter-drama": "karakter dramı",
+  "ai-absurd-surreal": "absürt",
+  "surreal-asmr": "asmr",
+  "egitici-animasyon": "bilgi",
+  "minyatur-dunya": "minyatür",
+  "yemek-asmr": "yemek",
+  "anlatim-broll": "anlatım",
 };
+const tur = (k: string) => TUR[k] ?? k.replace(/-/g, " ");
+const MODEL = (m: string) => m.split("/").filter((p) => !/^(fal-ai|bytedance|text-to-image|image-to-video|edit)$/.test(p)).join(" ");
+const ilkCumle = (s?: string) => (s ?? "").split(/[.;]/)[0];
 
-const DISI: Record<string, string> = {
-  kullanici: "ürün ya da yüz birebir kalmalı",
-  cekim: "viral olan gerçek insan performansı",
-};
+function Video({ id, oynat }: { id: string; oynat?: boolean }) {
+  return (
+    <video
+      src={`/api/video/${id}#t=1`}
+      muted
+      loop
+      playsInline
+      preload="metadata"
+      autoPlay={oynat}
+      onMouseEnter={(e) => e.currentTarget.play()}
+      onMouseLeave={(e) => !oynat && e.currentTarget.pause()}
+    />
+  );
+}
 
 export default function Tezgah({ satirlar }: { satirlar: Satir[] }) {
-  const [hepsi, setHepsi] = useState(false);
-  const liste = useMemo(() => (hepsi ? satirlar : satirlar.filter((s) => s.gun1)), [hepsi, satirlar]);
-  const [secili, setSecili] = useState(liste[0]?.kayit.id);
-  const s = satirlar.find((x) => x.kayit.id === secili) ?? liste[0];
-  if (!s) return <main className="bos">havuz boş</main>;
-  const k = s.kayit;
+  const gun1 = useMemo(() => satirlar.filter((s) => s.gun1), [satirlar]);
+  const turler = useMemo(() => {
+    const m = new Map<string, Satir[]>();
+    for (const s of gun1) m.set(s.kayit.kategori, [...(m.get(s.kayit.kategori) ?? []), s]);
+    return [...m.entries()]
+      .filter(([, l]) => l.length >= 3)
+      .map(([ad, l]) => ({ ad, l, vitrin: l.find((x) => x.video), en: Math.max(...l.map((x) => x.izlenme)) }))
+      .sort((a, b) => b.l.length - a.l.length);
+  }, [gun1]);
+
+  const [secTur, setSecTur] = useState<string | null>(null);
+  const [secId, setSecId] = useState<string | null>(null);
+  const [recete, setRecete] = useState(false);
+
+  const t = turler.find((x) => x.ad === secTur);
+  const s = gun1.find((x) => x.kayit.id === secId);
+  const geri = () => (s ? (setSecId(null), setRecete(false)) : setSecTur(null));
 
   return (
-    <main className="tezgah">
-      <nav className="dizin" aria-label="viral havuz">
-        <header>
-          <h1>content brain</h1>
-          <div className="suzgec" role="group" aria-label="süzgeç">
-            <button aria-pressed={!hepsi} onClick={() => setHepsi(false)}>
-              gün 1
+    <main className="sahne">
+      {(t || s) && (
+        <button className="geri" aria-label="geri" onClick={geri}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+        </button>
+      )}
+
+      {!t && (
+        <section className="duvar" aria-label="content type">
+          {turler.map((x) => (
+            <button key={x.ad} className="karo" onClick={() => setSecTur(x.ad)}>
+              {x.vitrin ? <Video id={x.vitrin.kayit.id} oynat /> : <span className="isik" />}
+              <span className="ad">{tur(x.ad)}</span>
+              <span className="alt">{x.l.length}</span>
             </button>
-            <button aria-pressed={hepsi} onClick={() => setHepsi(true)}>
-              tümü
-            </button>
-            <span className="sayac">{liste.length}</span>
-          </div>
-        </header>
-        <ul>
-          {liste.map((x) => (
-            <li key={x.kayit.id}>
-              <button aria-current={x.kayit.id === s.kayit.id} onClick={() => setSecili(x.kayit.id)}>
-                <span className="baslik">{kisa(x.kayit.concept)}</span>
-                <span className="olcu">
-                  <span>{x.kayit.views}</span>
-                  {x.gun1 ? <span className="puan">{x.oncelik.toFixed(1)}</span> : <span className="disi">{x.kayit.ref_kaynagi}</span>}
-                </span>
-              </button>
-            </li>
           ))}
-        </ul>
-      </nav>
+        </section>
+      )}
 
-      <section className="numune" aria-label="video">
-        {s.video ? (
-          <video key={k.id} src={`/api/video/${k.id}`} autoPlay muted loop playsInline controls />
-        ) : (
-          <p className="kanca-buyuk">{k.hook_0_3s?.text || k.hook_0_3s?.visual || k.concept}</p>
-        )}
-        <div className="kunye">
-          <a href={k.url} target="_blank" rel="noreferrer">
-            @{k.creator}
-          </a>
-          <span>{k.platform}</span>
-          <span>{k.tarih}</span>
-        </div>
-      </section>
-
-      <article className="okuma">
-        <div className="skor">
-          <span className="izlenme">{k.views}</span>
-          {k.outlier ? <span className="kat">{k.outlier}×</span> : null}
-        </div>
-        <p className="konsept">{k.concept}</p>
-
-        <h2>kanca</h2>
-        {s.kanca.map((c) => (
-          <p key={c} className="satir">
-            {c}
-          </p>
-        ))}
-
-        <h2>format</h2>
-        <p className="satir">{k.format?.template}</p>
-        <p className="etiket">
-          {k.kategori} <span>{s.yapilabilirlik}</span>
-        </p>
-
-        <h2>üretim</h2>
-        {s.recete ? (
-          <ol className="recete">
-            {s.recete.map((a) => (
-              <li key={a.ad}>
-                <span className="adim">{a.ad}</span>
-                <code>{a.model}</code>
-                <span className="girdi">{a.girdi}</span>
-              </li>
+      {t && !s && (
+        <section className="seri" aria-label={tur(t.ad)}>
+          <h1>{tur(t.ad)}</h1>
+          <div className="serit">
+            {t.l.map((x) => (
+              <button key={x.kayit.id} className="karo kucuk" onClick={() => setSecId(x.kayit.id)}>
+                {x.video ? <Video id={x.kayit.id} /> : <span className="isik" />}
+                <span className="alt">{x.kayit.views}</span>
+              </button>
             ))}
-          </ol>
-        ) : (
-          <p className="satir soluk">{DISI[k.ref_kaynagi] ?? "insan ana karakter"}, gün 1 dışı</p>
-        )}
-      </article>
+          </div>
+        </section>
+      )}
+
+      {s && (
+        <section className="numune">
+          {s.video && (
+            <div className="fon" aria-hidden>
+              <Video id={s.kayit.id} oynat />
+            </div>
+          )}
+          <div className="cerceve">{s.video ? <Video id={s.kayit.id} oynat /> : <span className="isik" />}</div>
+          <div className="okuma">
+            <p className="izlenme">{s.kayit.views}</p>
+            {s.kayit.outlier ? <p className="kat">{s.kayit.outlier}× medyan</p> : null}
+            <p className="kanca">{ilkCumle(s.kayit.hook_0_3s?.visual || s.kayit.concept)}</p>
+            <p className="durum">{s.yapilabilirlik}</p>
+            {!recete ? (
+              <button className="eylem" onClick={() => setRecete(true)}>
+                reçete
+              </button>
+            ) : (
+              <ul className="recete">
+                {s.recete?.map((a) => (
+                  <li key={a.ad}>
+                    <span>{a.ad}</span>
+                    <code>{MODEL(a.model)}</code>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+      )}
     </main>
   );
 }
