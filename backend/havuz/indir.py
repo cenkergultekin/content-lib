@@ -1,4 +1,6 @@
-# python havuz/indir.py  ->  gün 1 adaylarının eksik videolarını indirir (TikTok için curl_cffi taklidi)
+# python havuz/indir.py  ->  havuzdaki TÜM kayıtların eksik videolarını indirir (TikTok için curl_cffi taklidi).
+# Gün 1 önce gelir, ama insanlı videolar da iner: template keşfi gerçek insanlı formatları da görmeli
+# (Sude, 2026-11-28). "İnsan yok" kuralı yalnızca ÜRETİM içindir, keşif için değil.
 import json, subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -21,7 +23,7 @@ def indir(x):
 
 
 kayitlar = [json.loads(l) for l in open(HAVUZ, encoding="utf-8")]
-eksik = [x for x in kayitlar if x.get("gun1") and not x.get("video_dosyasi")]
+eksik = sorted((x for x in kayitlar if not x.get("video_dosyasi")), key=lambda x: not x.get("gun1"))
 with ThreadPoolExecutor(8) as ex:
     sonuc = dict(ex.map(indir, eksik))
 for x in kayitlar:

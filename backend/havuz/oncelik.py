@@ -1,5 +1,7 @@
 # python havuz/oncelik.py
 # Gün 1 önceliği: ürün yok, insan yok; en çok izlenen ve AI ile en kolay üretilen konsept öne.
+# Bu yalnızca ÜRETİM sırasıdır. Keşfi (trend/template bulma) filtrelemez: gun1=false kayıtlar havuzda kalır,
+# indirilir ve template tespitinde kullanılır (Sude, 2026-11-28).
 import json, math, re
 from pathlib import Path
 
