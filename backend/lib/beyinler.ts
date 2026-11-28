@@ -56,13 +56,15 @@ export type Cozum = {
 };
 
 // Tür -> rota modelleri + uygulanacak kurallar (türün listesi ve "tumu" olanlar).
-export function coz(turAd: string): Cozum {
+// ezme: A/B denemesinde türün rotası yerine verilen model MD'leri kullanılır.
+export function coz(turAd: string, ezme: Partial<TurVeri["rota"]> = {}): Cozum {
   const t = tur(turAd);
   if (!t) throw new Error(`turler/${turAd}.md yok`);
-  const kare = model(t.veri.rota.kare);
-  const klip = model(t.veri.rota.klip);
+  const kare = model(ezme.kare ?? t.veri.rota.kare);
+  const klip = model(ezme.klip ?? t.veri.rota.klip);
   if (!kare || !klip) throw new Error(`${turAd} rotasındaki model MD'si eksik`);
-  const ses = t.veri.rota.ses ? model(t.veri.rota.ses) : null;
+  const sesAd = ezme.ses ?? t.veri.rota.ses;
+  const ses = sesAd ? model(sesAd) : null;
   const istenen = new Set(t.veri.kurallar ?? []);
   const k = kurallar().filter(
     (r) => istenen.has(r.ad) || r.veri.uygulanir === "tumu" || (Array.isArray(r.veri.uygulanir) && r.veri.uygulanir.includes(turAd)),

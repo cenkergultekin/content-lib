@@ -17,8 +17,10 @@ export type Sahne = {
   kare_prompt: string;
   klip_prompt: string;
 };
+export type Karakter = { ad: string; tarif: string; sheet_prompt: string };
 export type Storyboard = {
   baslik: string;
+  karakterler?: Karakter[];
   kanca: string;
   sahneler: Sahne[];
   model: string;
@@ -54,6 +56,7 @@ function gorselFiyati(fiyat: string) {
 
 export function sistemPromptu(c: Cozum) {
   const h3 = c.klip.veri.prompt_yapisi === "h3-uc-alan";
+  const referans = c.klip.veri.girdi === "referans";
   return `Kısa dikey video yönetmenisin. Aşağıdaki tür beynine, model MD'lerine ve kurallara harfiyen uyarak bu formatın yeni ve özgün bir varyasyonu için storyboard yaz.
 
 ${baglam(c)}
@@ -61,24 +64,25 @@ ${baglam(c)}
 # Çıktı
 4-6 sahne, toplam 8-15 sn. Kare modeli: ${c.kare.ad}. Klip modeli: ${c.klip.ad}.
 - kare_prompt: İngilizce, kare modelinin "Prompt yapısı" bölümündeki şablonda; sahnenin sabit durumu; yazı yok.
-- klip_prompt: İngilizce, klip modelinin "Prompt yapısı" bölümündeki şablonda${h3 ? " (üç alan, satır başlarında, i2v preamble ile)" : ""}; tek kesintisiz hareket.
+- klip_prompt: İngilizce, klip modelinin "Prompt yapısı" bölümündeki şablonda${h3 ? ` (üç alan, satır başlarında${referans ? ", preamble yok; karakterler karakterler dizisindeki sırayla Image 1, Image 2 diye anılır ve her sahnede mutlak tarifleriyle yeniden yazılır" : ", i2v preamble ile"})` : ""}; tek kesintisiz hareket.${referans ? `
+- karakterler: 1-3 karakter; her biri için ad, kısa Türkçe tarif ve sheet_prompt (kare modelinin yapısında İngilizce karakter sayfası: aynı karakterin önden, yandan ve arkadan tam boy görünüşü, düz nötr zemin, yazı yok).` : ""}
 - capa: sonraki sahneye taşınan süreklilik çapası, mutlak sözlerle.
 - ekran_yazisi: kompozite gidecek yazı ya da sayaç (zaman damgasıyla) ya da boş.
 - sure: klip modelinin süre kuralına uyan sayı.
 Türkçe alanlar kısa. Yalnız JSON:
-{"baslik": "...", "kanca": "ilk 3 saniyede ne olur", "sahneler": [{"sure": 4, "ne_olur": "...", "kamera": "...", "ses": "...", "capa": "...", "ekran_yazisi": "", "kare_prompt": "...", "klip_prompt": "..."}]}`;
+{"baslik": "...", "kanca": "ilk 3 saniyede ne olur",${referans ? ' "karakterler": [{"ad": "...", "tarif": "...", "sheet_prompt": "..."}],' : ""} "sahneler": [{"sure": 4, "ne_olur": "...", "kamera": "...", "ses": "...", "capa": "...", "ekran_yazisi": "", "kare_prompt": "...", "klip_prompt": "..."}]}`;
 }
 
-export async function storyboardYaz(b: Beyin): Promise<Storyboard> {
+export async function storyboardYaz(b: Beyin, ezme: Parameters<typeof coz>[1] = {}): Promise<Storyboard> {
   const turAd = b.kayit.kategori;
   if (!/^#+ Neden izleniyor/m.test(turMd(turAd)?.govde ?? "")) await beyinYaz(turAd);
-  const c = coz(turAd);
+  const c = coz(turAd, ezme);
   const cevap = await yaz(
     sistemPromptu(c),
     `# Viral örnek\n${JSON.stringify({ izlenme: b.kayit.views, konsept: b.kayit.concept, kanca: b.kayit.hook_0_3s, format: b.kayit.format, tempo: b.kayit.execution })}`,
     12000,
   );
-  const sb = jsonAl<{ baslik: string; kanca: string; sahneler: Sahne[] }>(cevap, "{", "}");
+  const sb = jsonAl<{ baslik: string; kanca: string; karakterler?: Karakter[]; sahneler: Sahne[] }>(cevap, "{", "}");
   const saniye = sb.sahneler.reduce((a, s) => a + Number(s.sure || 0), 0);
   const tahmini =
     sb.sahneler.length * gorselFiyati(c.kare.veri.fiyat) +
