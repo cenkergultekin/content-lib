@@ -198,12 +198,14 @@ async function sahneUret(endpoint: string, shot: Shot) {
 if (cekimBazli) {
   const primary = p.route.video_endpoint;
   const fallback = p.route.fallback_video_endpoint;
+  let hazir = 0; // ilerleme satırı (Studio "sahne 2/4" gösterir)
   const sahneler = await karakterPartileri(p.shots, async (shot) => {
-    try { return { dosya: await sahneUret(primary, shot), rota: primary }; }
+    const bitti = <T,>(r: T) => (console.log(`çekim hazır ${++hazir}/${p.shots.length}`), r);
+    try { return bitti({ dosya: await sahneUret(primary, shot), rota: primary }); }
     catch (error) {
       if (!fallback || (primary !== OMNI_VIDEO && !(error instanceof ModelUnavailable))) throw error;
       console.log(`Çekim ${shot.n}: ${primary} → ${fallback} (${error instanceof Error ? error.message : error})`);
-      return { dosya: await sahneUret(fallback, shot), rota: fallback };
+      return bitti({ dosya: await sahneUret(fallback, shot), rota: fallback });
     }
   });
   const cekimSureleri = klipleriBirlestir(sahneler.map((s) => s.dosya), ham);

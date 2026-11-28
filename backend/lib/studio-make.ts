@@ -47,6 +47,7 @@ export function agentBrand(b: Brand): AgentBrand {
 }
 
 // Trend Studio videos are one 15-second clip; every format's route accepts 15 s.
+export const STUDIO_SHOTS = 3;
 export const STUDIO_SECONDS = 15;
 export function templateFor(id: string) {
   const s = sablon(id);
@@ -54,8 +55,11 @@ export function templateFor(id: string) {
   const t = sablondanTemplate(s);
   // The format notes say how many clips the full viral story runs; Studio tells the whole story in one clip.
   const structure = t.structure.replace(/the full story is \d+ clip\(s\) of [\d.]+ s, this call writes the first clip from the first beats, in order\./,
-    `this video tells the complete story in ONE ${STUDIO_SECONDS} s clip: compress the beats, keep the hook, the turn and the payoff.`);
-  return { ...t, structure, length_s: STUDIO_SECONDS, max_parts: 1 };
+    `this video tells the complete story in ONE ${STUDIO_SECONDS} s clip: compress the beats, keep the hook, the turn and the payoff.`)
+    + ` Studio videos are exactly ${STUDIO_SHOTS} shots of ${STUDIO_SECONDS / STUDIO_SHOTS} s each (0-5, 5-10, 10-15): merge the beats into these ${STUDIO_SHOTS} shots.`;
+  // Omni and FLUX make every shot as its own 5 s request, so 3 shots = 15 s made and billed (Sude, 2026-11-28).
+  // The shared format files keep their own shot counts; only the Studio caps them.
+  return { ...t, structure, shots: STUDIO_SHOTS, length_s: STUDIO_SECONDS, max_parts: 1 };
 }
 
 // Script options a person can set before writing (concepts from the content agent, lib/ajan.ts).
@@ -165,6 +169,9 @@ export async function runStage(pkg: PromptPackage, videoId: string, stage: Stage
     const keep = (c: Buffer) => {
       out += c.toString();
       if (/karakter \d+:/.test(c.toString()) && stage === "render") onStep("clip");
+      // Scene-based models (Omni, FLUX): one line per finished shot.
+      const shot = [...c.toString().matchAll(/çekim hazır (\d+)\/(\d+)/g)].pop();
+      if (shot && stage === "render") onStep(Number(shot[1]) >= Number(shot[2]) ? "captions" : `shot:${shot[1]}:${shot[2]}`);
     };
     child.stdout.on("data", keep); child.stderr.on("data", keep);
     child.once("error", fail);
@@ -252,6 +259,7 @@ function fakeStage(pkg: PromptPackage, videoId: string, stage: Stage, onStep: (s
     return { routes: undefined };
   }
   onStep("clip");
+  for (let i = 1; i < pkg.shots.length; i++) onStep(`shot:${i}:${pkg.shots.length}`);
   const secs = Math.max(3, Math.min(10, Math.round(pkg.format?.length_s || pkg.clip?.seconds || 5)));
   const raw = path.join(dir, "ham.mp4");
   ff("-f", "lavfi", "-i", `testsrc2=size=720x1280:rate=24:duration=${secs}`, "-f", "lavfi", "-i", `sine=frequency=440:duration=${secs}`,

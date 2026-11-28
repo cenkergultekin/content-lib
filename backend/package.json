@@ -17,7 +17,8 @@
     "prompt-agent": "tsx prompt-agent.ts",
     "test:prompt-agent": "tsx --test prompt-agent.test.ts",
     "test:uretim": "tsx --test uretim.test.ts",
-    "test:ajan": "tsx --test ajan.test.ts"
+    "test:ajan": "tsx --test ajan.test.ts",
+    "test:studio": "tsx --test studio.test.ts"
   },
   "dependencies": {
     "@fal-ai/client": "1.11.0-alpha.4",
