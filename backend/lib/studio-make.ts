@@ -260,7 +260,7 @@ function fakeStage(pkg: PromptPackage, videoId: string, stage: Stage, onStep: (s
   }
   onStep("clip");
   for (let i = 1; i < pkg.shots.length; i++) onStep(`shot:${i}:${pkg.shots.length}`);
-  const secs = Math.max(3, Math.min(10, Math.round(pkg.format?.length_s || pkg.clip?.seconds || 5)));
+  const secs = Math.max(3, Math.min(15, Math.round(pkg.format?.length_s || pkg.clip?.seconds || 5)));
   const raw = path.join(dir, "ham.mp4");
   ff("-f", "lavfi", "-i", `testsrc2=size=720x1280:rate=24:duration=${secs}`, "-f", "lavfi", "-i", `sine=frequency=440:duration=${secs}`,
     "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", raw);
