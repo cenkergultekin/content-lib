@@ -159,6 +159,14 @@ export default function Tezgah({ satirlar }: { satirlar: Satir[] }) {
           {uretimler.map((u) => (
             <article key={u.id} className="storyboard" aria-label={u.baslik}>
               <h2>{u.baslik}</h2>
+              {u.rota ? (
+                <p className="sb-kunye">
+                  {u.rota.kare} → {u.rota.klip}
+                  {u.rota.ses ? ` + ${u.rota.ses}` : ""}  ~${u.tahmini_usd}
+                  {u.uyarilar?.length ? <span title={u.uyarilar.join("
+")}>  {u.uyarilar.length} uyarı</span> : null}
+                </p>
+              ) : null}
               <div className="sahneler">
                 {u.sahneler.map((sh, i) => (
                   <figure key={i} className="sahne" title={`${sh.ne_olur}

@@ -1,3 +1,15 @@
+---
+tip: tur
+ad: kesim-sayac
+rota:
+  kare: seedream-5-5
+  klip: veo-3-1-lite
+  yedek_klip: h3-max-i2v
+  ses: yerlesik
+kurallar: [sahne, sureklilik, gercekcilik, kesim-fizigi, kompozit, maliyet]
+durum: denenmedi
+---
+
 # Kesim-Sayaç
 
 ## Neden izleniyor

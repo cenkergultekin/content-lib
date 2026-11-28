@@ -1,16 +1,17 @@
 // Content brain: her tür için bir MD. Türün viral örneklerinden "neden izleniyor, nasıl üretilir" çıkarır.
-// Dosyalar creative/beyin/<tur>.md; prompt katmanı bunları okur.
+// Dosyalar creative/beyin/turler/<tur>.md; frontmatter (rota, kurallar) korunur, yalnız gövde yazılır.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
+import matter from "gray-matter";
 import { CREATIVE, havuz } from "./kaynak";
 import { oku } from "./brain";
 import { yaz, LLM } from "./llm";
 
-const KLASOR = path.join(CREATIVE, "beyin");
+const KLASOR = path.join(CREATIVE, "beyin", "turler");
 const dosya = (tur: string) => path.join(KLASOR, `${tur.replace(/[^\w-]/g, "")}.md`);
 
 export function beyinOku(tur: string) {
-  return existsSync(dosya(tur)) ? readFileSync(dosya(tur), "utf-8") : null;
+  return existsSync(dosya(tur)) ? matter(readFileSync(dosya(tur), "utf-8")).content.trim() : null;
 }
 
 function ornekler(tur: string) {
@@ -72,6 +73,7 @@ Yalnız örneklerde görülene dayan, uydurma istatistik yazma.`,
   ).catch(() => null);
   const md = (llm || kuralli(tur, l)) + `\n<!-- ${llm ? LLM.model : "kuralli"} ${new Date().toISOString()} -->\n`;
   mkdirSync(KLASOR, { recursive: true });
-  writeFileSync(dosya(tur), md);
+  const eski = existsSync(dosya(tur)) ? matter(readFileSync(dosya(tur), "utf-8")).data : { tip: "tur", ad: tur };
+  writeFileSync(dosya(tur), matter.stringify("\n" + md, eski));
   return { md, kaynak: llm ? LLM.model : "kuralli" };
 }

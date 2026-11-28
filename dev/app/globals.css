@@ -137,3 +137,6 @@ code { font-family: var(--mono), monospace; }
 .bakiye { margin-left: auto; display: flex; align-items: center; gap: 12px; font-family: var(--mono), monospace; font-size: 12px; }
 .bakiye-bar { width: clamp(90px, 12vw, 180px); height: 6px; background: rgba(36, 26, 23, 0.12); overflow: hidden; }
 .bakiye-bar span { display: block; height: 100%; transform-origin: left; transition: transform 1.2s cubic-bezier(.2, .8, .2, 1), background 0.4s; }
+
+.sb-kunye { font-family: var(--mono), monospace; font-size: 11px; color: var(--soluk); white-space: pre; }
+.sb-kunye span { color: #d2491e; }

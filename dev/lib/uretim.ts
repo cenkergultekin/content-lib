@@ -1,10 +1,11 @@
-// Üretim: "üret" storyboard çıkarır, her sahnenin karesini fal'a yollar. Klip aşaması storyboard onayından sonra gelecek.
+// Üretim: "üret" beyin MD mimarisinden storyboard çıkarır, her sahnenin karesini fal'a yollar. Klip aşaması storyboard onayından sonra gelecek.
 // İş kaydı creative/uretim/uretimler.jsonl (git dışı). fal kuyruğu REST: POST queue.fal.run/<model>.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { CREATIVE, havuz } from "./kaynak";
 import { oku } from "./brain";
-import { storyboardYaz, MODELLER, type Storyboard, type Sahne } from "./pipeline";
+import { storyboardYaz, type Storyboard, type Sahne } from "./pipeline";
+import { model } from "./beyinler";
 import { anahtar } from "./env";
 
 type Istek = { status_url: string; response_url: string };
@@ -16,6 +17,9 @@ export type Uretim = {
   baslik: string;
   kanca: string;
   model: string;
+  rota: Storyboard["rota"];
+  tahmini_usd: number;
+  uyarilar: string[];
   sahneler: Kare[];
   asama: "kareler" | "bitti" | "hata" | "kuru";
   hata?: string;
@@ -66,15 +70,20 @@ export async function uretimBaslat(tur: string, kuru: boolean, ornekId?: string)
     baslik: sb.baslik,
     kanca: sb.kanca,
     model: sb.model,
+    rota: sb.rota,
+    tahmini_usd: sb.tahmini_usd,
+    uyarilar: sb.uyarilar,
     sahneler: sb.sahneler,
     asama: "kareler",
     zaman: new Date().toISOString(),
   };
   if (kuru) return kaydet({ ...u, asama: "kuru" });
+  const kareUc = model(sb.rota.kare)?.veri.endpoint;
+  if (!kareUc) throw new Error(`modeller/${sb.rota.kare}.md yok`);
   u.sahneler = await Promise.all(
     sb.sahneler.map(async (s) => {
       try {
-        return { ...s, istek: await falGonder(MODELLER.gorsel, { prompt: s.gorsel_prompt, image_size: "portrait_16_9" }) };
+        return { ...s, istek: await falGonder(kareUc, { prompt: s.kare_prompt, image_size: "portrait_16_9" }) };
       } catch (e) {
         return { ...s, hata: (e as Error).message };
       }
