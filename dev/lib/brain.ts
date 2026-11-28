@@ -1,8 +1,23 @@
-// Content brain: viral kaydı "neden izleniyor, biz üretebilir miyiz" sorusuna indirir.
-// Kurallı okuma her kayıtta çalışır; Haiku yalnız ham kaynak metnini (vidIQ markdown) kayda çevirirken devreye girer.
+// Sınıflandır: viral kaydı "neden izleniyor, biz üretebilir miyiz" sorusuna indirir.
+// Ham vidIQ metnini Haiku kayda çevirir ve sınıflandırır; mevcut kayıtlar kurallı okunur.
 import type { Kayit } from "./kaynak";
+import { yaz, jsonAl, MODEL } from "./llm";
 
 const INSAN = /\b(person|man|woman|men|women|girl|boy|guy|creator|people|human|influencer|couple|mother|father|child|kid|host|he|she|her|his)\b/i;
+
+// Gün 1 türleri (Cenker, 2026-11-28): bu listeye göre sınıflandırılır.
+export const TURLER = [
+  "ai-karakter-drama",
+  "fizik-simulasyon",
+  "ai-hayvan-hikaye",
+  "kesim-sayac",
+  "ai-absurd-surreal",
+  "egitici-animasyon",
+  "surreal-asmr",
+  "anlatim-broll",
+  "minyatur-dunya",
+  "yemek-asmr",
+] as const;
 
 export type Beyin = {
   kayit: Kayit;
@@ -32,8 +47,7 @@ export function oku(k: Kayit): Beyin {
   const izlenme = sayi(k.views);
   const kolay = k.ref_kaynagi === "yok" ? 1 : 0.8;
   const oncelik =
-    k.oncelik ??
-    (gun1 ? Math.log10(Math.max(izlenme, 1)) * (1 + Math.log10(Math.max(k.outlier ?? 1, 1))) * kolay : 0);
+    k.oncelik ?? (gun1 ? Math.log10(Math.max(izlenme, 1)) * (1 + Math.log10(Math.max(k.outlier ?? 1, 1))) * kolay : 0);
   const h = k.hook_0_3s ?? {};
   return {
     kayit: k,
@@ -45,23 +59,20 @@ export function oku(k: Kayit): Beyin {
   };
 }
 
-// vidIQ outlier yanıtı markdown gelir; Haiku onu Kayit dizisine çevirip sınıflandırır.
-export async function haikuIleOku(hamMetin: string): Promise<Kayit[]> {
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) throw new Error("ANTHROPIC_API_KEY yok");
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({
-      model: "claude-haiku-5-5",
-      max_tokens: 8000,
-      system:
-        "vidIQ outlier arama sonucunu JSON dizisine çevir. Alanlar: id, url, platform, creator, caption, views, outlier, tarih, concept, niche, hook_0_3s{visual,text,audio}, format{style,template,is_looped}, effort{time,barrier}, kategori (kısa tireli format etiketi), ref_kaynagi (yok: tek prompt yeter; uretilen: karakter sürekliliği, ref'i biz üretiriz; kullanici: ürün ya da yüz birebir kalmalı; cekim: gerçek insan performansı), ref_gerekce (tek cümle). Yalnız JSON dizisi döndür.",
-      messages: [{ role: "user", content: hamMetin }],
-    }),
+// Haiku: vidIQ markdown'ını sınıflandırılmış kayda çevirir. gun1 ve oncelik oku() ile hesaplanır.
+export async function siniflandir(hamMetin: string): Promise<Kayit[]> {
+  const cevap = await yaz(
+    `vidIQ outlier arama sonucunu JSON dizisine çevir. Alanlar: id (video id ya da reel kısa kodu), url, platform (tiktok|instagram), creator, caption, views (metin, ör. 3.9M), outlier (sayı), tarih, concept, niche, hook_0_3s{visual,text,audio}, format{style,template,is_looped}, effort{time,barrier}, execution{pacing,text_overlays,visual_changes}, audio{audio_mix,sfx_present}, kategori, ref_kaynagi, ref_gerekce.
+kategori şunlardan biri: ${TURLER.join(", ")}; hiçbirine uymuyorsa "diger".
+ref_kaynagi: yok (tek prompt yeter), uretilen (karakter sürekliliği, ref'i biz üretiriz), kullanici (ürün ya da yüz birebir kalmalı), cekim (gerçek insan performansı).
+ref_gerekce tek kısa cümle. Yalnız JSON dizisi döndür.`,
+    hamMetin,
+    MODEL.hizli,
+    16000,
+  );
+  if (cevap === null) throw new Error("ANTHROPIC_API_KEY yok");
+  return jsonAl<Kayit[]>(cevap).map((k) => {
+    const b = oku({ ...k, insan: undefined, gun1: undefined, oncelik: undefined });
+    return { ...k, gun1: b.gun1, oncelik: b.oncelik };
   });
-  if (!r.ok) throw new Error(`Haiku ${r.status}: ${await r.text()}`);
-  const veri = await r.json();
-  const metin: string = veri.content?.[0]?.text ?? "[]";
-  return JSON.parse(metin.slice(metin.indexOf("["), metin.lastIndexOf("]") + 1));
 }

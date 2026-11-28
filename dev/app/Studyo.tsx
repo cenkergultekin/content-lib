@@ -69,7 +69,23 @@ export default function Studyo({ src, renk }: { src: string | null; renk: string
     sahne.add(kaide);
 
     let video: HTMLVideoElement | null = null;
-    let yuz: THREE.Material = new THREE.MeshStandardMaterial({ color: renk });
+    // video yoksa yüz, türün rengi ve kemer şekliyle basılı bir afiş olur
+    const afis = document.createElement("canvas");
+    afis.width = 360;
+    afis.height = 640;
+    const g = afis.getContext("2d")!;
+    g.fillStyle = renk;
+    g.fillRect(0, 0, 360, 640);
+    g.fillStyle = "#f4efe6";
+    g.beginPath();
+    g.moveTo(60, 560);
+    g.lineTo(60, 260);
+    g.arc(180, 260, 120, Math.PI, 0);
+    g.lineTo(300, 560);
+    g.fill();
+    const afisDoku = new THREE.CanvasTexture(afis);
+    afisDoku.colorSpace = THREE.SRGBColorSpace;
+    let yuz: THREE.Material = new THREE.MeshStandardMaterial({ map: afisDoku, roughness: 0.9 });
     if (src) {
       video = document.createElement("video");
       Object.assign(video, { src, muted: true, loop: true, playsInline: true, crossOrigin: "anonymous" });

@@ -1,8 +1,11 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Beyin } from "@/lib/brain";
 import type { Adim } from "@/lib/pipeline";
+import type { Uretim } from "@/lib/uretim";
+
+const ASAMA: Record<Uretim["asama"], string> = { gorsel: "kare", video: "klip", bitti: "hazır", hata: "hata", kuru: "prompt" };
 
 const Studyo = dynamic(() => import("./Studyo"), { ssr: false });
 
@@ -60,7 +63,7 @@ function Pencere({ id, sekil, oynat }: { id?: string; sekil: string; oynat?: boo
           playsInline
           preload="metadata"
           autoPlay={oynat}
-          onMouseEnter={(e) => e.currentTarget.play()}
+          onMouseEnter={(e) => e.currentTarget.play().catch(() => {})}
           onMouseLeave={(e) => !oynat && e.currentTarget.pause()}
         />
       ) : null}
@@ -87,6 +90,29 @@ export default function Tezgah({ satirlar }: { satirlar: Satir[] }) {
   const s = t?.l.find((x) => x.kayit.id === secId);
   const geri = () => (s ? (setSecId(null), setRecete(false)) : setSecTur(null));
   const renk = t ? RENK[t.i % RENK.length] : RENK[0];
+
+  // generation: türün işleri; bekleyen varsa 5 sn'de bir ilerletilir
+  const [uretimler, setUretimler] = useState<Uretim[]>([]);
+  const [bekle, setBekle] = useState(false);
+  useEffect(() => {
+    if (!secTur) return setUretimler([]);
+    let dur = false;
+    const getir = async () => {
+      const l: Uretim[] = await (await fetch(`/api/uret?tur=${secTur}`)).json();
+      if (dur) return;
+      setUretimler(l);
+      if (l.some((u) => u.asama === "gorsel" || u.asama === "video")) setTimeout(getir, 5000);
+    };
+    getir();
+    return () => {
+      dur = true;
+    };
+  }, [secTur, bekle]);
+  const uret = async () => {
+    setBekle(true);
+    await fetch("/api/uret", { method: "POST", body: JSON.stringify({ tur: secTur }) });
+    setBekle(false);
+  };
 
   return (
     <main className="sayfa">
@@ -122,12 +148,33 @@ export default function Tezgah({ satirlar }: { satirlar: Satir[] }) {
 
       {t && !s && (
         <section className="seri">
-          <h1 style={{ color: renk[0] === "#f4efe6" ? "#241a17" : renk[0] }}>{tur(t.ad)}</h1>
+          <div className="seri-ust">
+            <h1 style={{ color: renk[0] === "#f4efe6" ? "#241a17" : renk[0] }}>{tur(t.ad)}</h1>
+            <button className="eylem" style={{ background: renk[0] === "#f4efe6" ? "#2747a8" : renk[0] }} disabled={bekle} onClick={uret}>
+              üret
+            </button>
+          </div>
+          {uretimler.length > 0 && (
+            <div className="baskilar uretimler" aria-label="generation">
+              {uretimler.map((u) => (
+                <div key={u.id} className="baski" style={{ background: renk[1] }} title={u.promptlar.video}>
+                  {u.video ? (
+                    <video src={u.video} muted loop playsInline autoPlay />
+                  ) : u.gorsel ? (
+                    <img src={u.gorsel} alt="" />
+                  ) : (
+                    <span className="bos-baski" style={{ maskImage: SEKIL[t.i % SEKIL.length], WebkitMaskImage: SEKIL[t.i % SEKIL.length], background: renk[0] }} />
+                  )}
+                  <span className="etiket">{ASAMA[u.asama]}</span>
+                </div>
+              ))}
+            </div>
+          )}
           <div className="baskilar">
             {t.l.map((x) => (
               <button key={x.kayit.id} className="baski" onClick={() => setSecId(x.kayit.id)} style={{ background: renk[0] }}>
                 {x.video ? (
-                  <video src={`/api/video/${x.kayit.id}#t=1`} muted loop playsInline preload="metadata" onMouseEnter={(e) => e.currentTarget.play()} onMouseLeave={(e) => e.currentTarget.pause()} />
+                  <video src={`/api/video/${x.kayit.id}#t=1`} muted loop playsInline preload="metadata" onMouseEnter={(e) => e.currentTarget.play().catch(() => {})} onMouseLeave={(e) => e.currentTarget.pause()} />
                 ) : (
                   <span className="bos-baski" style={{ maskImage: SEKIL[t.i % SEKIL.length], WebkitMaskImage: SEKIL[t.i % SEKIL.length], background: renk[1] }} />
                 )}

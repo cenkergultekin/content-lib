@@ -2,11 +2,14 @@
 
 Kasa: `C:/Users/gulte/Documents/Obsidian Vault`. Akış `beceriler/hackathon/SKILL.md`, proje `projeler/fal-hackathon/fal-hackathon.md`, durum `gunluk-fal-hackathon.md`. İş bitince oraya yazılır.
 
-- `dev/`: content brain uygulaması (Next.js, `npm run dev`, port 3220). `lib/kaynak.ts` havuzu `../creative/havuz/viral.jsonl`'den okur, `lib/brain.ts` kaydı okur ve gün 1 önceliğini verir (Haiku yalnız ham vidIQ metnini kayda çevirirken, `ANTHROPIC_API_KEY`), `lib/pipeline.ts` üretim reçetesi çıkarır, çalıştırmaz. Akış: tür duvarı, türün örnekleri, video ile beyin ve reçete. Tasarım (design-eye: geometrik dizi, reklam, küçük figür): krem kâğıt zemin, her tür geometrik afiş ve video şeklin içinden görünür; video ekranı three.js stüdyo natürmortu (`app/Studyo.tsx`); az kelime.
+- `dev/`: content brain (Next.js, `npm run dev`, port 3220). Akış ve katmanlar `dev/lib/`:
+  - çek ve tut `kaynak.ts` (vidIQ MCP, havuz `creative/havuz/viral.jsonl`), sınıflandır `brain.ts` (Haiku, gün 1 türleri `TURLER`), beyin MD `beyin.ts` (`creative/beyin/<tur>.md`, Sonnet), prompt `pipeline.ts` (Haiku), fal `uretim.ts` (kare seedream 5.5, klip kling v4; iş kaydı `creative/uretim/`, git dışı).
+  - API: `POST /api/cek {sorgu}`, `GET|POST /api/beyin/<tur>`, `POST /api/uret {tur, kuru}`, `GET /api/uret?tur=`. Anthropic anahtarı yoksa beyin ve prompt kurallı yedeğe düşer.
+  - Arayüz: geometrik afiş ızgarası (tür), türün viral baskıları ve generation şeridi, three.js stüdyo natürmortu (`app/Studyo.tsx`).
 - `creative/`: creative track. fal SDK `@fal-ai/client@1.11.0-alpha.4` (agent metotları yalnız bu alpha'da; alpha.6 ve 1.11.0'da yok), fal MCP `creative/.mcp.json`.
   - `npm run uret -- "prompt"`: doğrudan model, varsayılan Z-Image Turbo.
   - `node --env-file=.env ajan.mjs "istek"`: fal Agent, `cenker-modeller` skill'i açık.
-  - `node --env-file=.env vidiq.mjs "konu" [tiktok|instagram|ikisi] [adet]`: vidIQ outlier araması (MCP üstünden, REST yok), ham yanıt `ciktilar/vidiq/`; `vidiq.mjs bakiye` kredi. Arama 5 kredi, ücretsiz plan ayda 150.
+  - `node --env-file=.env vidiq.mjs "konu" [tiktok|instagram|ikisi] [adet]`: vidIQ outlier araması (MCP üstünden, REST yok), ham yanıt `ciktilar/vidiq/`; `vidiq.mjs bakiye` kredi. Arama 5 kredi, ücretsiz plan ayda 150. `python havuz/indir.py` gün 1 videolarını indirir (TikTok için `yt-dlp[curl-cffi]`).
   - `skill/cenker-modeller/SKILL.md`: Cenker'in model yargıları; değişince `node --env-file=.env ajan-skill-yukle.mjs`. Kaynağı kasadaki `bilgi/teknik/fal-modeller.md`, fal önerisinin üstündedir.
 
-Anahtarlar `creative/.env` içinde: `FAL_KEY` (AGENT yetkili), `VIDIQ_KEY` (salt okunur MCP anahtarı); okunup ekrana basılmaz, commit edilmez. Çıktılar `creative/ciktilar/` içinde kalır, git'e girmez.
+Anahtarlar `creative/.env` içinde: `FAL_KEY` (AGENT yetkili), `VIDIQ_KEY` (salt okunur MCP anahtarı), `ANTHROPIC_API_KEY`; dev tarafı da buradan okur; okunup ekrana basılmaz, commit edilmez. Çıktılar `creative/ciktilar/` içinde kalır, git'e girmez.

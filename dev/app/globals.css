@@ -113,3 +113,10 @@ code { font-family: var(--mono), monospace; }
   .studyo { height: 64vh; }
   .baskilar { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* generation */
+.seri-ust { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.seri-ust .eylem { margin: 0 0 8px; }
+.eylem:disabled { opacity: 0.5; cursor: progress; }
+.uretimler { padding-bottom: 8px; }
+.baski img { width: 100%; height: 100%; object-fit: cover; }
