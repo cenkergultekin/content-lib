@@ -23,7 +23,9 @@ const HEARD = ["fal", "X", "LinkedIn", "Instagram", "TikTok", "YouTube", "A frie
 // What each step needs before the next one opens.
 export const ready = (k: string, b: Brand) =>
   k === "brand" ? Boolean(b.name.trim()) && b.tones.length > 0 && b.markets.length > 0
-  : k === "topics" ? b.cats.length > 0 || b.fallback
+  : k === "topics" ? b.cats.length > 0
+  : k === "formats" ? b.fmts.length > 0 || b.autoFmt
+  : k === "inside" ? b.mascot.kind === "none" || Boolean(b.mascot.animal)
   : k === "posting" ? b.days.length > 0 && b.perDay > 0
   : k === "heard" ? Boolean(b.heard)
   : true;
@@ -53,11 +55,11 @@ function Topics({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
 function Formats({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
   const groups = [...new Set(opt.formats.map((f) => f.group))];
   return <>
-    <div className="pills"><Pill big on={!b.fmts.length} onClick={() => set({ fmts: [] })}>Surprise me</Pill></div>
-    {groups.map((g) => <div key={g} className="blk"><h3>{g}</h3><div className="pills">
+    <div className="pills"><Pill on={b.autoFmt && !b.fmts.length} onClick={() => set({ fmts: [], autoFmt: !(b.autoFmt && !b.fmts.length) })}>Surprise me</Pill></div>
+    <div className="fmt-rows">{groups.map((g) => <div key={g} className="fmt-row"><h3>{g}</h3><div className="pills">
       {opt.formats.filter((f) => f.group === g).map((f) =>
-        <button type="button" key={f.id} title={f.d} className={"pill" + (b.fmts.includes(f.id) ? " on" : "")} aria-pressed={b.fmts.includes(f.id)} onClick={() => set({ fmts: toggle(b.fmts, f.id) })}>{f.name}</button>)}
-    </div></div>)}
+        <button type="button" key={f.id} title={f.d} className={"pill sm" + (b.fmts.includes(f.id) ? " on" : "")} aria-pressed={b.fmts.includes(f.id)} onClick={() => set({ fmts: toggle(b.fmts, f.id), autoFmt: false })}>{f.name}</button>)}
+    </div></div>)}</div>
   </>;
 }
 

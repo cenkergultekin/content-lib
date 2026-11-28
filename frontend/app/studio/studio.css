@@ -713,3 +713,22 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 @media(max-width:700px){.mode-tiles{grid-template-columns:1fr}}
 .onb2 .obar{position:static;left:auto;right:auto;padding:0;margin-top:clamp(44px,7vh,72px);pointer-events:auto}
 .onb2 .obody{padding-bottom:12vh}
+
+/* Every setup step fits one screen. */
+.onb2 .obody{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:28px clamp(20px,4vw,48px) 28px}
+.onb2 .steps-bar{margin:0 auto 28px}
+.onb2 .obody h1{font-size:clamp(28px,3vw,40px);margin-bottom:24px}
+.onb2 .blk{margin-top:22px}
+.onb2 .obar{margin-top:32px}
+.fmt-rows{display:grid;gap:10px;margin-top:16px}
+.fmt-row{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:start}
+.fmt-row h3{font-size:13px;color:#7a6e66;font-weight:600;padding-top:8px;margin:0}
+.pills:has(.pill.sm){gap:6px}
+.pill.sm{min-height:34px;padding:6px 12px;font-size:13px}
+.mascot-grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.mascot-tile{padding:10px 8px}.mascot-tile .pic{width:62px;height:62px}
+@media(max-width:700px){.fmt-row{grid-template-columns:1fr}}
+.steps-bar i{background:#fffdfbcc;box-shadow:inset 0 0 0 1px #2a211c14}
+.steps-bar i.done{background:linear-gradient(90deg,#f2622a,#c2410c);box-shadow:none}
+.steps-bar i.cur{background:#fffdfb}
+.onb2 .steps-bar{width:100%;max-width:420px;flex:none}
