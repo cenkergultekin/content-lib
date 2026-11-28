@@ -20,6 +20,9 @@ kurallar:
   - maliyet
   - senaryo
 durum: sablon
+karakter_tipi: stilize-insansi
+anlatim: seslendirme-diyalog
+viral_sure: 15-30 sn
 ---
 
 # strateji oyun reklamı
@@ -28,7 +31,7 @@ durum: sablon
 
 Sinematik strateji oyunu reklamı: küçük köy, ordu büyür, dev savaş, kale yükselir; sonda 'Build your kingdom' kartı.
 
-- Grup: oyun reklamı. Hareket: yogun. Süre: 15 sn, 4 çekim. Altyazı: var. İnsan yok.
+- Grup: oyun reklamı. Hareket: yogun. Süre: 15 sn, 4 çekim. Altyazı: var. Karakter tipi: stilize-insansi. Anlatım: seslendirme-diyalog. Viral örnek uzunluğu: 15-30 sn. İnsan yok.
 - Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): maskot komutan (mor kaplan zırhlı), ordular ve kale. Storyboard karesi yok.
 - Viral örnekler: doğrulanmadı: Rise of Kingdoms reklam kalıbı, vidIQ kredisi bitti.
 

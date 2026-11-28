@@ -25,7 +25,7 @@ function bolum(s: Sablon) {
 
 ${s.kalip}
 
-- Grup: ${s.grup}. Hareket: ${s.hareket}. Süre: ${s.sure} sn, ${z.length} çekim. Altyazı: ${s.altyazi ? "var" : "yok"}.${s.insan ? " İnsan karakter var (3D çizgi film)." : " İnsan yok."}
+- Grup: ${s.grup}. Hareket: ${s.hareket}. Süre: ${s.sure} sn, ${z.length} çekim. Altyazı: ${s.altyazi ? "var" : "yok"}. Karakter tipi: ${s.karakter_tipi}. Anlatım: ${s.anlatim}. Viral örnek uzunluğu: ${s.viral_sure}.${s.insan ? " İnsan karakter var (3D çizgi film)." : " İnsan yok."}
 - Klip: \`${s.klip}\`, yedek \`${s.yedek}\`. Karakter görseli seedream 5.5 (0,05 $): ${s.karakter}. Storyboard karesi yok.
 - Viral örnekler: ${s.ornekler.join(", ")}.
 
@@ -68,6 +68,9 @@ for (const s of SABLONLAR) {
     altyazi: s.altyazi,
     sure: s.sure,
     insan: s.insan,
+    karakter_tipi: s.karakter_tipi,
+    anlatim: s.anlatim,
+    viral_sure: s.viral_sure,
     kurallar: KURALLAR,
     durum: (m.data as { durum?: string }).durum === "denendi" ? "denendi" : "sablon",
   };

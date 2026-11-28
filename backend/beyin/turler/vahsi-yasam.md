@@ -20,6 +20,9 @@ kurallar:
   - maliyet
   - senaryo
 durum: sablon
+karakter_tipi: gercekci-dogal
+anlatim: sessiz
+viral_sure: 10-30 sn
 ---
 
 # vahşi yaşam dramı
@@ -28,7 +31,7 @@ durum: sablon
 
 Belgesel görünümlü uydurma av ya da koruma anı; gerilim ve anne-yavru duygusu. Kan yok.
 
-- Grup: hayvan hikayesi. Hareket: yogun. Süre: 10 sn, 4 çekim. Altyazı: yok. İnsan yok.
+- Grup: hayvan hikayesi. Hareket: yogun. Süre: 10 sn, 4 çekim. Altyazı: yok. Karakter tipi: gercekci-dogal. Anlatım: sessiz. Viral örnek uzunluğu: 10-30 sn. İnsan yok.
 - Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): giydirilmemiş gerçekçi hayvanlar; maskot yok. Storyboard karesi yok.
 - Viral örnekler: 7709597076178504983 15.8M, 7691941091737652494 5.1M, DeDP7vIPOW5 2.5M.
 

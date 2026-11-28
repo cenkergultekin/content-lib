@@ -20,6 +20,9 @@ hareket: dusuk
 altyazi: true
 sure: 15
 insan: true
+karakter_tipi: cizgi-insan
+anlatim: seslendirme-diyalog
+viral_sure: 30-60 sn
 ---
 
 # egitici-animasyon
@@ -30,7 +33,7 @@ Gövde henüz yazılmadı: `POST /api/beyin/egitici-animasyon` türün viral ör
 
 'Bunu hiç görmemiştim': saydam vücutta ya da makinede bir süreç içeriden adım adım.
 
-- Grup: insanlı. Hareket: dusuk. Süre: 15 sn, 4 çekim. Altyazı: var. İnsan karakter var (3D çizgi film).
+- Grup: insanlı. Hareket: dusuk. Süre: 15 sn, 4 çekim. Altyazı: var. Karakter tipi: cizgi-insan. Anlatım: seslendirme-diyalog. Viral örnek uzunluğu: 30-60 sn. İnsan karakter var (3D çizgi film).
 - Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): saydam 3D vücut ya da mekanizma; karakter görseli gerekmez. Storyboard karesi yok.
 - Viral örnekler: 7710035002070682894 9.8M, 7706497207561768224 6.9M, 7702911677179776286 6.3M.
 

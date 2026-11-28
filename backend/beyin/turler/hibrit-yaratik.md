@@ -20,6 +20,9 @@ kurallar:
   - maliyet
   - senaryo
 durum: sablon
+karakter_tipi: gercekci-dogal
+anlatim: sessiz
+viral_sure: bilinmiyor
 ---
 
 # hibrit yaratık
@@ -28,7 +31,7 @@ durum: sablon
 
 Çizimden gerçeğe ya da gerçek doğada ilk görünüş; yaratık yavaşça ortaya çıkar.
 
-- Grup: absürt. Hareket: orta. Süre: 10 sn, 3 çekim. Altyazı: yok. İnsan yok.
+- Grup: absürt. Hareket: orta. Süre: 10 sn, 3 çekim. Altyazı: yok. Karakter tipi: gercekci-dogal. Anlatım: sessiz. Viral örnek uzunluğu: bilinmiyor. İnsan yok.
 - Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): iki hayvanın karışımı gerçekçi yaratık. Storyboard karesi yok.
 - Viral örnekler: DfPVCE2Ptyi 1.8M, 7704606891569057054 481.5K.
 

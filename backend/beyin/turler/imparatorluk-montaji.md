@@ -20,6 +20,9 @@ kurallar:
   - maliyet
   - senaryo
 durum: sablon
+karakter_tipi: obje-kafali
+anlatim: sessiz
+viral_sure: bilinmiyor
 ---
 
 # imparatorluk montajı
@@ -28,7 +31,7 @@ durum: sablon
 
 Hızlı kesmeli, sözsüz yükseliş: saçma iş, dolandırıcılık, lüks, kaçış. Yalnız müzik.
 
-- Grup: karakter dramı. Hareket: orta. Süre: 15 sn, 4 çekim. Altyazı: yok. İnsan yok.
+- Grup: karakter dramı. Hareket: orta. Süre: 15 sn, 4 çekim. Altyazı: yok. Karakter tipi: obje-kafali. Anlatım: sessiz. Viral örnek uzunluğu: bilinmiyor. İnsan yok.
 - Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): tek bir yaramaz obje karakter (odun kütüğü, tung tung sahur tipi). Storyboard karesi yok.
 - Viral örnekler: De7WfPqCQqv 3.4M, 7702118046659349782 3M.
 

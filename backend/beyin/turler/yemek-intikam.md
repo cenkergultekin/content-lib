@@ -20,6 +20,9 @@ kurallar:
   - maliyet
   - senaryo
 durum: sablon
+karakter_tipi: obje-kafali
+anlatim: seslendirme-diyalog
+viral_sure: 75-100 sn
 ---
 
 # yemek intikam
@@ -28,7 +31,7 @@ durum: sablon
 
 Biri ötekini tüketerek güçlenir, onu atar; atılan geri döner ve rolleri tersine çevirir.
 
-- Grup: karakter dramı. Hareket: yogun. Süre: 15 sn, 4 çekim. Altyazı: var. İnsan yok.
+- Grup: karakter dramı. Hareket: yogun. Süre: 15 sn, 4 çekim. Altyazı: var. Karakter tipi: obje-kafali. Anlatım: seslendirme-diyalog. Viral örnek uzunluğu: 75-100 sn. İnsan yok.
 - Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): sebze ya da meyve kafalı karakter çifti. Storyboard karesi yok.
 - Viral örnekler: 7695740578675363102 1.4M, 7688801734315019553 1.5M, DetCB8mMFf3 1.6M.
 

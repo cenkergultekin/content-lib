@@ -24,6 +24,9 @@ hareket: yogun
 altyazi: true
 sure: 15
 insan: false
+karakter_tipi: obje-kafali
+anlatim: seslendirme-diyalog
+viral_sure: '28-44 sn, en iyisi 44 sn'
 ---
 
 # ai-karakter-drama
@@ -145,7 +148,7 @@ Yemek ya da meyve nesnelerini yüz ve ifadeyle karakter yap. İlk 2-5 saniyede s
 
 İyilik, ihanet, sürpriz kurtarıcı; ciddi oyun, yemek mantığıyla saçma olaylar. Kurtarıcı ilk kez 3. çekimde.
 
-- Grup: karakter dramı. Hareket: yogun. Süre: 15 sn, 4 çekim. Altyazı: var. İnsan yok.
+- Grup: karakter dramı. Hareket: yogun. Süre: 15 sn, 4 çekim. Altyazı: var. Karakter tipi: obje-kafali. Anlatım: seslendirme-diyalog. Viral örnek uzunluğu: 28-44 sn, en iyisi 44 sn. İnsan yok.
 - Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): yiyecek kafalı üç karakter (karakter sayfası), fal tişörtü + gpu poor şapka. Storyboard karesi yok.
 - Viral örnekler: 7706053631392484616 32.2M, DfxH-CAMV5D 8.4M, DfulXQsqbSB 10M.
 

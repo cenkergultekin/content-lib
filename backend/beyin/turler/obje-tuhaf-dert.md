@@ -20,6 +20,9 @@ kurallar:
   - maliyet
   - senaryo
 durum: sablon
+karakter_tipi: obje-kafali
+anlatim: seslendirme-diyalog
+viral_sure: bilinmiyor
 ---
 
 # obje tuhaf dert
@@ -28,7 +31,7 @@ durum: sablon
 
 Kahramanın vücudunda saçma ve tekrarlayan bir dert (ağzından ağaç çıkar); çözüm yolculuğu duygusal tonda.
 
-- Grup: karakter dramı. Hareket: orta. Süre: 15 sn, 4 çekim. Altyazı: var. İnsan yok.
+- Grup: karakter dramı. Hareket: orta. Süre: 15 sn, 4 çekim. Altyazı: var. Karakter tipi: obje-kafali. Anlatım: seslendirme-diyalog. Viral örnek uzunluğu: bilinmiyor. İnsan yok.
 - Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): mutfak eşyası kafalı çift (kaşık, fincan). Storyboard karesi yok.
 - Viral örnekler: Del1bjCKeo1 7.8M.
 

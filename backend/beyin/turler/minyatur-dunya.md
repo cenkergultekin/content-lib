@@ -20,6 +20,9 @@ hareket: orta
 altyazi: false
 sure: 10
 insan: false
+karakter_tipi: gercekci-giydirilmis
+anlatim: sessiz
+viral_sure: 10-20 sn
 ---
 
 # minyatur-dunya
@@ -30,7 +33,7 @@ Gövde henüz yazılmadı: `POST /api/beyin/minyatur-dunya` türün viral örnek
 
 Minik kasabada felaket, dev bir el ev eşyasıyla çözer, sakinler sevinir.
 
-- Grup: absürt. Hareket: orta. Süre: 10 sn, 4 çekim. Altyazı: yok. İnsan yok.
+- Grup: absürt. Hareket: orta. Süre: 10 sn, 4 çekim. Altyazı: yok. Karakter tipi: gercekci-giydirilmis. Anlatım: sessiz. Viral örnek uzunluğu: 10-20 sn. İnsan yok.
 - Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): dev el yerine maskotun pençesi; minik sakinler hayvan ya da sebze. Storyboard karesi yok.
 - Viral örnekler: DfcDhzjMZOd 11.7M, Dfk924SMgAQ 5M, DfPC6CJMps_ 1.5M.
 

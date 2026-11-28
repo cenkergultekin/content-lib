@@ -20,6 +20,9 @@ kurallar:
   - maliyet
   - senaryo
 durum: sablon
+karakter_tipi: gercekci-dogal
+anlatim: sessiz
+viral_sure: 10-20 sn
 ---
 
 # hayvan spor
@@ -28,7 +31,7 @@ durum: sablon
 
 Hangi hayvan kazanacak merakı: tek bir spor anı, yavaş çekim zirve, seyirci hayvanların tepkisi.
 
-- Grup: hayvan hikayesi. Hareket: yogun. Süre: 10 sn, 4 çekim. Altyazı: yok. İnsan yok.
+- Grup: hayvan hikayesi. Hareket: yogun. Süre: 10 sn, 4 çekim. Altyazı: yok. Karakter tipi: gercekci-dogal. Anlatım: sessiz. Viral örnek uzunluğu: 10-20 sn. İnsan yok.
 - Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): gerçekçi savan hayvanları, forma ya da tişörtle. Storyboard karesi yok.
 - Viral örnekler: DfTlayKJIlf 6.8M, 7712127591695518998 2M.
 

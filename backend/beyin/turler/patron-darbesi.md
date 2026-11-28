@@ -20,6 +20,9 @@ kurallar:
   - maliyet
   - senaryo
 durum: sablon
+karakter_tipi: stilize-insansi
+anlatim: seslendirme-diyalog
+viral_sure: bilinmiyor
 ---
 
 # patron darbesi
@@ -28,7 +31,7 @@ durum: sablon
 
 Kurumsal güç savaşı absürt servet metaforlarıyla; replikler altyazıda, son darbe.
 
-- Grup: karakter dramı. Hareket: orta. Süre: 15 sn, 4 çekim. Altyazı: var. İnsan yok.
+- Grup: karakter dramı. Hareket: orta. Süre: 15 sn, 4 çekim. Altyazı: var. Karakter tipi: stilize-insansi. Anlatım: seslendirme-diyalog. Viral örnek uzunluğu: bilinmiyor. İnsan yok.
 - Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): altın zincirli böcek patron ve genç güvercin çırak. Storyboard karesi yok.
 - Viral örnekler: DgMdfsfBleT 644.5K, 7682334344362396950 1.4M.
 

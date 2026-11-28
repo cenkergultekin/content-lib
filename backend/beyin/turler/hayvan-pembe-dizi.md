@@ -20,6 +20,9 @@ kurallar:
   - maliyet
   - senaryo
 durum: sablon
+karakter_tipi: stilize-insansi
+anlatim: seslendirme-diyalog
+viral_sure: '65-85 sn, Part 1'
 ---
 
 # hayvan pembe dizi
@@ -28,7 +31,7 @@ durum: sablon
 
 Melodram: ihanet, kaza, hamilelik; karakterler abartılı ciddi, olaylar ani. Part 1 diye biter.
 
-- Grup: hayvan hikayesi. Hareket: yogun. Süre: 15 sn, 4 çekim. Altyazı: var. İnsan yok.
+- Grup: hayvan hikayesi. Hareket: yogun. Süre: 15 sn, 4 çekim. Altyazı: var. Karakter tipi: stilize-insansi. Anlatım: seslendirme-diyalog. Viral örnek uzunluğu: 65-85 sn, Part 1. İnsan yok.
 - Klip: `omni-flash-1-2-reference`, yedek `h3-reference`. Karakter görseli seedream 5.5 (0,05 $): insan gibi giyinmiş kedi ve domuz hibrit karakterler (karakter sayfası). Storyboard karesi yok.
 - Viral örnekler: 7708848375310945558 4.3M, DgJeMa3JDsR 3.3M, 7688701203936562454 858.7K.
 

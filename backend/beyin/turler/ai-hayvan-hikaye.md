@@ -24,6 +24,9 @@ hareket: orta
 altyazi: true
 sure: 15
 insan: false
+karakter_tipi: stilize-insansi
+anlatim: altyazi
+viral_sure: 60-140 sn
 ---
 
 # ai-hayvan-hikaye
@@ -85,7 +88,7 @@ insan: false
 
 Yoksulluk ya da yalnızlıktan küçük bir kurtuluşa; tek duygusal yay, her çekim tek olay.
 
-- Grup: hayvan hikayesi. Hareket: orta. Süre: 15 sn, 4 çekim. Altyazı: var. İnsan yok.
+- Grup: hayvan hikayesi. Hareket: orta. Süre: 15 sn, 4 çekim. Altyazı: var. Karakter tipi: stilize-insansi. Anlatım: altyazi. Viral örnek uzunluğu: 60-140 sn. İnsan yok.
 - Klip: `h3-reference`, yedek `omni-flash-1-2-reference`. Karakter görseli seedream 5.5 (0,05 $): giydirilmiş iki yavru hayvan (kedi), fal tişörtü + gpu poor şapka. Storyboard karesi yok.
 - Viral örnekler: Dfaal04NcRF 27.2M, DfRkvMcvaH5 10.8M, 7705757016886742285 10M.
 

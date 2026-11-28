@@ -121,23 +121,35 @@ export type PromptPackage = {
 const AGENT_DIR = path.join(BACKEND_ROOT, "prompt-agent");
 
 // lib/sablonlar.ts template'i ajanın 4 parçalı biçimine çevrilir (yapı, görünüş, altyazı, ses + çekim sırası).
-const GERCEKCI = new Set(["vahsi-yasam", "hamam-baskin", "hamam-dugun", "ai-absurd-surreal", "minyatur-dunya", "hibrit-yaratik", "hayvan-spor"]);
+// Görünüş karakter tipinden, ses ve altyazı anlatım biçiminden (viral örneklerin çözümlemesi, beyin/analiz).
+const GORUNUS: Record<Sablon["karakter_tipi"], string> = {
+  "stilize-insansi": "Pixar-quality 3D animation: anthropomorphic animals or insects with expressive faces, hair and human clothes, warm cinematic lighting, family-drama staging.",
+  "gercekci-giydirilmis": "Hyperrealistic footage look: real animal or insect texture and anatomy, wearing tiny human clothes, natural light, looks like a real macro camera.",
+  "gercekci-dogal": "Hyperrealistic wildlife documentary look: real animals without clothes, natural light, long lens, looks like real footage.",
+  "obje-kafali": "Pixar-quality 3D animation: human-like bodies whose heads are food or household objects, expressive cartoon faces, glossy soap-opera lighting.",
+  "cizgi-insan": "Stylized 3D cartoon animation, cartoon humans only, bright readable staging.",
+};
+const SES: Record<Sablon["anlatim"], string> = {
+  "seslendirme-diyalog": "Voice-led: a narrator line and short character lines in every shot (English, emotional, soap-opera tone), dramatic music under it. Characters speak only as voiceover, no lip sync.",
+  altyazi: "Music-led with short guiding text; native sound effects in order, no voiceover.",
+  sessiz: "Native model audio only: diegetic sound effects in order and fitting music, no voiceover, no dialogue.",
+};
 export function sablondanTemplate(s: Sablon): Template {
-  const look = s.insan
-    ? "Stylized 3D cartoon animation, cartoon humans only, bright readable staging."
-    : GERCEKCI.has(s.id)
-      ? "Hyperrealistic footage look, real textures, natural light, looks like a real camera."
-      : "Pixar-quality 3D animation, expressive faces, cinematic lighting.";
+  const look = GORUNUS[s.karakter_tipi];
   return {
     id: s.id,
     name: s.etiket,
     accepts: s.grup === "absürt" || s.grup === "oyun reklamı" ? "object" : "story",
     shots: s.cekimler.length,
     length_s: s.sure,
-    structure: `${s.kalip} Characters: ${s.karakter}.`,
+    structure: `${s.kalip} Characters: ${s.karakter}. Viral examples run ${s.viral_sure}; this clip is the ${s.sure} s core of that story.`,
     visual_style: look,
-    caption_pattern: s.altyazi ? "One very short English line per shot, bottom third, burned in during compositing." : null,
-    sound: "Native model audio: diegetic sound effects in order and fitting music, no voiceover, no dialogue.",
+    caption_pattern: !s.altyazi
+      ? null
+      : s.anlatim === "seslendirme-diyalog"
+        ? "Spoken lines as captions in 2-4 word chunks, bold uppercase, current word highlighted yellow, middle of the frame; the hook line on a black frame is allowed."
+        : "One very short English line per shot, bottom third, burned in during compositing.",
+    sound: SES[s.anlatim],
     beats: s.cekimler,
     look,
   };
