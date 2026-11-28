@@ -2,6 +2,8 @@
 
 Ürün ve insan yok; izlenme ve yapılabilirlik öne. `python havuz/oncelik.py` yeniden üretir.
 
+ScrapeCreators TikTok ekleri kaynak açıklamasına göre seçildi. Kanca ve görsel ayrıntılar video üzerinden doğrulanmadı.
+
 | puan | izlenme | outlier | kategori | ref | konsept | video |
 | --- | --- | --- | --- | --- | --- | --- |
 | 33.84 | 18.1M | 4599.2 | ai-absurd-surreal | yok | An AI-generated video featuring a cat fishing by a canal with increasingly surreal and humorous outcomes. | [Df1zfmkAq2v](https://www.instagram.com/reel/Df1zfmkAq2v) |
@@ -121,9 +123,53 @@
 | 5.55 | 2.7M | 1.2 | ai-hayvan-hikaye | uretilen | An AI-generated short story depicting a rescue mission where a anthropomorphic cat saves a kitten from an alli | [DflQtzQtP88](https://www.instagram.com/reel/DflQtzQtP88) |
 | 5.52 | 2.3M | 1.6 | ai-karakter-drama | uretilen | An AI-animated short film depicting a dramatic soap opera involving personified produce characters. | [7706751068243299590](https://www.tiktok.com/@shawnzou32323/video/7706751068243299590) |
 | 5.37 | 871.5K | 1.8 | ai-karakter-drama | uretilen | A cinematic, AI-generated animation depicts cartoon characters made of food (spaghetti, banana, strawberry) de | [DgDJ4zdBkRc](https://www.instagram.com/reel/DgDJ4zdBkRc) |
+| 5.36 | 28.1M | None | ai-karakter-drama | uretilen | Meyve karakterli aile draması, birden fazla bölüm | [7710642577883581727](https://www.tiktok.com/@myfruit777/video/7710642577883581727) |
 | 5.33 | 2.9M | 1.4 | ai-hayvan-hikaye | uretilen | A series of AI-generated, comedic scenes featuring anthropomorphic animals behaving like humans in various hig | [DgIUGEPpodX](https://www.instagram.com/reel/DgIUGEPpodX) |
 | 5.26 | 337K | 2.1 | skec-pov | uretilen | An animated comedy skit illustrating the anxiety-fueled internal monologue and dramatic reactions of receiving | [DgMnewdPXBg](https://www.instagram.com/reel/DgMnewdPXBg) |
 | 5.17 | 634.4K | 1.3 | ai-karakter-drama | uretilen | A dramatic AI-animated story about anthropomorphic fruit students involved in a classroom cheating scandal inv | [7711377900049665312](https://www.tiktok.com/@fruitystories36/video/7711377900049665312) |
+| 5.13 | 13.2M | None | ai-karakter-drama | uretilen | Strawberrina Popcorn adlı meyve karakterli bölüm | [7710647221481393411](https://www.tiktok.com/@zaatoons/video/7710647221481393411) |
 | 5.09 | 2.3M | 1.0 | ai-hayvan-hikaye | uretilen | An AI-generated fantasy story depicting monkeys surviving a predator attack through the miraculous assistance  | [DgM_wFhSHE6](https://www.instagram.com/reel/DgM_wFhSHE6) |
+| 5.09 | 457.9K | None | surreal-asmr | yok | Doğum ayına göre seçilen gemi yemekleri | [7712601699466251533](https://www.tiktok.com/@cravingasmr1/video/7712601699466251533) |
+| 5.09 | 451.3K | None | surreal-asmr | yok | Doğum ayına göre seçilen yemek dispenserleri | [7712241807324761357](https://www.tiktok.com/@cravingasmr1/video/7712241807324761357) |
+| 5.07 | 11.1M | None | ai-karakter-drama | uretilen | Hareketsiz alevin açtığı animasyon gizemi | [7711444349304786190](https://www.tiktok.com/@guliflix1/video/7711444349304786190) |
+| 5.01 | 9.1M | None | ai-karakter-drama | uretilen | Yeniden parasız kalan brokoli karakteri | [7711205210537938198](https://www.tiktok.com/@zeni.ai1/video/7711205210537938198) |
+| 4.97 | 8.0M | None | ai-karakter-drama | uretilen | Meyve ve sebze karakterli kısa drama | [7712142551393914126](https://www.tiktok.com/@watermelongirl07/video/7712142551393914126) |
+| 4.95 | 7.6M | None | ai-karakter-drama | uretilen | Bir muz karakteri ve milyonluk ev etrafında kurulan drama | [7711810854668373250](https://www.tiktok.com/@frostfactory.ai/video/7711810854668373250) |
+| 4.8 | 4.6M | None | ai-karakter-drama | uretilen | Gizemli alevle devam eden meyve karakterli bölüm | [7711790249009106189](https://www.tiktok.com/@guliflix1/video/7711790249009106189) |
+| 4.79 | 4.5M | None | ai-karakter-drama | uretilen | Meyve ve sebze karakterli kısa drama | [7710621956223094029](https://www.tiktok.com/@watermelongirl07/video/7710621956223094029) |
+| 4.7 | 166.6K | None | surreal-asmr | yok | Doğum ayına göre değişen yiyecek stokları | [7710754954822143246](https://www.tiktok.com/@cravingasmr1/video/7710754954822143246) |
+| 4.69 | 3.3M | None | ai-karakter-drama | uretilen | Bir sırrın ortaya çıkmasıyla devam eden meyve karakterli bölüm | [7712125627763117342](https://www.tiktok.com/@guliflix1/video/7712125627763117342) |
+| 4.67 | 3.0M | None | ai-karakter-drama | uretilen | Meyve ve sebze karakterli kısa drama | [7712793897805548839](https://www.tiktok.com/@vypag/video/7712793897805548839) |
+| 4.65 | 2.9M | None | ai-hayvan-hikaye | uretilen | Yapay zekayla üretilmiş kısa hayvan komedisi | [7712084486938250527](https://www.tiktok.com/@funny.kings54/video/7712084486938250527) |
 | 4.61 | 2.5M | 1.0 | ai-hayvan-hikaye | uretilen | An AI-generated visual story featuring a small dog working as a janitor who surprisingly outperforms large mus | [DfQ4UyTBT0h](https://www.instagram.com/reel/DfQ4UyTBT0h) |
+| 4.57 | 2.2M | None | ai-karakter-drama | uretilen | Kimlik değişimi üzerine meyve karakterli drama | [7711091468382866721](https://www.tiktok.com/@justinbig03/video/7711091468382866721) |
+| 4.54 | 2.0M | None | ai-hayvan-hikaye | uretilen | Marcel ve Melissa adlı kedilerin kısa diyaloğu | [7712510537791327495](https://www.tiktok.com/@marcel.monsieur.c/video/7712510537791327495) |
 | 4.49 | 1.7M | 0.9 | ai-hayvan-hikaye | uretilen | A compilation of AI-generated, comedic short clips depicting a warthog and a lion interacting in surreal and a | [7703190341457071382](https://www.tiktok.com/@timelinetales55/video/7703190341457071382) |
+| 4.49 | 1.7M | None | ai-karakter-drama | uretilen | Meyve ve sebze karakterli kısa drama | [7712976644767550759](https://www.tiktok.com/@fruitsaga00/video/7712976644767550759) |
+| 4.46 | 1.6M | None | ai-karakter-drama | uretilen | Meyve ve sebze karakterli kısa drama | [7711991518281698580](https://www.tiktok.com/@ai.comedy.viedo/video/7711991518281698580) |
+| 4.42 | 1.4M | None | ai-karakter-drama | uretilen | Meyve ve sebze karakterli kısa drama | [7711698183558073622](https://www.tiktok.com/@berryflix0/video/7711698183558073622) |
+| 4.4 | 1.3M | None | ai-karakter-drama | uretilen | Mutfakta yabancı birinin varlığı üzerine meyve karakterli gizem | [7711406698451242262](https://www.tiktok.com/@nxestory/video/7711406698451242262) |
+| 4.39 | 1.3M | None | ai-hayvan-hikaye | uretilen | Yapay zekayla üretilmiş kısa hayvan komedisi | [7711691214206012703](https://www.tiktok.com/@funny.kings54/video/7711691214206012703) |
+| 4.33 | 1.0M | None | ai-karakter-drama | uretilen | Saç bantlarının değişmesiyle başlayan meyve karakterli drama | [7711276074373565718](https://www.tiktok.com/@fruitfeelings/video/7711276074373565718) |
+| 4.3 | 952.4K | None | ai-hayvan-hikaye | uretilen | Yapay zekayla üretilmiş kısa hayvan komedisi | [7712435477743160606](https://www.tiktok.com/@funny.kings54/video/7712435477743160606) |
+| 4.24 | 771.1K | None | ai-karakter-drama | uretilen | Meyve ve sebze karakterli kısa drama | [7712065678852803870](https://www.tiktok.com/@michael.cj50/video/7712065678852803870) |
+| 4.22 | 722.4K | None | ai-hayvan-hikaye | uretilen | Kedilerin sahiplenilmeden önceki hayatını hayal eden kısa mizah | [7712562211855535373](https://www.tiktok.com/@mr.whiskerzlovesyou/video/7712562211855535373) |
+| 4.2 | 677.9K | None | ai-karakter-drama | uretilen | Patlama etrafında kurulan meyve karakterli aile draması | [7710646523364691222](https://www.tiktok.com/@animajack/video/7710646523364691222) |
+| 4.18 | 645.4K | None | ai-karakter-drama | uretilen | Meyve ve sebze karakterli kısa drama | [7712804598985051413](https://www.tiktok.com/@movierecapbymon/video/7712804598985051413) |
+| 4.14 | 557.8K | None | ai-karakter-drama | uretilen | Meyve ve sebze karakterli kısa drama | [7712414264312614175](https://www.tiktok.com/@aislynn710/video/7712414264312614175) |
+| 4.05 | 416.0K | None | ai-karakter-drama | uretilen | Aile tarifi etrafında kurulan meyve karakterli drama | [7712836238843202829](https://www.tiktok.com/@lollooop/video/7712836238843202829) |
+| 4.04 | 411.8K | None | ai-hayvan-hikaye | uretilen | Dans eden sincapla kurulan kısa komedi | [7711403312855141645](https://www.tiktok.com/@user2033944170547/video/7711403312855141645) |
+| 4.03 | 398.2K | None | ai-karakter-drama | uretilen | Meyve ve sebze karakterli kısa drama | [7712041343731649822](https://www.tiktok.com/@aifurotivideo/video/7712041343731649822) |
+| 4.02 | 382.5K | None | ai-karakter-drama | uretilen | Portakal suyu temalı meyve karakterli bölüm | [7712868101167041831](https://www.tiktok.com/@fruitystories36/video/7712868101167041831) |
+| 3.99 | 345.3K | None | ai-hayvan-hikaye | uretilen | Orangutan karakterli kısa komedi | [7712112532864994573](https://www.tiktok.com/@rangotangtv/video/7712112532864994573) |
+| 3.96 | 315.1K | None | ai-karakter-drama | uretilen | Yanlış evlat edinme üzerine meyve karakterli aile draması | [7712409145118493954](https://www.tiktok.com/@fruitys67/video/7712409145118493954) |
+| 3.89 | 254.8K | None | ai-hayvan-hikaye | uretilen | Sürpriz üzerine kısa kedi komedisi | [7711746481652256022](https://www.tiktok.com/@meowginationhub/video/7711746481652256022) |
+| 3.87 | 240.7K | None | ai-karakter-drama | uretilen | Klozet kapağına yapıştırıcı sürülmesiyle başlayan aile hikâyesi | [7711033893515791647](https://www.tiktok.com/@aiveggieworld30/video/7711033893515791647) |
+| 3.84 | 213.8K | None | ai-hayvan-hikaye | uretilen | Köfte temalı kedi komedisi | [7711924410319490335](https://www.tiktok.com/@sorrel096/video/7711924410319490335) |
+| 3.82 | 202.1K | None | ai-hayvan-hikaye | uretilen | Animasyon kedi hikâyesi | [7710911616107187469](https://www.tiktok.com/@ai.cats.hub/video/7710911616107187469) |
+| 3.82 | 200.3K | None | ai-hayvan-hikaye | uretilen | Arkadaş buluşması temalı kedi komedisi | [7711917118782065933](https://www.tiktok.com/@mr.whiskerzlovesyou/video/7711917118782065933) |
+| 3.8 | 186.7K | None | ai-karakter-drama | uretilen | Meyve ve sebze karakterli kısa drama | [7712408054981004557](https://www.tiktok.com/@michael.cj50/video/7712408054981004557) |
+| 3.79 | 182.8K | None | ai-karakter-drama | uretilen | Meyve ve sebze karakterli kısa drama | [7710856343694970143](https://www.tiktok.com/@fruit.ai186/video/7710856343694970143) |
+| 3.73 | 152.4K | None | ai-karakter-drama | uretilen | Yanlış evlat edinme üzerine meyve karakterli aile draması | [7712861237616348438](https://www.tiktok.com/@fruitys67/video/7712861237616348438) |
+| 3.7 | 136.5K | None | ai-karakter-drama | uretilen | Canavar karakteri etrafında kurulan meyve draması | [7711873120524602637](https://www.tiktok.com/@hollywoodfuture/video/7711873120524602637) |
+| 3.66 | 122.8K | None | ai-karakter-drama | uretilen | Meyve ve sebze karakterli kısa drama | [7710667882622930207](https://www.tiktok.com/@wildstories704/video/7710667882622930207) |
