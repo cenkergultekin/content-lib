@@ -1,0 +1,114 @@
+"use client";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { api, type Me, type Topic } from "./lib";
+
+// ---- shell: left rail, title, test-mode bar --------------------------------------------------
+const BRAND_NAV = [["/studio/home", "Dashboard"], ["/studio/ideas", "Ideas"], ["/studio/videos", "Videos"], ["/studio/queue", "Posting queue"], ["/studio/settings", "Settings"]];
+const ADMIN_NAV = [["/studio/home", "Overview"], ["/studio/trends", "Trend radar"], ["/studio/ideas", "Ideas"], ["/studio/videos", "Videos"], ["/studio/queue", "Posting queue"], ["/studio/brands", "Brands"]];
+
+export function useMe() {
+  const [me, setMe] = useState<Me | null>(null);
+  useEffect(() => { api<Me>("/me").then(setMe).catch(() => {}); }, []);
+  return [me, setMe] as const;
+}
+
+export function Shell({ title, sub, actions, children, badge }: { title: string; sub?: string; actions?: React.ReactNode; children: (me: Me) => React.ReactNode; badge?: Record<string, number> }) {
+  const [me] = useMe();
+  const [test, setTest] = useState(false);
+  const path = usePathname();
+  const router = useRouter();
+  useEffect(() => { api<{ testMode: boolean }>("/status").then((s) => setTest(s.testMode)).catch(() => {}); }, []);
+  useEffect(() => { if (me?.user.role === "brand" && me.brand && !me.brand.setupDone && path !== "/studio/setup") router.replace("/studio/setup"); }, [me, path, router]);
+  if (!me) return <div className="empty" style={{ margin: 40 }}><span className="spin dark" /> Loading…</div>;
+  const nav = me.user.role === "admin" ? ADMIN_NAV : BRAND_NAV;
+  return <>
+    {test && <div className="testbar">Test mode: no AI or fal calls, scripts and videos are placeholders. Nothing is spent.</div>}
+    <div className="app">
+      <nav className="rail" aria-label="Screens">
+        <div className="tsmark"><i />Trend Studio</div>
+        {nav.map(([href, label]) => <Link key={href} href={href} className={path === href ? "on" : ""}>{label}{badge?.[href] ? <b>{badge[href]}</b> : null}</Link>)}
+        <div className="who">
+          <span>Signed in as <b>{me.user.role === "admin" ? "Admin" : (me.brand?.name ?? "Brand") + " (brand)"}</b></span>
+          <span>{me.user.email}</span>
+          <button onClick={async () => { await api("/logout", {}); location.href = "/studio"; }}>Sign out</button>
+        </div>
+      </nav>
+      <main>
+        <div className="top"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{actions}</div>
+        {children(me)}
+      </main>
+    </div>
+  </>;
+}
+
+// ---- small pieces -----------------------------------------------------------------------------
+export function Stage({ s }: { s: string }) {
+  const cls = ["emerging", "rising", "peaking", "declining"].includes(s) ? "st-" + s : "st-declining";
+  return <span className={"stage " + cls}>{s === "classic" ? "Classic" : s[0].toUpperCase() + s.slice(1)}</span>;
+}
+export function TopicRow({ t }: { t: Topic }) {
+  return <div className="item" style={{ gridTemplateColumns: "minmax(0,1fr) 64px" }}>
+    <div>
+      <div className="t">{t.name}</div>
+      <div className="s"><Stage s={t.stage} />{t.category}{t.markets.length ? " · " + t.markets.join(", ") : ""}{t.satire ? " · satire only" : ""}</div>
+      {t.why && <div className="s" style={{ marginTop: 2 }}>{t.why}</div>}
+    </div>
+    <div className="mom">{t.score}<small>heat</small></div>
+  </div>;
+}
+
+export function Modal({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+  useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [onClose]);
+  return <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.target === e.currentTarget && onClose()}><div>{children}</div></div>;
+}
+
+export function useToast() {
+  const [msg, setMsg] = useState("");
+  useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(""), 2600); return () => clearTimeout(t); }, [msg]);
+  return [<div key="toast" className={"toast" + (msg ? " show" : "")} role="status">{msg}</div>, setMsg] as const;
+}
+
+export function VideoPhone({ id, title, small }: { id: string; title?: string; small?: boolean }) {
+  return <div className={"phone" + (small ? " qthumb" : "")}>
+    <video src={`/api/studio/videos/${id}/file`} controls={!small} preload="metadata" playsInline muted={small} aria-label={title ?? "Video"} />
+  </div>;
+}
+
+// ---- mascot drawing (placeholder for the real 3D look), in the brand's colors ------------------
+const SHAPES: Record<string, { ears: string; beak?: boolean; feet?: boolean; nose?: boolean; whisk?: boolean; tent?: boolean; patch?: boolean; spots?: boolean }> = {
+  falcon: { ears: "tuft", beak: true }, fox: { ears: "tri", nose: true }, penguin: { ears: "none", beak: true, feet: true },
+  cat: { ears: "tri", nose: true, whisk: true }, octopus: { ears: "none", tent: true }, panda: { ears: "round", patch: true, nose: true },
+  cheetah: { ears: "round", spots: true, nose: true },
+};
+const mix = (h: string, t: number, to: number) => { const n = parseInt(h.slice(1), 16); return "#" + [n >> 16, (n >> 8) & 255, n & 255].map((c) => Math.round(c + (to - c) * t).toString(16).padStart(2, "0")).join(""); };
+const lum = (h: string) => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; };
+export function mascotSvg(animal: string, colors: string[]) {
+  const a = SHAPES[animal] ?? SHAPES.fox;
+  const [c1, c2, c3] = [colors[0] ?? "#121316", colors[1] ?? "#ffffff", colors[2] ?? "#ff6a4d"];
+  const dark = lum(c1) < 0.25, g = "g" + animal + c1.slice(1) + c2.slice(1);
+  const hi = dark ? mix(c1, 0.3, 255) : mix(c1, 0.15, 255), lo = dark ? c1 : mix(c1, 0.35, 0);
+  const patchCol = lum(c1) < 0.25 ? mix(c1, 0.45, 255) : "#1b1d22";
+  const ears = a.ears === "tri" ? `<path d="M34 40 30 12 54 32Z M86 40 90 12 66 32Z" fill="url(#${g})"/><path d="M36 34 34 20 47 31Z M84 34 86 20 73 31Z" fill="${c2}" opacity=".8"/>`
+    : a.ears === "round" ? `<circle cx="36" cy="30" r="11" fill="${a.patch ? patchCol : `url(#${g})`}"/><circle cx="84" cy="30" r="11" fill="${a.patch ? patchCol : `url(#${g})`}"/>`
+    : a.ears === "tuft" ? `<path d="M54 24q6-16 10 0q4-12 8 2" fill="url(#${g})"/>` : "";
+  const tent = a.tent ? [24, 40, 56, 72, 88].map((x) => `<path d="M${x} 86q-4 18 6 22" stroke="url(#${g})" stroke-width="10" fill="none" stroke-linecap="round"/>`).join("") : "";
+  const spots = a.spots ? [[42, 62], [78, 66], [60, 90], [46, 88], [80, 88], [66, 52]].map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${mix(c1, 0.5, 0)}"/>`).join("") : "";
+  const patch = a.patch ? `<ellipse cx="47" cy="58" rx="10" ry="12" fill="${patchCol}" transform="rotate(-20 47 58)"/><ellipse cx="73" cy="58" rx="10" ry="12" fill="${patchCol}" transform="rotate(20 73 58)"/>` : "";
+  const eye = (x: number) => `<circle cx="${x}" cy="58" r="8" fill="#fff" stroke="#0003"/><circle cx="${x + 1}" cy="59" r="5" fill="#121316"/><circle cx="${x + 3}" cy="56" r="2" fill="#fff"/>`;
+  return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="${g}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${hi}"/><stop offset="1" stop-color="${lo}"/></radialGradient></defs>
+  <ellipse cx="60" cy="110" rx="34" ry="6" fill="#0003"/>${tent}${ears}<ellipse cx="60" cy="68" rx="36" ry="40" fill="url(#${g})"/><ellipse cx="60" cy="84" rx="22" ry="20" fill="${c2}" opacity=".9"/>
+  <ellipse cx="46" cy="44" rx="10" ry="6" fill="#fff" opacity=".25"/>${spots}${patch}${eye(47)}${eye(71)}
+  ${a.beak ? `<path d="M54 68h12l-6 9z" fill="${c3}"/>` : ""}${a.nose ? `<ellipse cx="60" cy="70" rx="4" ry="3" fill="#1b1d22"/>` : ""}
+  <path d="M34 94q26 10 52 0l-2 7q-24 8-48 0z" fill="${c3}"/>
+  ${a.whisk ? '<path d="M30 70h18M30 76h18M72 70h18M72 76h18" stroke="#9a9ea7" stroke-width="1.5"/>' : ""}${a.feet ? `<ellipse cx="48" cy="106" rx="8" ry="4" fill="${c3}"/><ellipse cx="72" cy="106" rx="8" ry="4" fill="${c3}"/>` : ""}</svg>`;
+}
+const OTHER: Record<string, string> = {
+  own: '<svg viewBox="0 0 120 120"><rect x="22" y="22" width="76" height="76" rx="18" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="8 7" opacity=".5"/><path d="M60 44v32M44 60h32" stroke="currentColor" stroke-width="6" stroke-linecap="round" opacity=".7"/></svg>',
+  none: '<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="34" fill="none" stroke="currentColor" stroke-width="5" opacity=".45"/><path d="M36 84 84 36" stroke="currentColor" stroke-width="5" opacity=".45"/></svg>',
+};
+export function MascotArt({ kind, animal, colors, className }: { kind: string; animal: string; colors: string[]; className?: string }) {
+  const html = kind === "animal" ? mascotSvg(animal, colors) : OTHER[kind] ?? OTHER.none;
+  return <div className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+}

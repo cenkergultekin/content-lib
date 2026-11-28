@@ -1,0 +1,283 @@
+// Trend Studio: the brand-facing product (accounts, brand setup, dashboard, posting queue).
+// Storage is one JSON file under veri/ (gitignored). No fal calls happen in this file.
+import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { BACKEND_ROOT, TRENDS_DIR } from "../config.mjs";
+import { SABLONLAR } from "./sablonlar";
+
+export const newId = (p: string) => p + "_" + randomBytes(6).toString("hex");
+export const DB_PATH = resolve(BACKEND_ROOT, process.env.STUDIO_DB || "veri/studio/db.json");
+
+export type Role = "admin" | "brand";
+export type User = { id: string; email: string; role: Role; brandId: string | null; hash: string; salt: string };
+export type Mascot = { kind: "animal" | "own" | "none"; animal: string; desc: string };
+export type Brand = {
+  id: string; name: string; logo: string; colors: string[]; tones: string[]; markets: string[];
+  cats: string[]; never: string; fallback: boolean; ctops: string[]; fmts: string[]; autoFmt: boolean;
+  mascot: Mascot; styles: Record<string, boolean>; pmode: "safe" | "medium" | "danger";
+  perDay: number; days: string[]; setupDone: boolean; createdAt: string;
+};
+export type QueueItem = {
+  id: string; brandId: string; title: string; account: string; when: string; videoId?: string;
+  status: "wait" | "sched" | "live"; caption: string; edited: boolean; sample: boolean;
+};
+export type IdeaTopic = { label: string; about: string; kind: "news" | "story"; tier: "allow" | "satire_only"; markets: string[];
+  source: string; category: string; stage: string; score: number; classic: boolean };
+export type Idea = {
+  id: string; brandId: string; topic: IdeaTopic; formatId: string; style: string;
+  status: "suggested" | "writing" | "written" | "skipped" | "failed" | "dismissed"; error?: string;
+  estimate?: { llmUsd: number; model: string }; pkg?: unknown; llmUsd?: number | null; createdAt: string;
+};
+export type Video = {
+  id: string; brandId: string; ideaId: string; title: string; status: "making" | "ready" | "failed" | "approved";
+  step: string; error?: string; estUsd: number; file?: string; postText: string; satire: boolean; account: string; createdAt: string;
+};
+type Db = { users: User[]; brands: Brand[]; queue: QueueItem[]; ideas: Idea[]; videos: Video[]; sessions: Record<string, { userId: string; at: string }> };
+
+// ---- options shown in brand setup -------------------------------------------------------
+// Each brand category maps to categories (and optionally markets / tiers) in the scored topic data.
+export const CATEGORIES = [
+  { k: "Big Tech", d: "AI, gadgets, tech CEOs", data: ["technology"] },
+  { k: "Football", d: "Matches, transfers, managers", data: ["sports"] },
+  { k: "Turkish series", d: "Dizi finales, couples, cliffhangers", data: ["screen"], markets: ["TR"] },
+  { k: "US TV", d: "Reality shows, finales, late night", data: ["screen"], markets: ["US"] },
+  { k: "Music", d: "Album drops, tours, fan wars", data: ["music"] },
+  { k: "Celebrity", d: "Red carpets, couples, feuds", data: ["celebrity"] },
+  { k: "Gaming", d: "Launches, streamers, esports", data: ["games"] },
+  { k: "Memes", d: "Pure internet culture", data: ["humor"] },
+  { k: "US politics", d: "Debates, gaffes. Satire only", data: ["current"], markets: ["US"], flag: "Satire only" },
+  { k: "Money & crypto", d: "Markets, coins, hype", data: ["business"] },
+] as const;
+
+const GROUPS: Record<string, string> = {
+  "hayvan hikayesi": "Animal stories", "karakter dramı": "Character drama", "hamam böceği": "Cockroach",
+  "absürt": "Absurd", "oyun reklamı": "Game-ad parody", "insanlı": "With people",
+};
+// English names for Cenker's 20 templates (backend/lib/sablonlar.ts stays the source of truth).
+const EN: Record<string, [string, string]> = {
+  "ai-hayvan-hikaye": ["Emotional animal story", "Small animals go from hard times to a happy ending"],
+  "hayvan-pembe-dizi": ["Animal soap opera", "Animals in a dramatic love-and-betrayal series"],
+  "hayvan-girisim": ["Animal startup", "Animals build a business from nothing"],
+  "hayvan-aksiyon": ["Animal action parody", "Movie-style action scenes starring animals"],
+  "hayvan-spor": ["Animal sports", "Animals playing a big match"],
+  "vahsi-yasam": ["Wildlife drama", "Nature-documentary drama with a twist"],
+  "ai-karakter-drama": ["Food melodrama", "Fruit or food characters in a soap opera"],
+  "yemek-intikam": ["Food revenge", "A food character gets its revenge"],
+  "obje-tuhaf-dert": ["Objects with odd problems", "Everyday objects complain about their life"],
+  "imparatorluk-montaji": ["Empire montage", "Rise of an empire in quick cuts"],
+  "patron-darbesi": ["Boss takeover", "Office power struggle with a twist"],
+  "hamam-baskin": ["Cockroach raid", "Disaster hits, one small survivor walks out"],
+  "hamam-dugun": ["Cockroach wedding", "An over-the-top cockroach celebration"],
+  "ai-absurd-surreal": ["Absurd surreal", "Dreamlike scenes that make no sense, on purpose"],
+  "minyatur-dunya": ["Miniature world", "Tiny-scale scenes of big events"],
+  "hibrit-yaratik": ["Hybrid creature", "Two animals or objects merged into one"],
+  "oyun-strateji": ["Strategy game ad", "Fake mobile-game ad with a strategy choice"],
+  "oyun-yanlis-secim": ["Wrong-choice game ad", "Fake game ad where the obvious choice fails"],
+  "insan-skec": ["Family sketch", "Short family comedy sketch"],
+  "egitici-animasyon": ["3D explainer", "Voiceover and 3D animation that explains something"],
+};
+export function formats() {
+  return SABLONLAR.map((s) => ({ id: s.id, name: EN[s.id]?.[0] ?? s.etiket, d: EN[s.id]?.[1] ?? s.kalip,
+    group: GROUPS[s.grup] ?? s.grup, seconds: s.sure, captions: s.altyazi, people: s.insan }));
+}
+export const CLASSIC_TOPICS = ["Betrayal and revenge", "Cheating partner", "Hidden family secret", "Rags to riches",
+  "Inheritance fight", "Underdog wins", "Office rivalry", "First date gone wrong"];
+export const ANIMALS = ["falcon", "fox", "penguin", "cat", "octopus", "panda", "cheetah"];
+export const STYLES = ["prop", "punch", "meta", "mascot"];
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+// ---- storage ------------------------------------------------------------------------------
+let cache: Db | null = null;
+const hashPw = (pw: string, salt: string) => scryptSync(pw, salt, 32).toString("hex");
+const id = (p: string) => p + "_" + randomBytes(6).toString("hex");
+
+function newBrand(name: string): Brand {
+  return { id: id("brand"), name, logo: "", colors: ["#121316", "#ffffff", "#ff6a4d"], tones: [], markets: ["US", "TR"],
+    cats: [], never: "", fallback: true, ctops: CLASSIC_TOPICS.filter((t) => t !== "Cheating partner"), fmts: [],
+    autoFmt: true, mascot: { kind: "animal", animal: "falcon", desc: "" },
+    styles: { prop: true, punch: true, meta: true, mascot: true }, pmode: "safe", perDay: 2,
+    days: DAYS.slice(0, 6), setupDone: false, createdAt: new Date().toISOString() };
+}
+function user(email: string, pw: string, role: Role, brandId: string | null): User {
+  const salt = randomBytes(8).toString("hex");
+  return { id: id("user"), email, role, brandId, salt, hash: hashPw(pw, salt) };
+}
+function seed(): Db {
+  const fal = newBrand("fal");
+  const sample = (title: string, account: string, when: string, status: QueueItem["status"], caption: string): QueueItem =>
+    ({ id: id("post"), brandId: fal.id, title, account, when, status, caption, edited: false, sample: true });
+  return {
+    users: [user("admin@trendstudio.app", "demo1234", "admin", null), user("brand@fal.ai", "demo1234", "brand", fal.id)],
+    brands: [fal],
+    queue: [
+      sample("Food melodrama: keynote edition", "@bigtech.daily", "Today 18:30", "wait", "Three keynotes, one jacket. At this point it has its own calendar. #ai #tech #madewithfal"),
+      sample("Cockroach raid: 95th-minute keeper", "@footy.loop", "Today 21:15", "wait", "95th minute. Everyone panics. The keeper just walks out of the smoke. #football #lastminute"),
+      sample("Boss takeover: demo day", "@bigtech.daily", "Yesterday 12:00", "live", "When the demo works on the first try. #tech"),
+    ],
+    ideas: [], videos: [],
+    sessions: {},
+  };
+}
+export async function db(): Promise<Db> {
+  if (cache) return cache;
+  try { cache = JSON.parse(await readFile(DB_PATH, "utf8")) as Db; }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    cache = seed(); await save();
+  }
+  cache!.ideas ??= []; cache!.videos ??= [];
+  return cache!;
+}
+// Saves run one after another (jobs save while requests do), each through a temp file.
+let chain: Promise<void> = Promise.resolve();
+export function save(): Promise<void> {
+  chain = chain.then(async () => {
+    await mkdir(dirname(DB_PATH), { recursive: true });
+    const tmp = DB_PATH + "." + randomBytes(4).toString("hex") + ".tmp";
+    await writeFile(tmp, JSON.stringify(cache, null, 2));
+    await rename(tmp, DB_PATH);
+  }).catch((e) => console.error("studio save failed:", (e as Error).message));
+  return chain;
+}
+
+// ---- auth ---------------------------------------------------------------------------------
+export async function login(email: string, pw: string) {
+  const d = await db();
+  const u = d.users.find((x) => x.email.toLowerCase() === email.trim().toLowerCase());
+  if (!u) return null;
+  const a = Buffer.from(hashPw(pw, u.salt), "hex"), b = Buffer.from(u.hash, "hex");
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  const token = randomBytes(24).toString("hex");
+  d.sessions[token] = { userId: u.id, at: new Date().toISOString() };
+  await save();
+  return { token, user: u };
+}
+export async function signup(email: string, pw: string, brandName: string) {
+  const d = await db();
+  if (d.users.some((x) => x.email.toLowerCase() === email.trim().toLowerCase())) return null;
+  const b = newBrand(brandName.trim() || "My brand");
+  d.brands.push(b);
+  d.users.push(user(email.trim(), pw, "brand", b.id));
+  await save();
+  return login(email, pw);
+}
+export async function logout(token: string) { const d = await db(); delete d.sessions[token]; await save(); }
+export async function sessionUser(token: string | null) {
+  if (!token) return null;
+  const d = await db();
+  const s = d.sessions[token];
+  return s ? d.users.find((u) => u.id === s.userId) ?? null : null;
+}
+export const publicUser = (u: User) => ({ email: u.email, role: u.role, brandId: u.brandId });
+
+// ---- brand setup --------------------------------------------------------------------------
+const str = (v: unknown, max = 200) => (typeof v === "string" ? v.slice(0, max) : "");
+const list = (v: unknown, allowed?: readonly string[]) =>
+  Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === "string" && (!allowed || allowed.includes(x))))] : [];
+export function cleanBrand(old: Brand, p: Record<string, unknown>): Brand {
+  const fmtIds = SABLONLAR.map((s) => s.id);
+  const m = (p.mascot ?? {}) as Record<string, unknown>;
+  const kind = ["animal", "own", "none"].includes(m.kind as string) ? (m.kind as Mascot["kind"]) : old.mascot.kind;
+  const logo = str(p.logo, 400_000);
+  return {
+    ...old,
+    name: str(p.name, 60).trim() || old.name,
+    logo: logo.startsWith("data:image/") || logo === "" ? logo : old.logo,
+    colors: list(p.colors).filter((c) => /^#[0-9a-f]{6}$/i.test(c)).slice(0, 3).concat(old.colors).slice(0, 3),
+    tones: list(p.tones, ["Witty", "Nerdy", "Bold", "Wholesome", "Chaotic", "Premium"]),
+    markets: list(p.markets, ["US", "TR"]),
+    cats: list(p.cats, CATEGORIES.map((c) => c.k)),
+    never: str(p.never, 300),
+    fallback: Boolean(p.fallback),
+    ctops: list(p.ctops, CLASSIC_TOPICS),
+    fmts: list(p.fmts, fmtIds),
+    autoFmt: Boolean(p.autoFmt),
+    mascot: { kind, animal: ANIMALS.includes(m.animal as string) ? (m.animal as string) : old.mascot.animal, desc: str(m.desc, 300) },
+    styles: Object.fromEntries(STYLES.map((k) => [k, Boolean((p.styles as Record<string, unknown> | undefined)?.[k])])),
+    pmode: ["safe", "medium", "danger"].includes(p.pmode as string) ? (p.pmode as Brand["pmode"]) : old.pmode,
+    perDay: Math.min(5, Math.max(1, Math.round(Number(p.perDay) || old.perDay))),
+    days: list(p.days, DAYS),
+    setupDone: old.setupDone || Boolean(p.setupDone),
+  };
+}
+
+// ---- real topics for the dashboard --------------------------------------------------------
+type Scored = { id: string; canonical: string; label: string; about?: string; category: string; tier: string;
+  stage: string; score: number; markets: string[]; reasons: string[] };
+export async function topicsFor(b: Brand) {
+  const dir = process.env.STUDIO_TOPICS_DIR ? resolve(BACKEND_ROOT, process.env.STUDIO_TOPICS_DIR) : resolve(TRENDS_DIR, "topic-brain-pilot");
+  let rows: Scored[] = [], generatedAt: string | null = null;
+  try {
+    rows = (await readFile(resolve(dir, "scored-topics.ndjson"), "utf8")).split("\n").filter(Boolean).map((l) => JSON.parse(l));
+    generatedAt = JSON.parse(await readFile(resolve(dir, "momentum-summary.json"), "utf8")).generatedAt ?? null;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    return { available: false, generatedAt, topics: [] };
+  }
+  const never = b.never.toLowerCase().split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
+  const out = [];
+  for (const r of rows) {
+    if (r.tier === "skip" || !["emerging", "rising", "peaking"].includes(r.stage)) continue;
+    const name = r.canonical || r.label;
+    if (never.some((w) => name.toLowerCase().includes(w) || (r.about ?? "").toLowerCase().includes(w))) continue;
+    const cat = CATEGORIES.find((c) => b.cats.includes(c.k) && (c.data as readonly string[]).includes(r.category) &&
+      (!("markets" in c) || c.markets.some((m) => r.markets.includes(m))) &&
+      r.markets.some((m) => b.markets.includes(m)));
+    if (!cat) continue;
+    out.push({ id: r.id, name, about: r.about ?? "", category: cat.k, stage: r.stage, score: r.score,
+      satire: r.tier === "satire_only" || cat.k === "US politics", markets: r.markets.filter((m) => ["US", "TR"].includes(m)),
+      why: r.reasons?.[0] ?? "" });
+  }
+  out.sort((a, b2) => b2.score - a.score);
+  return { available: true, generatedAt, topics: out.slice(0, 30) };
+}
+
+// Our own niche accounts (placeholder handles until the real accounts exist).
+export const ACCOUNTS: Record<string, string> = { "Big Tech": "@bigtech.daily", Football: "@footy.loop", "Turkish series": "@dizi.loop",
+  "US TV": "@tv.tea", Music: "@drop.daily", Celebrity: "@celeb.loop", Gaming: "@gg.daily", Memes: "@meme.loop",
+  "US politics": "@satire.desk", "Money & crypto": "@money.loop", Classic: "@story.loop" };
+
+// Next free posting slot for a brand, from its days and videos-per-day.
+const SLOT_TIMES = ["12:00", "15:00", "18:30", "21:00", "23:00"];
+export function nextSlot(b: Brand, taken: string[]) {
+  const now = new Date();
+  for (let d = 0; d < 21; d++) {
+    const day = new Date(now.getTime() + d * 86400000);
+    const name = DAYS[(day.getDay() + 6) % 7];
+    if (!b.days.includes(name)) continue;
+    for (const t of SLOT_TIMES.slice(0, b.perDay)) {
+      const [h, m] = t.split(":").map(Number);
+      const at = new Date(day); at.setHours(h, m, 0, 0);
+      if (at <= now) continue;
+      const label = (d === 0 ? "Today" : d === 1 ? "Tomorrow" : at.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })) + " " + t;
+      if (!taken.includes(label)) return label;
+    }
+  }
+  return "Unscheduled";
+}
+
+// Free idea suggestions: the hottest matching topics, each paired with one of the brand's formats in rotation,
+// and brand styles in rotation. The real fit score comes from the script writer when the idea is written.
+export async function suggestIdeas(b: Brand, n = 6): Promise<Idea[]> {
+  const d = await db();
+  const { topics } = await topicsFor(b);
+  const used = new Set(d.ideas.filter((i) => i.brandId === b.id && i.status !== "dismissed").map((i) => i.topic.label.toLowerCase()));
+  const picks: IdeaTopic[] = topics.filter((t) => !used.has(t.name.toLowerCase())).slice(0, n).map((t) => ({
+    label: t.name, about: t.about, kind: "news", tier: t.satire ? "satire_only" : "allow", markets: t.markets,
+    source: "scored-topics " + t.id, category: t.category, stage: t.stage, score: t.score, classic: false }));
+  if (picks.length < 3 && b.fallback) {
+    for (const c of b.ctops.filter((c) => !used.has(c.toLowerCase())).slice(0, 3 - picks.length)) {
+      picks.push({ label: c, about: "A classic story people always watch.", kind: "story", tier: "allow", markets: b.markets,
+        source: "classic", category: "Classic", stage: "classic", score: 0, classic: true });
+    }
+  }
+  const fmts = b.fmts.length ? b.fmts : formats().map((f) => f.id);
+  const styles = Object.entries(b.styles).filter(([k, on]) => on && (k !== "mascot" || b.mascot.kind !== "none")).map(([k]) => k);
+  const start = d.ideas.filter((i) => i.brandId === b.id).length;
+  const ideas = picks.map((t, i): Idea => ({ id: newId("idea"), brandId: b.id, topic: t, formatId: fmts[(start + i) % fmts.length],
+    style: styles.length ? styles[(start + i) % styles.length] : "prop", status: "suggested", createdAt: new Date().toISOString() }));
+  d.ideas.unshift(...ideas);
+  await save();
+  return ideas;
+}

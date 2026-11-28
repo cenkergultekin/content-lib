@@ -1,0 +1,230 @@
+// /api/studio/* : Trend Studio (brand product) API. Auth is a session cookie.
+import { createReadStream, existsSync, statSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import nodePath from "node:path";
+import { Readable } from "node:stream";
+import { ACCOUNTS, ANIMALS, CATEGORIES, CLASSIC_TOPICS, cleanBrand, db, formats, login, logout, newId, nextSlot, publicUser, save,
+  sessionUser, signup, suggestIdeas, topicsFor, type Brand, type Idea, type User, type Video } from "../../lib/studio";
+import { FAKE, OUT_DIR, STUDIO_MODEL, makeVideo, mascotName, suggestMascots, writeEstimate, writeScript } from "../../lib/studio-make";
+import type { BrandStyle, PromptPackage } from "../../lib/prompt-agent";
+import { anahtar } from "../../lib/env";
+import { TRENDS_DIR } from "../../config.mjs";
+
+const COOKIE = "ts_session";
+const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
+  Response.json(data, { status, headers: { "cache-control": "no-store", ...headers } });
+const tokenOf = (r: Request) => r.headers.get("cookie")?.match(new RegExp(COOKIE + "=([a-f0-9]+)"))?.[1] ?? null;
+const setCookie = (token: string, maxAge: number) =>
+  `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
+async function body(r: Request) { try { return (await r.json()) as Record<string, unknown>; } catch { return {}; } }
+
+export async function studio(request: Request, path: string): Promise<Response> {
+  const route = request.method + " " + path.replace(/^\/api\/studio/, "");
+  if (route === "POST /login") {
+    const b = await body(request);
+    const res = await login(String(b.email ?? ""), String(b.password ?? ""));
+    if (!res) return json({ error: "Wrong email or password." }, 401);
+    return json({ user: publicUser(res.user) }, 200, { "set-cookie": setCookie(res.token, 60 * 60 * 24 * 14) });
+  }
+  if (route === "POST /signup") {
+    const b = await body(request);
+    const email = String(b.email ?? ""), pw = String(b.password ?? "");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || pw.length < 6) return json({ error: "Use a valid email and a password of 6+ characters." }, 400);
+    const res = await signup(email, pw, String(b.brand ?? ""));
+    if (!res) return json({ error: "That email already has an account." }, 409);
+    return json({ user: publicUser(res.user) }, 200, { "set-cookie": setCookie(res.token, 60 * 60 * 24 * 14) });
+  }
+  if (route === "GET /options") return json({ categories: CATEGORIES, formats: formats(), classicTopics: CLASSIC_TOPICS, animals: ANIMALS });
+
+  const token = tokenOf(request);
+  const u = await sessionUser(token);
+  if (route === "POST /logout") {
+    if (token) await logout(token);
+    return json({ ok: true }, 200, { "set-cookie": setCookie("", 0) });
+  }
+  if (!u) return json({ error: "Please sign in." }, 401);
+  const d = await db();
+  const brandOf = (x: User, id?: string | null) => d.brands.find((b) => b.id === (x.role === "admin" ? id ?? x.brandId : x.brandId));
+
+  if (route === "GET /me") return json({ user: publicUser(u), brand: brandOf(u) ?? null });
+
+  if (route === "GET /brand" || route === "POST /brand") {
+    const id = new URL(request.url).searchParams.get("id");
+    const brand = brandOf(u, id);
+    if (!brand) return json({ error: "No brand." }, 404);
+    if (request.method === "GET") return json({ brand });
+    const next = cleanBrand(brand, await body(request));
+    Object.assign(brand, next);
+    await save();
+    return json({ brand });
+  }
+
+  if (route === "GET /dashboard") {
+    const brand = brandOf(u, new URL(request.url).searchParams.get("id"));
+    if (!brand) return json({ error: "No brand." }, 404);
+    const queue = d.queue.filter((q) => q.brandId === brand.id);
+    const vids = d.videos.filter((v) => v.brandId === brand.id);
+    return json({ brand, topics: await topicsFor(brand),
+      counts: { wait: queue.filter((q) => q.status === "wait").length, sched: queue.filter((q) => q.status === "sched").length,
+        live: queue.filter((q) => q.status === "live").length, perWeek: brand.perDay * brand.days.length,
+        making: vids.filter((v) => v.status === "making").length, ready: vids.filter((v) => v.status === "ready").length,
+        ideas: d.ideas.filter((i) => i.brandId === brand.id && ["suggested", "written"].includes(i.status)).length },
+      queue: queue.slice(0, 40), mascot: mascotName(brand) });
+  }
+
+  if (route === "GET /queue") {
+    const items = d.queue.filter((q) => u.role === "admin" || q.brandId === u.brandId)
+      .map((q) => ({ ...q, brand: d.brands.find((b) => b.id === q.brandId)?.name ?? "" }));
+    return json({ items });
+  }
+  const post = route.match(/^POST \/queue\/(post_[a-f0-9]+)\/(caption|approve)$/);
+  if (post) {
+    const item = d.queue.find((q) => q.id === post[1] && (u.role === "admin" || q.brandId === u.brandId));
+    if (!item) return json({ error: "Not found." }, 404);
+    if (item.status !== "wait") return json({ error: "Only posts waiting for approval can change." }, 409);
+    if (post[2] === "caption") {
+      const caption = String((await body(request)).caption ?? "").trim().slice(0, 2200);
+      if (!caption) return json({ error: "Caption can't be empty." }, 400);
+      if (caption !== item.caption) { item.caption = caption; item.edited = true; }
+    } else item.status = "sched";
+    await save();
+    return json({ item });
+  }
+
+  if (route === "GET /status") {
+    return json({ testMode: FAKE, falKey: Boolean(anahtar("FAL_KEY")), model: STUDIO_MODEL });
+  }
+
+  if (route === "GET /balance") {
+    if (u.role !== "admin") return json({ error: "Admins only." }, 403);
+    if (FAKE || !anahtar("FAL_KEY")) return json({ balance: null, reason: FAKE ? "test mode" : "no FAL_KEY" });
+    const r = await fetch("https://api.fal.ai/v1/account/billing?expand=credits", { headers: { Authorization: `Key ${anahtar("FAL_KEY")}` } }).catch(() => null);
+    if (!r?.ok) return json({ balance: null, reason: "fal billing not reachable" });
+    const c = (await r.json()).credits ?? {};
+    return json({ balance: c.current_balance ?? null, currency: c.currency ?? "USD" });
+  }
+
+  if (route === "POST /mascot/suggest") {
+    const text = String((await body(request)).text ?? "").slice(0, 300);
+    if (!text.trim()) return json({ error: "Write a website or a few words." }, 400);
+    try { return json(await suggestMascots(text, ANIMALS)); }
+    catch (e) { return json({ error: "Suggestion failed: " + (e as Error).message.slice(0, 160) }, 502); }
+  }
+
+  // ---- ideas -------------------------------------------------------------------------------
+  const brandParam = () => brandOf(u, new URL(request.url).searchParams.get("brand"));
+  const ideaView = (i: Idea) => {
+    const pkg = i.pkg as PromptPackage | undefined;
+    return { ...i, pkg: undefined, fmt: formats().find((f) => f.id === i.formatId) ?? null,
+      script: pkg ? { title: pkg.idea?.title, logline: pkg.idea?.logline, hook: pkg.idea?.hook, fit: pkg.fit, safety: pkg.safety,
+        shots: pkg.shots?.map((x) => ({ n: x.n, beat: x.beat, action: x.action, start: x.start_s, end: x.end_s })) ?? [],
+        captions: pkg.caption?.lines ?? [], brand: pkg.brand, postText: pkg.post_text, mediaUsd: pkg.estimated_media_usd,
+        seconds: pkg.clip?.seconds, warnings: pkg.warnings ?? [], video: pkg.route?.video_model } : null,
+    };
+  };
+  if (route === "GET /ideas") {
+    const brandId = new URL(request.url).searchParams.get("brand");
+    const list = d.ideas.filter((i) => i.status !== "dismissed" && (u.role === "admin" ? !brandId || i.brandId === brandId : i.brandId === u.brandId));
+    return json({ ideas: list.map((i) => ({ ...ideaView(i), brand: d.brands.find((b) => b.id === i.brandId)?.name ?? "",
+      videoId: d.videos.find((v) => v.ideaId === i.id)?.id ?? null })) });
+  }
+  if (route === "POST /ideas/suggest") {
+    const b = brandParam();
+    if (!b) return json({ error: "No brand." }, 404);
+    if (!b.cats.length && !b.fallback) return json({ error: "Pick at least one topic in Settings first." }, 400);
+    const made = await suggestIdeas(b);
+    return json({ added: made.length });
+  }
+  const ideaAct = route.match(/^POST \/ideas\/(idea_[a-f0-9]+)\/(estimate|write|dismiss|make)$/);
+  if (ideaAct) {
+    const idea = d.ideas.find((i) => i.id === ideaAct[1] && (u.role === "admin" || i.brandId === u.brandId));
+    if (!idea) return json({ error: "Not found." }, 404);
+    const b = d.brands.find((x) => x.id === idea.brandId)!;
+    const style = ({ prop: "prop", punch: "punchline", meta: "meta", mascot: "mascot" } as Record<string, BrandStyle>)[idea.style] ?? null;
+    const topic = { label: idea.topic.label, about: idea.topic.about, kind: idea.topic.kind, tier: idea.topic.tier, markets: idea.topic.markets, source: idea.topic.source };
+    if (ideaAct[2] === "dismiss") { idea.status = "dismissed"; await save(); return json({ ok: true }); }
+    if (ideaAct[2] === "estimate") {
+      idea.estimate = writeEstimate(topic, idea.formatId, b, style); await save();
+      return json({ estimate: idea.estimate, testMode: FAKE });
+    }
+    if (ideaAct[2] === "write") {
+      if (!(await body(request)).confirm) return json({ error: "Confirm the cost first." }, 400);
+      if (idea.status === "writing") return json({ error: "Already writing." }, 409);
+      idea.status = "writing"; idea.error = undefined; await save();
+      try {
+        const pkg = await writeScript(topic, idea.formatId, b, style);
+        idea.pkg = pkg; idea.llmUsd = pkg.llm?.usage?.cost ?? null;
+        idea.status = pkg.status === "skipped" ? "skipped" : "written";
+        if (pkg.status === "skipped") idea.error = pkg.safety?.reason || "The writer skipped this topic.";
+      } catch (e) { idea.status = "failed"; idea.error = (e as Error).message.slice(0, 300); }
+      await save();
+      return json({ idea: ideaView(idea) });
+    }
+    // make video
+    const pkg = idea.pkg as PromptPackage | undefined;
+    if (!pkg || idea.status !== "written") return json({ error: "Write the script first." }, 400);
+    if (!(await body(request)).confirm) return json({ error: "Confirm the cost first." }, 400);
+    if (d.videos.some((v) => v.ideaId === idea.id && v.status === "making")) return json({ error: "Already making this video." }, 409);
+    const v: Video = { id: newId("vid"), brandId: b.id, ideaId: idea.id, title: pkg.idea?.title || idea.topic.label, status: "making",
+      step: "queued", estUsd: pkg.estimated_media_usd ?? 0, postText: pkg.post_text ?? "", satire: pkg.safety?.tier === "satire_only",
+      account: ACCOUNTS[idea.topic.category] ?? "@trendstudio", createdAt: new Date().toISOString() };
+    d.videos.unshift(v); await save();
+    const dir = nodePath.join(OUT_DIR, v.id);
+    makeVideo(pkg, dir, (step) => { v.step = step; void save(); })
+      .then((file) => { v.file = file; v.status = "ready"; })
+      .catch((e) => { v.status = "failed"; v.error = (e as Error).message.slice(0, 300); })
+      .finally(() => void save());
+    return json({ video: v });
+  }
+
+  // ---- videos ------------------------------------------------------------------------------
+  if (route === "GET /videos") {
+    const list = d.videos.filter((v) => u.role === "admin" || v.brandId === u.brandId);
+    return json({ videos: list.map((v) => ({ ...v, file: undefined, hasFile: Boolean(v.file && existsSync(v.file)),
+      brand: d.brands.find((b) => b.id === v.brandId)?.name ?? "" })) });
+  }
+  const vidAct = route.match(/^(GET|POST) \/videos\/(vid_[a-f0-9]+)\/(file|approve|discard)$/);
+  if (vidAct) {
+    const v = d.videos.find((x) => x.id === vidAct[2] && (u.role === "admin" || x.brandId === u.brandId));
+    if (!v) return json({ error: "Not found." }, 404);
+    if (vidAct[3] === "file" && vidAct[1] === "GET") {
+      if (!v.file || !existsSync(v.file)) return json({ error: "No file." }, 404);
+      const size = statSync(v.file).size;
+      const range = request.headers.get("range")?.match(/bytes=(\d*)-(\d*)/);
+      if (range) {
+        const start = range[1] ? Number(range[1]) : 0, end = range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+        return new Response(Readable.toWeb(createReadStream(v.file, { start, end })) as ReadableStream, { status: 206, headers: {
+          "content-type": "video/mp4", "content-range": `bytes ${start}-${end}/${size}`, "accept-ranges": "bytes", "content-length": String(end - start + 1) } });
+      }
+      return new Response(new Uint8Array(await readFile(v.file)), { headers: { "content-type": "video/mp4", "accept-ranges": "bytes", "content-length": String(size) } });
+    }
+    if (vidAct[1] !== "POST") return json({ error: "Not found." }, 404);
+    if (vidAct[3] === "discard") { d.videos = d.videos.filter((x) => x !== v); await save(); return json({ ok: true }); }
+    if (v.status !== "ready") return json({ error: "Only finished videos can be approved." }, 409);
+    const b = d.brands.find((x) => x.id === v.brandId)!;
+    const needsOk = b.pmode === "safe" || (b.pmode === "medium" && v.satire);
+    const when = nextSlot(b, d.queue.filter((q) => q.brandId === b.id).map((q) => q.when));
+    d.queue.unshift({ id: newId("post"), brandId: b.id, title: v.title, account: v.account, when, videoId: v.id,
+      status: needsOk ? "wait" : "sched", caption: v.postText, edited: false, sample: false });
+    v.status = "approved"; await save();
+    return json({ ok: true, needsOk, when });
+  }
+
+  // ---- admin: all trending topics ------------------------------------------------------------
+  if (route === "GET /trends") {
+    if (u.role !== "admin") return json({ error: "Admins only." }, 403);
+    const all: Brand = { ...(d.brands[0]), cats: CATEGORIES.map((c) => c.k), markets: ["US", "TR"], never: "" };
+    const t = await topicsFor(all);
+    let summary = null;
+    try { summary = JSON.parse(await readFile(nodePath.join(TRENDS_DIR, "topic-brain-pilot", "momentum-summary.json"), "utf8")).byStage ?? null; } catch { /* optional */ }
+    return json({ ...t, byStage: summary });
+  }
+
+  if (route === "GET /brands") {
+    if (u.role !== "admin") return json({ error: "Admins only." }, 403);
+    return json({ brands: d.brands.map((b) => ({ id: b.id, name: b.name, cats: b.cats, pmode: b.pmode, perWeek: b.perDay * b.days.length, mascot: mascotName(b),
+      videos: d.videos.filter((v) => v.brandId === b.id).length,
+      setupDone: b.setupDone, waiting: d.queue.filter((q) => q.brandId === b.id && q.status === "wait").length })) });
+  }
+  return json({ error: "Not found." }, 404);
+}

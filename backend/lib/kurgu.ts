@@ -1,7 +1,14 @@
 // Template kurgusu (ffmpeg, ücretsiz): altyazılı template'lerde altyazı, altyazısızlarda varyant olarak yavaş çekim siyah-beyaz son.
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 
-const FONT = "C\\:/Windows/Fonts/arialbd.ttf";
+// Kalın font: CAPTION_FONT ile verilebilir; yoksa işletim sistemine göre ilk bulunan (Windows, macOS, Linux).
+const FONT = (() => {
+  const aday = [process.env.CAPTION_FONT, "C:/Windows/Fonts/arialbd.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+    "/Library/Fonts/Arial Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"].filter(Boolean) as string[];
+  const f = aday.find((x) => existsSync(x)) ?? aday[0];
+  return f.replace(/^([A-Za-z]):/, "$1\\:");
+})();
 export type Satir = [bas: number, son: number, metin: string];
 
 const kacis = (t: string) => t.replace(/\\/g, "\\\\").replace(/'/g, "\u2019").replace(/:/g, "\\:").replace(/%/g, "\\%");
