@@ -14,7 +14,7 @@ async function proxy(request: Request) {
 
   const target = backendUrl(url.pathname + url.search);
   const headers = new Headers();
-  for (const key of ["accept", "content-type", "range", "sec-fetch-site"]) {
+  for (const key of ["accept", "content-type", "range", "sec-fetch-site", "cookie"]) {
     const value = request.headers.get(key);
     if (value) headers.set(key, value);
   }
@@ -24,7 +24,7 @@ async function proxy(request: Request) {
       cache: "no-store", redirect: "manual", duplex: "half", signal: request.signal };
     const upstream = await fetch(target, options);
     const forwarded = new Headers();
-    for (const key of ["content-type", "content-length", "content-range", "accept-ranges", "cache-control", "location"]) {
+    for (const key of ["content-type", "content-range", "accept-ranges", "content-length", "cache-control", "location", "set-cookie"]) {
       const value = upstream.headers.get(key);
       if (value) forwarded.set(key, value);
     }

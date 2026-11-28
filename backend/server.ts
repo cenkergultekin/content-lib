@@ -10,6 +10,7 @@ import { GET as productions, POST as produce } from "./routes/uret/route";
 import { GET as readBrain, POST as writeBrain } from "./routes/beyin/[tur]/route";
 import { GET as video } from "./routes/video/[id]/route";
 import { POST as scan } from "./routes/trendler/tara/route";
+import { studio } from "./routes/studio/route";
 
 import { createAgentRoute } from "./lib/ajan";
 
@@ -53,6 +54,7 @@ async function dispatch(request: Request) {
     case "POST /api/cek": return collect(request);
     case "POST /api/trendler/tara": return scan(request);
   }
+  if (path.startsWith("/api/studio/")) return studio(request, path);
   const brain = path.match(/^\/api\/beyin\/([a-z0-9-]+)$/);
   if (brain && ["GET", "POST"].includes(request.method)) {
     const handler = request.method === "GET" ? readBrain : writeBrain;

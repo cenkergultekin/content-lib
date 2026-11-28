@@ -1,8 +1,29 @@
 // Template kurgusu (ffmpeg, ücretsiz): altyazılı template'lerde altyazı, altyazısızlarda varyant olarak yavaş çekim siyah-beyaz son.
 import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 
-const FONT = "C\\:/Windows/Fonts/arialbd.ttf";
+// Kalın font: CAPTION_FONT ile verilebilir; yoksa işletim sistemine göre ilk bulunan (Windows, macOS, Linux).
+const FONT = (() => {
+  const aday = [process.env.CAPTION_FONT, "C:/Windows/Fonts/arialbd.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+    "/Library/Fonts/Arial Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"].filter(Boolean) as string[];
+  const f = aday.find((x) => existsSync(x)) ?? aday[0];
+  return f.replace(/^([A-Za-z]):/, "$1\\:");
+})();
 export type Satir = [bas: number, son: number, metin: string];
+
+// Altyazı için drawtext (libfreetype) gerekir. Homebrew'un "ffmpeg" paketinde yok, "ffmpeg-full" paketinde var.
+// FFMPEG_CAPTIONS ile yol verilebilir; yoksa ffmpeg-full, yoksa PATH'teki ffmpeg. Hiçbiri drawtext içermiyorsa
+// video altyazısız yazılır (ücretli klip boşa gitmesin) ve uyarı basılır.
+const CAPTION_FFMPEG = (() => {
+  const aday = [process.env.FFMPEG_CAPTIONS, "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg", "/usr/local/opt/ffmpeg-full/bin/ffmpeg", "ffmpeg"].filter(Boolean) as string[];
+  for (const bin of aday) {
+    if (bin !== "ffmpeg" && !existsSync(bin)) continue;
+    try { if (/\bdrawtext\b/.test(execFileSync(bin, ["-hide_banner", "-filters"], { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] }))) return bin; }
+    catch { /* sonraki aday */ }
+  }
+  return null;
+})();
+export const altyaziVar = () => CAPTION_FFMPEG !== null;
 
 const kacis = (t: string) => t.replace(/\\/g, "\\\\").replace(/'/g, "\u2019").replace(/:/g, "\\:").replace(/%/g, "\\%");
 
@@ -46,13 +67,18 @@ function sar(metin: string, en = 26) {
 
 // 1080x1920'ye ölçekler, satırları alt üçte bire basar; uzun satır alt alta kırılır.
 export function altyaziBas(girdi: string, cikti: string, satirlar: Satir[], sessiz = false) {
+  if (satirlar.length && !CAPTION_FFMPEG) {
+    console.warn("uyarı: ffmpeg'de drawtext yok, video altyazısız yazıldı (brew install ffmpeg-full)");
+    satirlar = [];
+  }
+  const bin = satirlar.length ? CAPTION_FFMPEG! : "ffmpeg";
   const yazi = satirlar
     .flatMap(([a, b, t]) => {
       const parcalar = sar(t);
       return parcalar.map((p, i) => `drawtext=fontfile='${FONT}':text='${kacis(p)}':fontsize=64:fontcolor=white:borderw=5:bordercolor=black:x=(w-text_w)/2:y=h*0.76-${(parcalar.length - 1 - i) * 80}:enable='between(t,${a},${b})'`);
     })
     .join(",");
-  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", girdi, "-vf", `scale=1080:1920,setsar=1${yazi ? "," + yazi : ""}`, "-c:v", "libx264", "-crf", "20", ...(sessiz ? ["-an"] : ["-c:a", "aac"]), cikti]);
+  execFileSync(bin, ["-v", "error", "-y", "-i", girdi, "-vf", `scale=1080:1920,setsar=1${yazi ? "," + yazi : ""}`, "-c:v", "libx264", "-crf", "20", ...(sessiz ? ["-an"] : ["-c:a", "aac"]), cikti]);
 }
 
 // Videonun sesini müzikle değiştirir; müzik video boyuna kesilir, sonda 1,2 sn kısılır.
