@@ -10,6 +10,9 @@ import { FAKE, STUDIO_MODEL, cleanBrief, formatOptions, mascotName, runStage, st
 import type { BrandStyle, PromptPackage } from "../../lib/prompt-agent";
 import { anahtar } from "../../lib/env";
 import { altyaziVar } from "../../lib/kurgu";
+import { refreshCounts } from "../social/route";
+import { INSIGHTS_SCOPE, reelInsights, unseal, FAKE_IG } from "../../lib/instagram";
+import { FAKE_TT, ttVideos } from "../../lib/tiktok";
 import { TRENDS_DIR } from "../../config.mjs";
 
 const COOKIE = "ts_session";
@@ -72,6 +75,48 @@ export async function studio(request: Request, path: string): Promise<Response> 
         making: vids.filter((v) => v.status === "making").length, ready: vids.filter((v) => v.status === "ready").length,
         ideas: d.ideas.filter((i) => i.brandId === brand.id && ["suggested", "written"].includes(i.status)).length },
       queue: queue.slice(0, 40), mascot: mascotName(brand) });
+  }
+
+  // High-level numbers for the brand dashboard: only real data from connected accounts, never made-up numbers.
+  if (route === "GET /stats") {
+    const brand = brandOf(u, new URL(request.url).searchParams.get("id"));
+    if (!brand) return json({ error: "No brand." }, 404);
+    const accounts = d.social.filter((a) => a.brandId === brand.id && a.status !== "disconnected");
+    for (const a of accounts) await refreshCounts(a);
+    const jobs = d.publishJobs.filter((j) => j.brandId === brand.id && j.status === "published");
+    const canSee = (a: (typeof accounts)[number]) => a.status === "connected" && (a.platform === "tiktok" ? a.scopes.includes("video.list") : a.scopes.includes(INSIGHTS_SCOPE));
+    const withInsights = accounts.some(canSee);
+    if (withInsights) await refreshInsights(jobs);
+    // Account-level numbers for the last 7 days, added up over the accounts that report them (null when none does).
+    const total = (k: "views7d" | "reach7d" | "followers" | "likes") => {
+      const known = accounts.filter((a) => a.status === "connected" && typeof a[k] === "number");
+      return known.length ? known.reduce((s, a) => s + (a[k] as number), 0) : null;
+    };
+    const week = Date.now() - 7 * 86400_000;
+    const sum = (k: string, list = jobs) => list.reduce((s, j) => s + (j.insights?.[k] ?? 0), 0);
+    // A number only when the network actually reported one for at least one post.
+    const known = (k: string, list = jobs) => list.some((j) => typeof j.insights?.[k] === "number") ? sum(k, list) : null;
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const day = new Date(Date.now() - (6 - i) * 86400_000).toDateString();
+      const list = jobs.filter((j) => new Date(j.updatedAt).toDateString() === day);
+      return { day: DAYS_SHORT[(new Date(Date.now() - (6 - i) * 86400_000).getDay() + 6) % 7], posts: list.length, views: withInsights ? known("views", list) : null };
+    });
+    const q = d.queue.filter((x) => x.brandId === brand.id);
+    return json({
+      connected: accounts.filter((a) => a.status === "connected").map((a) => ({ id: a.id, platform: a.platform, username: a.username, followers: a.followers ?? null,
+        mediaCount: a.mediaCount ?? null, likes: a.likes ?? null, views7d: a.views7d ?? null, reach7d: a.reach7d ?? null, autoPublish: a.autoPublish, test: Boolean(a.test),
+        privateOnly: a.platform === "tiktok" && process.env.TIKTOK_AUDITED !== "1" })),
+      followers: total("followers"), accountViews7d: total("views7d"), accountReach7d: total("reach7d"),
+      reconnect: accounts.filter((a) => a.status === "reconnect_required").map((a) => a.username),
+      insights: withInsights,
+      views: total("views7d") ?? known("views", jobs.filter((j) => Date.parse(j.updatedAt) > week)),
+      reach: total("reach7d") ?? known("reach", jobs.filter((j) => Date.parse(j.updatedAt) > week)),
+      engagement: jobs.some((j) => j.insights) ? sum("likes") + sum("comments") + sum("shares") + sum("saved") : null,
+      published: jobs.length, publishedWeek: jobs.filter((j) => Date.parse(j.updatedAt) > week).length, days,
+      top: jobs.slice().sort((a, b) => (b.insights?.views ?? 0) - (a.insights?.views ?? 0) || Date.parse(b.updatedAt) - Date.parse(a.updatedAt)).slice(0, 5)
+        .map((j) => ({ title: d.videos.find((v) => v.id === j.videoId)?.title ?? "Video", platform: j.platform ?? "instagram", permalink: j.permalink ?? null, at: j.updatedAt, views: j.insights?.views ?? null, videoId: j.videoId })),
+      queue: { wait: q.filter((x) => x.status === "wait").length, sched: q.filter((x) => x.status === "sched").length, live: q.filter((x) => x.status === "live").length },
+    });
   }
 
   if (route === "GET /queue") {
@@ -240,7 +285,11 @@ export async function studio(request: Request, path: string): Promise<Response> 
 
   // ---- admin: all trending topics ------------------------------------------------------------
   if (route === "GET /trends") {
-    if (u.role !== "admin") return json({ error: "Admins only." }, 403);
+    if (u.role !== "admin") {
+      const b = brandOf(u);
+      if (!b) return json({ error: "No brand." }, 404);
+      return json({ ...(await topicsFor(b)), byStage: null, mine: true });
+    }
     const all: Brand = { ...(d.brands[0]), cats: CATEGORIES.map((c) => c.k), markets: ["US", "TR"], never: "" };
     const t = await topicsFor(all);
     let summary = null;
@@ -303,8 +352,9 @@ async function queueVideo(v: Video) {
   const d = await db();
   const b = d.brands.find((x) => x.id === v.brandId)!;
   const needsOk = b.pmode === "safe" || (b.pmode === "medium" && v.satire);
-  const when = nextSlot(b, d.queue.filter((q) => q.brandId === b.id).map((q) => q.when));
-  d.queue.unshift({ id: newId("post"), brandId: b.id, title: v.title, account: v.account, when, videoId: v.id,
+  const mine = d.queue.filter((q) => q.brandId === b.id);
+  const { label: when, at } = nextSlot(b, [...mine.map((q) => q.when), ...mine.flatMap((q) => (q.at ? [q.at] : []))]);
+  d.queue.unshift({ id: newId("post"), brandId: b.id, title: v.title, account: v.account, when, at, videoId: v.id,
     status: needsOk ? "wait" : "sched", caption: v.postText, edited: false, sample: false });
   v.status = "approved"; await save();
   return { needsOk, when };
@@ -358,4 +408,31 @@ async function autopilotTick() {
 if (process.env.STUDIO_AUTOPILOT !== "off") {
   setTimeout(() => void autopilotTick(), 30_000);
   setInterval(() => void autopilotTick(), Number(process.env.STUDIO_AUTOPILOT_EVERY_MS) || 10 * 60_000).unref();
+}
+
+const DAYS_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+// Per-post views (Instagram: insights permission; TikTok: video.list), refreshed at most hourly.
+async function refreshInsights(jobs: { mediaId?: string; accountId: string; platform?: string; insights?: Record<string, number>; insightsAt?: string }[]) {
+  const d = await db();
+  let changed = false;
+  const fresh = (j: (typeof jobs)[number]) => j.mediaId && !(j.insightsAt && Date.now() - Date.parse(j.insightsAt) < 3600_000);
+  // TikTok: one video list per account, matched by post id.
+  if (!FAKE_TT) for (const a of d.social.filter((x) => x.platform === "tiktok" && x.tokenEnc && x.status === "connected" && x.scopes.includes("video.list"))) {
+    const mine = jobs.filter((j) => j.accountId === a.id && fresh(j));
+    if (!mine.length) continue;
+    try {
+      const byId = new Map((await ttVideos(unseal(a.tokenEnc!))).map((v) => [v.id, v]));
+      for (const j of mine) { const v = byId.get(j.mediaId!); if (v) j.insights = { views: v.views, likes: v.likes, comments: v.comments, shares: v.shares }; j.insightsAt = new Date().toISOString(); }
+      changed = true;
+    } catch (e) { console.error("tiktok stats:", (e as Error).message); }
+  }
+  if (FAKE_IG) { if (changed) await save(); return; }
+  for (const j of jobs.slice(0, 30)) {
+    if ((j.platform ?? "instagram") !== "instagram" || !fresh(j)) continue;
+    const a = d.social.find((x) => x.id === j.accountId);
+    if (!a?.tokenEnc) continue;
+    try { j.insights = await reelInsights(j.mediaId!, unseal(a.tokenEnc)); j.insightsAt = new Date().toISOString(); changed = true; }
+    catch (e) { console.error("insights:", (e as Error).message); j.insightsAt = new Date().toISOString(); }
+  }
+  if (changed) await save();
 }

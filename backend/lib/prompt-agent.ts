@@ -599,7 +599,8 @@ export async function writePrompts(topic: Topic, template: Template, brand: Bran
   };
   const body = { ...out, shots, sound, caption };
   const clips = skipped || parts === 1 ? undefined : storyClips(shots, characters, sound, template, parts);
-  const billedSeconds = c.klip.veri.endpoint === FLUX_VIDEO ? shots.reduce((sum, shot) => sum + Math.max(5, Math.ceil(shot.duration_s)), 0) : length;
+  // Omni ve FLUX sahne bazlı üretilir: çekim başına 5 sn faturalanır (uret-plan.ts SAHNE_SN).
+  const billedSeconds = c.klip.veri.endpoint === FLUX_VIDEO || isOmni(c.klip.veri.endpoint) ? shots.length * 5 : length;
   const media = skipped ? undefined : mediaCost(billedSeconds, c, characters.length, shotCount);
   const pkg: PromptPackage = {
     ...base,
