@@ -169,8 +169,44 @@ async function konusmaAltyazisi(video: string, replikler: string[]): Promise<Sat
   return satirlar;
 }
 
+// Sahne bazlı üretim (Omni ve FLUX): her çekim ayrı bir 5 sn video isteği, kesilmeden art arda eklenir.
+// Kesmede ölecek saniyeler bilerek göze alınır; karşılığında her sahne kendi başlangıcından, replik kendi sahnesinde (Cenker, 2026-11-28).
+const SAHNE_SN = 5;
+const cekimBazli = [FLUX_VIDEO, OMNI_VIDEO].includes(p.route.video_endpoint);
+let araliklar: Map<number, [number, number]> | null = null;
+let sbHazir: Promise<void> | undefined;
+async function sahneUret(endpoint: string, shot: Shot) {
+  if (endpoint === FLUX_VIDEO) {
+    await (sbHazir ??= storyboard());
+    return render(endpoint, fluxGirdisi(fluxPrompt(shot), refUri(kareninYolu(shot)), SAHNE_SN));
+  }
+  const tek = { ...shot, start_s: 0, end_s: SAHNE_SN, duration_s: SAHNE_SN };
+  return render(endpoint, klipGirdisi(endpoint, clipPrompt({ shots: [tek], characters: p.characters }, p.input.template), refler, SAHNE_SN));
+}
+if (cekimBazli) {
+  const primary = p.route.video_endpoint;
+  const fallback = p.route.fallback_video_endpoint;
+  const sahneler = await karakterPartileri(p.shots, async (shot) => {
+    try { return { dosya: await sahneUret(primary, shot), rota: primary }; }
+    catch (error) {
+      if (!fallback || (primary !== OMNI_VIDEO && !(error instanceof ModelUnavailable))) throw error;
+      console.log(`Çekim ${shot.n}: ${primary} → ${fallback} (${error instanceof Error ? error.message : error})`);
+      return { dosya: await sahneUret(fallback, shot), rota: fallback };
+    }
+  });
+  const cekimSureleri = klipleriBirlestir(sahneler.map((s) => s.dosya), ham);
+  araliklar = new Map();
+  let t = 0;
+  p.shots.forEach((shot, i) => {
+    araliklar!.set(shot.n, [t, t + cekimSureleri[i]]);
+    t += cekimSureleri[i];
+    gercekRotalar.push(sahneler[i].rota);
+    if (sahneler[i].rota === FLUX_VIDEO) fluxCekimleri.add(shot.n);
+  });
+}
+
 let global = 0;
-for (const [i, klip] of klipler.entries()) {
+for (const [i, klip] of (cekimBazli ? [] : klipler).entries()) {
   const offset = global;
   global += klip.seconds;
   const sahneler = p.shots.filter((s) => (s.start_s ?? 0) >= offset && (s.start_s ?? 0) < global);
@@ -208,7 +244,7 @@ for (const [i, klip] of klipler.entries()) {
   hamKlipler.push(result);
 }
 if (hamKlipler.length === 1) copyFileSync(hamKlipler[0], ham);
-const sureler = klipler.length > 1 ? klipleriBirlestir(hamKlipler, ham) : [sure(ham)];
+const sureler = cekimBazli ? [] : klipler.length > 1 ? klipleriBirlestir(hamKlipler, ham) : [sure(ham)];
 const sonuc = path.join(K, "sonuc.mp4");
 const geciciSonuc = path.join(K, `sonuc-${randomUUID()}.mp4`);
 
@@ -228,13 +264,15 @@ const altyazi = p.caption?.lines?.length ? p.caption.lines : p.shots
 const sessiz = p.sound?.mute_model_audio || gercekRotalar.every((endpoint) => endpoint === FLUX_VIDEO);
 if (altyazi.length) {
   // Plandaki çekim sınırı, 1,5 sn içindeki gerçek kesmeye oturur; altyazı bir sonraki sahneye taşmaz.
-  const cuts = kesmeler(ham);
+  const cuts = araliklar ? [] : kesmeler(ham);
   const oturt = (t: number) => {
     const yakin = cuts.reduce((en, c) => Math.abs(c - t) < Math.abs(en - t) ? c : en, Infinity);
     return Math.abs(yakin - t) <= 1.5 ? yakin : t;
   };
   const sinir = (t: number) => t <= 0.01 ? 0 : oturt(kurguZamani(t));
   const plandan: Satir[] = altyazi.map((l) => {
+    const aralik = araliklar?.get(l.shot);
+    if (aralik) return [aralik[0], aralik[1] + 0.2, l.text] as Satir;
     const s = p.shots.find((x) => x.n === l.shot);
     const son = s?.n === p.shots.length ? kurguZamani(toplamSure) + 0.3 : sinir(Number(s?.end_s ?? toplamSure));
     return [sinir(Number(s?.start_s ?? 0)), son, l.text];
