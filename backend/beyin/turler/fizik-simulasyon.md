@@ -6,8 +6,13 @@ rota:
   klip: seedance-2-5-flash
   yedek_klip: h3-max-i2v
   ses: yerlesik
-kurallar: [sahne, sureklilik, gercekcilik, kompozit, maliyet]
-durum: denenmedi
+kurallar:
+  - sahne
+  - sureklilik
+  - gercekcilik
+  - kompozit
+  - maliyet
+durum: kenarda
 ---
 
 # fizik-simulasyon

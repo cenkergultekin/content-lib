@@ -1,0 +1,81 @@
+{
+ "id": "DfMTYghR_fQ",
+ "tur": "ai-absurd-surreal",
+ "izlenme": "37.8M",
+ "sure": 10,
+ "cekim_sayisi": 6,
+ "ort_cekim_sn": 1.67,
+ "anlatim": {
+  "araclar": [
+   "yok"
+  ],
+  "dil": "yok",
+  "ozet": "Karede yazı ya da konuşma görünmüyor. Hikâyeyi yalnızca görüntü taşıyor: yük dolu kamyonlar derin bir kanyonun üzerinden askıdaki halat ve makara sistemiyle taşınıyor. Ses ve müzik belirsiz."
+ },
+ "hikaye": {
+  "oncul": "Dağlardaki derin bir kanyonun üstüne gerilmiş halatlardan, yük taşıyan süslü kamyonlar sarkıyor. Kamyonlar karşıya geçiyor.",
+  "istek": "Belirsiz. Kamyonların kanyonun karşısına yük ulaştırması ima ediliyor.",
+  "ihtiyac": "Belirsiz. Köprü yok, geçişi halat sistemi sağlıyor gibi görünüyor.",
+  "donus": "Yok. Sahneler arası net bir dönüş ya da çözüm görünmüyor, video genişleyen bir gösteriyle bitiyor.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 1.46,
+    "ne_olur": "Geniş kadrajda kanyon üzerinde asılı kamyon dizisi, solda sarı yelekli işçiler, aşağıda akan nehir görünüyor. Absürt görüntü hemen dikkat çekiyor."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 1.46,
+    "son": 4.46,
+    "ne_olur": "Önce çuval yüklü kamyonun üstündeki makara ve halat mekanizması yakın çekimle gösteriliyor. Sonra alttan bakışla kamyonun şasisi gökyüzüne karşı asılı kalıyor."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 4.46,
+    "son": 7.42,
+    "ne_olur": "Kamyon dizisi kameraya yaklaşıyor, ardından süslü kamyonun kabini ve sürücüsü çok yakından gösteriliyor. Uçurumun kenarındaki tehlike hissi artıyor."
+   },
+   {
+    "ad": "odul",
+    "bas": 7.42,
+    "son": 10.03,
+    "ne_olur": "Geniş ve yüksek açıdan çekilen kadrajda uzun kamyon sırası kanyonun üstünden geçiyor. Kamera ilerledikçe kamyon sayısı ve ölçek büyüyor."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "gosteri",
+  "aciklama": "Anlatı yok, görsel ölçek ilerliyor: geniş kadraj, mekanizma detayı, alttan bakış, kabin yakın planı ve son olarak daha büyük bir geniş kadraj geliyor. Yakın plan ile geniş plan arasında gidip gelen bu akış merak ve baş dönmesi yaratıyor.",
+  "basamaklar": []
+ },
+ "kesmeler": [
+  {
+   "zaman": 1.46,
+   "tur": "acilim",
+   "neden": "Geniş kadrajdan makara ve çuvallara yakın çekime geçilir, mekanizma inandırıcı kılınır."
+  },
+  {
+   "zaman": 2.96,
+   "tur": "ziplama",
+   "neden": "Alttan bakışla kamyonun gökyüzüne karşı asılı kalışı vurgulanır, bakış açısı değişir."
+  },
+  {
+   "zaman": 4.46,
+   "tur": "acilim",
+   "neden": "Alt plandan yan açıya geçilir, kamyon dizisi kanyon manzarasıyla birlikte tekrar gösterilir."
+  },
+  {
+   "zaman": 6,
+   "tur": "sert",
+   "neden": "Kamyon kabini ve sürücüye yakın çekimle insani ve dekoratif detay eklenir."
+  },
+  {
+   "zaman": 7.42,
+   "tur": "acilim",
+   "neden": "Yakın plandan geniş ve yüksek bir kadraja çıkılarak final ölçek gösterilir."
+  }
+ ],
+ "ekran_yazisi": [],
+ "tekrar_eden_kalip": "Absürt bir altyapı fikrini (burada kanyon üzerinde halatla taşınan kamyonlar) hiperrealist yapay zekâ görüntüsüyle göster. Önce geniş kadrajla ölçeği ve tehlikeyi tanıt. Sonra makara, halat ve yük gibi mekanik detaylara yakın çek. Ardından alttan bakış gibi alışılmadık bir açı ekle. Kabin ve sürücüye çok yakın çekimle insani ve renkli bir detay kat. Sonda yine geniş ve yüksek bir kadraja dön. Yazı ve diyalog kullanma. 1,5 sn civarı kısa çekimlerle bakışı sürekli yeni bir açıya taşı. Gerçek ile imkânsız arasındaki bu çelişki merakı canlı tutar."
+}

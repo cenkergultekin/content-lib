@@ -17,17 +17,37 @@ export function sahneYazisi(s = "") {
     .slice(0, 40);
 }
 
+// Zaman damgalı yazı: "00:03.0 → 12 KESİK / 38 PARÇA; 00:05.0 → 16 KESİK". Damgalar videonun mutlak zamanıdır; sahne içine çevrilir.
+export function zamanliYazi(s: string, sahneBas: number, sahneSure: number) {
+  const parcalar = s
+    .split(";")
+    .map((p) => p.match(/(\d{1,2}):(\d{2}(?:\.\d+)?)\s*(?:→|->)\s*(.+)/))
+    .filter((m): m is RegExpMatchArray => Boolean(m))
+    .map((m) => ({ t: Number(m[1]) * 60 + Number(m[2]) - sahneBas, metin: m[3].replace(/\(.*?\)/g, "").replace(/[:\%']/g, " ").trim().slice(0, 40) }));
+  return parcalar.map((p, i) => ({ bas: Math.max(0, p.t), son: i + 1 < parcalar.length ? Math.max(0, parcalar[i + 1].t) : sahneSure + 1, metin: p.metin }));
+}
+
+const yaziFiltresi = (metin: string, kosul = "") =>
+  `drawtext=fontfile='${FONT}':text='${metin}':fontcolor=white:fontsize=${Math.min(84, Math.floor(1650 / Math.max(metin.length, 1)))}:borderw=5:bordercolor=black@0.6:x=(w-text_w)/2:y=h*0.16${kosul ? `:enable='${kosul}'` : ""}`;
+
 export function birlestir(klasor: string) {
   const sb = JSON.parse(readFileSync(path.join(klasor, "storyboard.json"), "utf-8"));
   const parcalar: string[] = [];
-  sb.sahneler.forEach((s: { ekran_yazisi?: string }, i: number) => {
+  let bas = 0;
+  sb.sahneler.forEach((s: { ekran_yazisi?: string; sure: number }, i: number) => {
+    const sahneBas = bas;
+    bas += Number(s.sure);
     const k = path.join(klasor, `klip-${i + 1}.mp4`);
     if (!existsSync(k)) return;
     const hedef = path.join(klasor, `parca-${i + 1}.mp4`);
+    const zamanli = zamanliYazi(s.ekran_yazisi ?? "", sahneBas, Number(s.sure));
     const metin = sahneYazisi(s.ekran_yazisi);
-    const vf = `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30${
-      metin ? `,drawtext=fontfile='${FONT}':text='${metin}':fontcolor=white:fontsize=${Math.min(84, Math.floor(1650 / Math.max(metin.length, 1)))}:borderw=5:bordercolor=black@0.6:x=(w-text_w)/2:y=h*0.16` : ""
-    }`;
+    const yazilar = zamanli.length
+      ? zamanli.map((z) => yaziFiltresi(z.metin, `between(t,${z.bas.toFixed(2)},${z.son.toFixed(2)})`))
+      : metin
+        ? [yaziFiltresi(metin)]
+        : [];
+    const vf = ["scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30", ...yazilar].join(",");
     execFileSync("ffmpeg", ["-v", "error", "-y", "-i", k, "-vf", vf, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ar", "48000", "-ac", "2", hedef]);
     parcalar.push(hedef);
   });

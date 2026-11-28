@@ -1,0 +1,125 @@
+{
+  "_note": "Draft 4-part templates (DECISIONS 9 and 13) for the 10 template files in beyin/turler. Written by hand from the 2026-11-28 template-discovery fingerprints (veri/trends/tiktok-test/template-clusters.md). The template-detection work can replace or extend this file; the agent also accepts one template as its own JSON file with --template-file.",
+  "templates": [
+    {
+      "id": "ai-karakter-drama",
+      "name": "AI fruit / food soap opera",
+      "accepts": "story",
+      "length_class": "story",
+      "shots": 3,
+      "length_s": 15,
+      "structure": "Hook on a shocking absurd image in second 0 (conflict already happening) -> setup of the love triangle / betrayal -> twist or cliffhanger reveal. Each shot is one action and one emotion.",
+      "visual_style": "Glossy 3D animated look, saturated colors, object-headed fruit or food characters with exaggerated faces, opulent or home interiors, close-ups and medium shots, character sometimes looks into the camera.",
+      "caption_pattern": "Bold hook line in caps in the first second, short melodramatic lines after (e.g. \"IF THAT BABY ISN'T GOLDEN YOU'RE BOTH OUT\").",
+      "sound": "Dramatic emotional song or orchestral swell from the first frame (trending sound), optional synthetic voiceover lines, rare whoosh / breaking-news SFX."
+    },
+    {
+      "id": "ai-hayvan-hikaye",
+      "name": "AI cute animal slapstick story",
+      "accepts": "story",
+      "length_class": "story",
+      "shots": 3,
+      "length_s": 15,
+      "structure": "Cute animal meets an absurd obstacle -> tries and fails in a slapstick way -> comedic defeat or surprise rescue.",
+      "visual_style": "Pixar-like 3D animals with big eyes and exaggerated expressions, bright daylight scenes, simple readable staging.",
+      "caption_pattern": "Short setup caption at the top, or none.",
+      "sound": "Upbeat or comedic track, pop and boing sound effects synced to the gags, no voiceover."
+    },
+    {
+      "id": "fizik-simulasyon",
+      "name": "Drop-and-merge physics simulation",
+      "accepts": "object",
+      "length_class": "satisfying",
+      "shots": 2,
+      "length_s": 10,
+      "structure": "Items fall into a container and merge into bigger versions, escalating step by step -> biggest item at the end, loops back.",
+      "visual_style": "Clean 3D simulation, glossy objects, static camera, bright flat background.",
+      "caption_pattern": null,
+      "sound": "Upbeat track plus pop / thud SFX on each merge."
+    },
+    {
+      "id": "egitici-animasyon",
+      "name": "Action-to-AI-outcome explainer",
+      "accepts": "news",
+      "length_class": "explainer",
+      "shots": 3,
+      "length_s": 15,
+      "structure": "Real-feeling physical action -> transitions into a fantastical AI outcome -> before/after contrast that explains the point.",
+      "visual_style": "Realistic opener that cuts to vivid animated or surreal visuals, clear before/after framing.",
+      "caption_pattern": "One-line explainer caption per beat.",
+      "sound": "Ambient sound opener, then a short voiceover explaining the outcome."
+    },
+    {
+      "id": "ai-absurd-surreal",
+      "name": "Surreal HD montage on a beat",
+      "accepts": "none",
+      "length_class": "montage",
+      "shots": 3,
+      "length_s": 15,
+      "structure": "Montage of surreal, high-detail images cut on the beat around one recurring visual motif, escalating in strangeness.",
+      "visual_style": "Photoreal HD surreal scenes, cinematic lighting, one recurring motif across shots.",
+      "caption_pattern": null,
+      "sound": "Orchestral or rhythmic trending track, no voiceover."
+    },
+    {
+      "id": "kesim-sayac",
+      "name": "Slicing with counters",
+      "accepts": "object",
+      "length_class": "satisfying",
+      "shots": 2,
+      "length_s": 10,
+      "structure": "A tool slices an object rhythmically while on-screen counters track slices and results, escalating to a bigger or pricier object.",
+      "visual_style": "3D simulation, clean studio light, macro framing on the cut.",
+      "caption_pattern": "Counters only (e.g. 'slices: 12'), added in compositing.",
+      "sound": "Synced satisfying slicing SFX, light background beat."
+    },
+    {
+      "id": "surreal-asmr",
+      "name": "Macro press ASMR",
+      "accepts": "object",
+      "length_class": "satisfying",
+      "shots": 2,
+      "length_s": 10,
+      "structure": "Static single macro shot: a forceful press compresses a layered material -> colored liquid or goo discharges.",
+      "visual_style": "Static macro, shallow depth of field, glossy materials, saturated colors.",
+      "caption_pattern": null,
+      "sound": "Crisp ASMR crunch and squish, no music or very quiet ambient."
+    },
+    {
+      "id": "anlatim-broll",
+      "name": "Voiceover over cinematic B-roll",
+      "accepts": "none",
+      "length_class": "explainer",
+      "shots": 3,
+      "length_s": 15,
+      "structure": "Provocative opening line -> emotional build over unrelated cinematic B-roll -> actionable takeaway at the end.",
+      "visual_style": "Moody cinematic B-roll, slow camera moves, natural light, film grain.",
+      "caption_pattern": "Word-by-word subtitles of the voiceover.",
+      "sound": "Deep philosophical voiceover over a soft emotional track."
+    },
+    {
+      "id": "minyatur-dunya",
+      "name": "Miniature world fixed by a giant hand",
+      "accepts": "none",
+      "length_class": "satisfying",
+      "shots": 2,
+      "length_s": 10,
+      "structure": "Chaos in a miniature-scale world -> a giant hand resolves it with one tool while tiny figures react.",
+      "visual_style": "Tilt-shift miniature look, tiny figures, warm light, one giant real hand.",
+      "caption_pattern": null,
+      "sound": "Ambient miniature-world sound, small cheers, tool SFX."
+    },
+    {
+      "id": "yemek-asmr",
+      "name": "Food machine squish ASMR",
+      "accepts": "object",
+      "length_class": "satisfying",
+      "shots": 2,
+      "length_s": 8,
+      "structure": "Fixed overhead macro: a hand pushes an item into a machine -> sharp squish -> result comes out, short loop.",
+      "visual_style": "Fixed overhead macro, clean surface, bright even light.",
+      "caption_pattern": null,
+      "sound": "Sharp squish SFX, no music, no voice."
+    }
+  ]
+}

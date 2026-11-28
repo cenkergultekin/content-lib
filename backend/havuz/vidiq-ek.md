@@ -1,0 +1,27 @@
+# vidIQ sonuçları (2026-11-28, MCP outlier araması ve tür taraması; kredi bitmeden alınanlar)
+
+- instagram DdB_ZtjMJeB @mini_toon_tales1 1M views, outlier 160.7, 2026-09-10. Concept: AI-generated realistic cockroaches dressed as bride and groom sit on matchbox pedestals in a kitchen, then a dance reception. Hook: bride and groom cockroaches on matchboxes; voice "You look beautiful", Latin music. url https://www.instagram.com/reel/DdB_ZtjMJeB
+- tiktok 7702704272621800710 @fruitheatre 1.8M views, outlier 4.5, 2026-10-31, 74s. Concept: AI Pixar-style cockroach family suits up with safety gear and raids a human kitchen for food. Hook text "MOM DAD WHY ARE WE PUTTING ON SAFETY GEAR". url https://www.tiktok.com/@fruitheatre/video/7702704272621800710
+- tiktok 7682334344362396950 @aistudio_572 1.4M views, outlier 7.5, 2026-09-06, 73s. Concept: two pigeons go from scavenging trash to opening a fried chicken chain, then chased by eagles in suits. Hook: garbage truck dumps raw chickens on two pigeons. Audio raw/ambient, no text. url https://www.tiktok.com/@aistudio_572/video/7682334344362396950
+- tiktok 7688701203936562454 @maithuthuy.0999 858.7K views, outlier 48.4, 2026-09-23, 67s. Concept: soap-opera story of anthropomorphic cats, wife in wheelchair cooking, husband abandons her, Part 1. Guiding text, dramatic music. url https://www.tiktok.com/@maithuthuy.0999/video/7688701203936562454
+- tiktok 7708848375310945558 @kittentinny 4.3M views, outlier 7.0, 2026-11-17, 83s. Concept: cat husband abandons injured cat wife for pregnant pig character; hook pig hits cat with wooden bat. url https://www.tiktok.com/@kittentinny/video/7708848375310945558
+- instagram DgJeMa3JDsR @anthro.world 3.3M views, outlier 14.1, 2026-11-25. Concept: human-animal hybrid cat and pig characters in a melodrama of infidelity and pregnancy, Part 1. url https://www.instagram.com/reel/DgJeMa3JDsR
+- instagram DfLAvPfTTUl @the_giggle_family 1.6M views, outlier 24.8, 2026-10-31, 93s. Concept: rapid series of short 3D cartoon skits, crazy grandma and family, grocery items fly into a cart; music only. url https://www.instagram.com/reel/DfLAvPfTTUl
+- instagram Del1bjCKeo1 @dreamcatai 7.8M views, outlier 19.7, 2026-10-17. Concept: spoon character tries to afford medical care for cup-headed partner with a chicken tree growing out of her mouth. url https://www.instagram.com/reel/Del1bjCKeo1
+- instagram De7WfPqCQqv @funora_cartoon8400 3.4M views, outlier 86.0, 2026-10-25. Concept: wooden log character (tung tung sahur) builds a business empire, scams customers, escapes police on a yacht; music only, fast cuts. url https://www.instagram.com/reel/De7WfPqCQqv
+- instagram DgMdfsfBleT @saxquitto 644.5K views, outlier 4.0, 2026-11-26. Concept: young pigeon ousts gold-chained bug boss to seize a gold-laden company; hook "You need to learn business". url https://www.instagram.com/reel/DgMdfsfBleT
+- tiktok 7695740578675363102 @thebonelab0 1.4M views, outlier 16.1, 2026-10-12, 76s. Concept: pepper character grows strong eating his basil wife's leaves, discards her, she takes revenge. url https://www.tiktok.com/@thebonelab0/video/7695740578675363102
+- tiktok 7688801734315019553 @baodareal 1.5M views, outlier 2.5, 2026-09-23, 100s. Concept: wealthy potato discards food companions for new love, ends cooked by her; banana dad feeds his brain to daughters. url https://www.tiktok.com/@baodareal/video/7688801734315019553
+- instagram DetCB8mMFf3 @fruit.stories2 1.6M views, outlier 23.6, 2026-10-20, 80s. Concept: peach lady steals aloe vera husband's gel to build a beauty pill business, then retribution. url https://www.instagram.com/reel/DetCB8mMFf3
+- tiktok 7709597076178504983 15.8M views. Concept: realistic AI wildlife documentary, komodo dragon grabs a baby baboon, mother fights back.
+- tiktok 7691941091737652494 5.1M views. Concept: realistic AI wildlife, eagle hunts a swordfish.
+- instagram DeDP7vIPOW5 2.5M views. Concept: realistic AI wildlife, snow leopard protects cub from wolves.
+- instagram DfTlayKJIlf 6.8M views. Concept: AI animals play football in the savanna, giraffe goalkeeper saves hyena penalty, crowd of animals reacts.
+- tiktok 7712127591695518998 2M views. Concept: AI lion does gymnastics on rings, animal judges react.
+- instagram Df15HBxoIr1 21.9M views. Concept: dressed animals in a heist action movie parody.
+- tiktok 7704348358432902430 5.8M views. Concept: dressed cats action chase parody.
+- instagram DfPVCE2Ptyi 1.8M views. Concept: AI hybrid creature, lion mixed with octopus, revealed in nature.
+- tiktok 7704606891569057054 481.5K views. Concept: drawing of a pegasus turns into a real creature.
+- instagram Dfk924SMgAQ 5M views. Concept: miniature village crisis, giant hand fixes it with household tool, tiny residents cheer.
+- tiktok 7702911677179776286 6.3M views. Concept: transparent 3D human body shows ginger being digested, no narration, sound effects only.
+- tiktok 7707269144240049422 4.5M views. Concept: 3D animation shows woodpecker brain protection mechanism.

@@ -3,13 +3,14 @@ import { BACKEND_ROOT } from "../config.mjs";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { anahtar } from "./env";
+import { spawnSync } from "node:child_process";
 
 export type RefKaynagi = "yok" | "uretilen" | "kullanici" | "cekim";
 
 export type Kayit = {
   id: string;
   url: string;
-  platform: "tiktok" | "instagram";
+  platform: "tiktok" | "instagram" | "youtube";
   creator: string;
   caption?: string;
   views: string;
@@ -53,7 +54,7 @@ export function havuzaEkle(yeni: Kayit[]) {
 
 export function videoYolu(id: string) {
   const ad = path.basename(id).replace(/[^\w-]/g, "");
-  for (const p of ["instagram", "tiktok"]) {
+  for (const p of ["instagram", "tiktok", "youtube"]) {
     const dosya = path.join(BACKEND_ROOT, "ciktilar", "havuz-video", `${p}-${ad}.mp4`);
     if (existsSync(dosya)) return dosya;
   }
@@ -92,6 +93,7 @@ export async function scAra(sorgu: string, adet = 15): Promise<string> {
       platform: "tiktok",
       creator: a.author?.unique_id,
       followers: a.author?.follower_count,
+      outlier: a.author?.follower_count ? +((a.statistics?.play_count ?? 0) / a.author.follower_count).toFixed(1) : null,
       views: a.statistics?.play_count,
       likes: a.statistics?.digg_count,
       shares: a.statistics?.share_count,
@@ -99,6 +101,23 @@ export async function scAra(sorgu: string, adet = 15): Promise<string> {
       sure_sn: a.video?.duration ? Math.round(a.video.duration / 1000) : undefined,
       caption: a.desc,
     }));
+  return JSON.stringify(l, null, 1);
+}
+
+// Ücretsiz yedek (vidIQ ve ScrapeCreators kredisi bitince): YouTube araması yt-dlp ile, bu ay yüklenenler, kısa ve 300 bin izlenme üstü.
+// Aynı AI içerikleri Shorts'ta da yayınlanıyor; takipçi sayısı gelmediği için outlier yok.
+export function ytAra(sorgu: string, adet = 8): string {
+  const u = `https://www.youtube.com/results?search_query=${encodeURIComponent(sorgu)}&sp=EgIIBA%253D%253D`;
+  const r = spawnSync("yt-dlp", ["--flat-playlist", "-j", "--playlist-end", "40", u], { encoding: "utf-8", env: { ...process.env, PYTHONIOENCODING: "utf-8" }, timeout: 120000 });
+  const bilinen = new Set(havuz().map((k) => k.id));
+  const l = (r.stdout ?? "")
+    .split(/\r?\n/)
+    .filter((x) => x.trim().startsWith("{"))
+    .map((x) => JSON.parse(x) as { id?: string; view_count?: number; duration?: number; title?: string; channel?: string; url?: string })
+    .filter((v) => v.id && (v.view_count ?? 0) >= 300000 && (v.duration ?? 999) <= 180 && !bilinen.has(v.id))
+    .sort((a, b) => (b.view_count ?? 0) - (a.view_count ?? 0))
+    .slice(0, adet)
+    .map((v) => ({ id: v.id, url: `https://www.youtube.com/shorts/${v.id}`, platform: "youtube", creator: v.channel, views: v.view_count, sure_sn: v.duration, caption: v.title }));
   return JSON.stringify(l, null, 1);
 }
 

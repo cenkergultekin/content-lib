@@ -64,11 +64,11 @@ export function recete(b: Beyin): Adim[] | null {
 }
 
 // Fiyat metninden saniye başı ilk sayıyı alır (ör. "0.05 $/sn sesli"); bilinmiyorsa 0.
-function saniyeFiyati(fiyat: string) {
+export function saniyeFiyati(fiyat: string) {
   const m = fiyat.match(/([\d.]+)\s*\$\/sn/);
   return m ? Number(m[1]) : 0;
 }
-function gorselFiyati(fiyat: string) {
+export function gorselFiyati(fiyat: string) {
   const m = fiyat.match(/([\d.]+)\s*\$\/görsel/);
   return m ? Number(m[1]) : 0;
 }
@@ -77,7 +77,8 @@ function gorselFiyati(fiyat: string) {
 const butce = (sn: number) => Math.floor(sn * 2.8 * 0.9);
 const kelime = (s = "") => s.split(/\s+/).filter(Boolean).length;
 
-export async function senaryoYaz(b: Beyin, c: Cozum): Promise<Senaryo> {
+// ek: sabit karakterler, hedef süre gibi üretim kısıtları; kalıptan önce gelir.
+export async function senaryoYaz(b: Beyin, c: Cozum, ek = ""): Promise<Senaryo> {
   const turAd = b.kayit.kategori;
   let analiz: Analiz | null = null;
   if (videoYolu(b.kayit.id)) analiz = await cozumle(b.kayit).catch(() => null);
@@ -103,7 +104,10 @@ Türkçe. Yalnız JSON:
 ${JSON.stringify({ izlenme: b.kayit.views, konsept: b.kayit.concept, kanca: b.kayit.hook_0_3s, format: b.kayit.format })}${analiz ? `
 
 # Bu örneğin çözümlemesi
-${JSON.stringify(analiz)}` : ""}`,
+${JSON.stringify(analiz)}` : ""}${ek ? `
+
+# Üretim kısıtları (kalıptan önce gelir)
+${ek}` : ""}`,
     10000,
   );
   const sn = jsonAl<Omit<Senaryo, "model" | "kaynak_analiz" | "uyarilar">>(cevap, "{", "}");
@@ -139,14 +143,14 @@ Türkçe alanlar kısa. Yalnız JSON:
 {"baslik": "...", "kanca": "ilk 3 saniyede ne olur",${referans ? ' "karakterler": [{"ad": "...", "tarif": "...", "sheet_prompt": "..."}],' : ""} "sahneler": [{"sure": 4, "ne_olur": "...", "kamera": "...", "ses": "...", "capa": "...", "ekran_yazisi": "", "vurus": "", "kesme": "", "kare_prompt": "...", "klip_prompt": "..."}]}`;
 }
 
-export async function storyboardYaz(b: Beyin, ezme: Parameters<typeof coz>[1] = {}, senaryo?: Senaryo): Promise<Storyboard> {
+export async function storyboardYaz(b: Beyin, ezme: Parameters<typeof coz>[1] = {}, senaryo?: Senaryo, ek = ""): Promise<Storyboard> {
   const turAd = b.kayit.kategori;
   if (!/^#+ Neden izleniyor/m.test(turMd(turAd)?.govde ?? "")) await beyinYaz(turAd);
   const c = coz(turAd, ezme);
-  const sn = senaryo ?? (await senaryoYaz(b, c));
+  const sn = senaryo ?? (await senaryoYaz(b, c, ek));
   const cevap = await yaz(
     sistemPromptu(c, sn),
-    `# Viral örnek\n${JSON.stringify({ izlenme: b.kayit.views, konsept: b.kayit.concept, kanca: b.kayit.hook_0_3s, format: b.kayit.format, tempo: b.kayit.execution })}`,
+    `# Viral örnek\n${JSON.stringify({ izlenme: b.kayit.views, konsept: b.kayit.concept, kanca: b.kayit.hook_0_3s, format: b.kayit.format, tempo: b.kayit.execution })}${ek ? `\n\n# Üretim kısıtları\n${ek}` : ""}`,
     12000,
   );
   const sb = jsonAl<{ baslik: string; kanca: string; karakterler?: Karakter[]; sahneler: Sahne[] }>(cevap, "{", "}");

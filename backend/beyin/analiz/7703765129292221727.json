@@ -1,0 +1,137 @@
+{
+ "id": "7703765129292221727",
+ "tur": "ai-hayvan-hikaye",
+ "izlenme": "2.3M",
+ "sure": 140.7,
+ "cekim_sayisi": 28,
+ "ort_cekim_sn": 5.03,
+ "anlatim": {
+  "araclar": [
+   "altyazi",
+   "muzik",
+   "ekran_yazisi"
+  ],
+  "dil": "İngilizce (kısa altyazılar); anlatım ağırlıklı görsel",
+  "ozet": "Yapay zekâyla üretilmiş insansı hayvanlardan oluşan, ahlaki dersli bir derleme: bir kedi kadın zengin domuza gider, sonra kötü bir son bulur; sonraki bölümde zengin domuz bir hata yapar ve hapse girer. Yaklaşık 140 saniyede birkaç mini hikâye ve her birinde adalet duygusu var."
+ },
+ "hikaye": {
+  "oncul": "Yoksul sokakta yaşayan kedi kadın, tembel ve şiddet gösteren kedi kocayla yaşıyor. Domuz zengin bir adam teklif sunuyor. Videonun ikinci yarısında yeni bir kedi-domuz ilişkisi ve bir domuz kadının intikamı başlıyor. Belirsiz: bölümler arasındaki bağlantının kesin sınırı.",
+  "istek": "Kedi kadın yoksulluktan ve şiddetten kurtulmak, rahat bir yaşam istiyor. Sonraki bölümde domuz kadın kendi çıkarı için hamle yapıyor.",
+  "ihtiyac": "Güvenli, saygılı bir hayat ve doğru kişiye güvenmek; sahte vaatlere kanmamak.",
+  "donus": "Karakterler kendi kararlarının bedelini ödüyor: domuz adam, gizli laboratuvarı ifşa olunca polis tarafından tutuklanıp hücrede gülerek yüzünü kapatıyor. Haberi okuyan kedi kadın şaşırıyor.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 7.13,
+    "ne_olur": "Kaslı domuz, yırtık elbiseli kedi kadını kucaklamış, elinde yardım isteyen bir karton var; sokakta dramatik bir tablo."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 7.13,
+    "son": 22.33,
+    "ne_olur": "Siyah araç, sokak ve domuzun para dolu bir çanta uzatması; teklif yapılıyor."
+   },
+   {
+    "ad": "baski",
+    "bas": 22.33,
+    "son": 32.43,
+    "ne_olur": "Evde tembel kedi koca içki içiyor, karısına bağırıyor: kızarmış tavuk bacağı nerede? Kadın karda dışarıda yemek hazırlıyor."
+   },
+   {
+    "ad": "donus",
+    "bas": 32.43,
+    "son": 47.63,
+    "ne_olur": "Kadın kaçıyor, düşüncesinde domuz var; malikânede domuz onu kucaklıyor ve altın elbise hediye ediyor."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 47.63,
+    "son": 62.83,
+    "ne_olur": "Koca tavuk hayaliyle sızıyor, sonra sinirli bir şekilde şişeyle dolaşıyor; kadının yokluğunun ardından öfke artıyor."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 62.83,
+    "son": 80.03,
+    "ne_olur": "Yeni bölüm: ormanda domuz adam beyaz kedi kadına saldırıyor/baskı kuruyor, ardından kadın gece eve dönüyor. Belirsiz: olayın tam ayrıntısı."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 80.03,
+    "son": 115.43,
+    "ne_olur": "Domuz çift yatakta, kedi kadın hamilelik testi hayaliyle gülüyor, kafede testi gösteriyor; domuz laboratuvarda gizli deney yapıyor, domuz kadın arabayla hızla gidiyor."
+   },
+   {
+    "ad": "odul",
+    "bas": 115.43,
+    "son": 135.67,
+    "ne_olur": "Polis karakolu, tutuklama sahnesi ve gazete haberi: gizli laboratuvar ifşa oluyor, adalet yerini buluyor."
+   },
+   {
+    "ad": "kapanis",
+    "bas": 135.67,
+    "son": 140.73,
+    "ne_olur": "Hücredeki domuz gülerek yüzünü kapatıyor; “hahaha” altyazısı ironik bir son."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "anlati",
+  "aciklama": "Her 5 saniyelik çekim tek bir olay anını gösteriyor; yaklaşık eşit uzunlukta sahneler düşünce balonlarıyla geçmişi veya niyeti açıklıyor. Gerilim, yoksulluk, zenginlik ve suçun sonucu sırasıyla ilerliyor.",
+  "basamaklar": []
+ },
+ "kesmeler": [
+  {
+   "zaman": 7.13,
+   "tur": "sert",
+   "neden": "Kanca görüntüsünden sokaktaki araca geçilerek hikâyenin başlangıcı kuruluyor."
+  },
+  {
+   "zaman": 22.33,
+   "tur": "zaman_atlama",
+   "neden": "Teklif sahnesinden evdeki sıkıntıya geçiliyor."
+  },
+  {
+   "zaman": 32.43,
+   "tur": "acilim",
+   "neden": "Düşünce balonu domuzu gösteriyor ve kaçışın amacını açıklıyor."
+  },
+  {
+   "zaman": 47.63,
+   "tur": "tepki",
+   "neden": "Kocanın tavuk hayali ve öfkesi kadının yeni hayatıyla kıyaslanıyor."
+  },
+  {
+   "zaman": 62.83,
+   "tur": "sert",
+   "neden": "Yeni bölüme geçiş: orman ve farklı karakter tasarımı."
+  },
+  {
+   "zaman": 114.47,
+   "tur": "hizlanan_montaj",
+   "neden": "Tek saniyelik gece yolu çekimi hız ve tehlike hissi yaratıyor."
+  },
+  {
+   "zaman": 115.43,
+   "tur": "acilim",
+   "neden": "Polis karakolunda düşünce balonu suçun kanıtını açıklıyor."
+  },
+  {
+   "zaman": 130.63,
+   "tur": "tepki",
+   "neden": "Gazete okuyan kedi kadının şaşkınlığı ile final arasında köprü kuruluyor."
+  }
+ ],
+ "ekran_yazisi": [
+  "where's my fried chicken leg",
+  "what should I do don't worry I'll find a way",
+  "I haven't done anything why are you arresting me hahaha",
+  "oh no",
+  "hahaha",
+  "CITY SHOCKED: PROMINENT PIG'S SECRET PYRO-LAB EXPOSED!",
+  "POLICE",
+  "Exclusive Details of Hidden Experiments"
+ ],
+ "tekrar_eden_kalip": "Yapay zekâyla üretilmiş, insan kıyafetli hayvan karakterlerle dikey drama derlemesi: her ~5 sn'de bir tek net olay karesi. Açılışta çarpıcı bir kanca (yoksul karakter ve zengin teklif eden), ardından kötü muamele, kaçış, lüks hayat vaadi, düşünce balonlarıyla niyet açıklama, tırmanan gerilim ve sonunda kötü karakterin cezalandırıldığı ahlaki kapanış. Kısa İngilizce altyazılar, sinematik ışık, gazete veya polis gibi açık kanıt sahneleri ve ironik son kahkaha ile izleyiciye adalet hissi verilir."
+}

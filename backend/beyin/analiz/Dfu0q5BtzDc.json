@@ -1,0 +1,66 @@
+{
+ "id": "Dfu0q5BtzDc",
+ "tur": "ai-absurd-surreal",
+ "izlenme": "1.6M",
+ "sure": 21.6,
+ "cekim_sayisi": 3,
+ "ort_cekim_sn": 7.19,
+ "anlatim": {
+  "araclar": [
+   "yok"
+  ],
+  "dil": "yok (sözsüz, ekranda yazı görünmüyor)",
+  "ozet": "Yanan bir rüzgar türbininin etrafında dönen FPV drone görüntüsü: kanatlara yaklaşır, dumanın içine dalar, türbinin kulesinden aşağı süzülerek uzaklaşır. Sesin ne olduğu karelerden anlaşılmıyor (belirsiz)."
+ },
+ "hikaye": {
+  "oncul": "Tarlaların ortasında, nacelle kısmı alev alan ve yoğun siyah duman salan bir rüzgar türbini var.",
+  "istek": "Belirsiz. Karakter yok; kamera yangına yaklaşıp her açıdan göstermek istiyor gibi.",
+  "ihtiyac": "Belirsiz. İzleyiciye tehlikeli ve sinematik bir yangın manzarası sunmak.",
+  "donus": "Yok. Duman ve alevin içinden geçildikten sonra kamera kuleden aşağı iner, ardından geri çekilip türbini bütün halinde gösterir.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 5.8,
+    "ne_olur": "Drone, alev alan türbin kanatlarının çevresinde dönerek yaklaşır. Siyah duman kadrajın yarısını kaplar."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 5.8,
+    "son": 11.9,
+    "ne_olur": "Kamera dumanın içine dalar, kadraj kararır. Sonra yanan göbeğin hemen üstünden geçer, alev ve kömürleşmiş yapı çok yakından görünür."
+   },
+   {
+    "ad": "odul",
+    "bas": 11.9,
+    "son": 16,
+    "ne_olur": "Kuş bakışı kadrajda yanan göbek, ardından kanat boyunca kule aşağı süzülür."
+   },
+   {
+    "ad": "kapanis",
+    "bas": 16,
+    "son": 21.57,
+    "ne_olur": "Kamera geri çekilip dönerek türbinin tamamını, yanan tepesini ve altındaki tarlaları gösterir."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "gosteri",
+  "aciklama": "Tek bir uçuş hattı gibi kurgulanmış: yaklaşma, dumana dalma, yanan göbeğin üstünden geçme, kuleden iniş ve geri çekilip geniş plan. Her çekim yangına farklı bir uzaklık ve açıdan bakar.",
+  "basamaklar": []
+ },
+ "kesmeler": [
+  {
+   "zaman": 5.8,
+   "tur": "eslesme",
+   "neden": "Kamera duman kütlesine girer, kadraj kararır ve ikinci çekim aynı hareketle dumanın içinden çıkar. Kesme bu geçişi gizler."
+  },
+  {
+   "zaman": 11.9,
+   "tur": "acilim",
+   "neden": "Göbeğe yakın plandan kuş bakışı geniş bir kadraja geçilir, yangının ölçeği ve çevresindeki tarlalar görünür."
+  }
+ ],
+ "ekran_yazisi": [],
+ "tekrar_eden_kalip": "Gerçekçi görünen ama büyük olasılıkla yapay zekâ ya da CGI ile üretilmiş tek bir uçuş hattı: dramatik bir felaket nesnesi (burada yanan rüzgar türbini) etrafında dönen FPV drone. Önce yaklaşma ve duman, sonra dumana dalış ve yakın plan, en sonda geri çekilip geniş plan. Yazı ve diyalog yok. Altın saat ışığı, yeşil tarlalar ve siyah duman arasındaki zıtlık, akıcı kamera hareketi ve 3 uzun çekim izleyiciyi tutar. Kesmeler duman ya da kamera hareketiyle gizlenir."
+}

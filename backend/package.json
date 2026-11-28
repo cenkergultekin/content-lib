@@ -10,8 +10,12 @@
     "trends:tick": "node trends.mjs --scheduled",
     "trends:live": "node trends.mjs --all --live",
     "trends:topic-pilot": "node topic-pilot.mjs",
-    "test:trends": "node --test trends.test.mjs",
-    "uret": "node uret.mjs"
+    "test:trends": "node --test trends.test.mjs topic-cleanup.test.mjs topic-momentum.test.mjs",
+    "trends:topic-momentum": "node topic-momentum.mjs",
+    "trends:topic-cleanup": "node topic-cleanup.mjs",
+    "uret": "node uret.mjs",
+    "prompt-agent": "tsx prompt-agent.ts",
+    "test:prompt-agent": "tsx --test prompt-agent.test.ts"
   },
   "dependencies": {
     "@fal-ai/client": "1.11.0-alpha.4",

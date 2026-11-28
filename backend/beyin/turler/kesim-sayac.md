@@ -13,7 +13,7 @@ kurallar:
   - kesim-fizigi
   - kompozit
   - maliyet
-durum: denenmedi
+durum: kenarda
 kalip_kaynak:
   - '7706193180223376662'
   - Df0EoWFozS_

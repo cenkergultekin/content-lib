@@ -1,0 +1,110 @@
+{
+ "id": "7705757016886742285",
+ "tur": "ai-hayvan-hikaye",
+ "izlenme": "10M",
+ "sure": 3332.2,
+ "cekim_sayisi": 1165,
+ "ort_cekim_sn": 2.86,
+ "anlatim": {
+  "araclar": [
+   "ekran_yazisi",
+   "muzik"
+  ],
+  "dil": "İngilizce (başlık kartı); anlatıcı sesi belirsiz",
+  "ozet": "55 dakikalık bu derleme, süper kahraman pelerinli şişman turuncu kedi ile kaplan, panda ve köpekbalığı gibi giyinik hayvanların savaş, kurtarma ve komik felaket sahnelerinde yer aldığı, birbirinden bağımsız yapay zekâ kısa hikâyelerini art arda dizer."
+ },
+ "hikaye": {
+  "oncul": "Her bölümde şişman turuncu kedi (çoğunlukla pelerinli, çiçekli şortlu) ve kaplan gibi antropomorfik hayvanlar abartılı bir ortamda (plaj, Çin Seddi, savaş gemisi, kar ormanı, ay üssü) bir göreve ya da tehlikeye girer.",
+  "istek": "Kutuyu açmak, düşmanı yenmek, esiri kurtarmak ya da bir belayı atlatmak; her bölümde değişir.",
+  "ihtiyac": "Belirsiz; bölümler arası ortak bir iç ihtiyaç görünmüyor, bölümler eğlence odaklı.",
+  "donus": "Bölüm başına küçük absürt dönüşler var: örneğin kutudan sürpriz çıkması, kafeste esir kalan köpekbalığı ve kurbağa. Videonun bütünü için tek bir dönüş yok.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 4.87,
+    "ne_olur": "'HAMMER CAT – Open The Box – Full of Surprises' başlık kartında çekiçli kedi, kilitli konteynerin önünde duruyor; merak uyandırıyor."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 4.87,
+    "son": 254,
+    "ne_olur": "Kedi ve diğer hayvan karakterleri kısa sahnelerde tanıtılıyor: tavuk kostümlü koşan kedi, balkabağına yapıştırıcı sıkan kaplan, ahtapotla uğraşan kedi, kanguru kucağındaki kedi."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 254,
+    "son": 2500,
+    "ne_olur": "Sahneler sertleşiyor: Çin Seddi'ne tırmanan pandalar, keskin nişancı kedi, ameliyathane, kaplan-kedi ikilisi, savaş gemisi; kesmeler sıklaşıyor."
+   },
+   {
+    "ad": "baski",
+    "bas": 2500,
+    "son": 2990,
+    "ne_olur": "Köpekbalıkları ve pandalar kale, ahşap köy ve patlamalar içinde çatışıyor; bayrak ve gülen emoji kaplaması ekleniyor."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 2990,
+    "son": 3245,
+    "ne_olur": "Kar ormanı, uçan platformda makineli panda, ay üssünde ordu karşısında zırhlı kedi; ölçek büyüyor."
+   },
+   {
+    "ad": "kapanis",
+    "bas": 3245,
+    "son": 3332.2,
+    "ne_olur": "Köpekbalığı ve kurbağa uçan geminin altında asılı kafeste esir; bölüm sonu belirsiz, devam edecek gibi."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "liste",
+  "aciklama": "Birbirinden bağımsız AI hikâyeleri sırayla gelir. Ortak karakterler (turuncu kedi, kaplan, panda, köpekbalığı) bağlayıcıdır. Sonlara doğru çekimler çok kısalır; 1 sn altı çekimler yoğunlaşır.",
+  "basamaklar": [
+   "Plaj ve komik günlük sahneler",
+   "Çin Seddi ve nişancı kedi",
+   "Hastane ve esaret",
+   "Savaş gemisi ve köy",
+   "Kale, kar ormanı ve patlama",
+   "Ay üssü ve uçan kafes"
+  ]
+ },
+ "kesmeler": [
+  {
+   "zaman": 4.87,
+   "tur": "sert",
+   "neden": "Başlık kartından ilk hikâye sahnesine geçilir."
+  },
+  {
+   "zaman": 2407.27,
+   "tur": "tepki",
+   "neden": "Kaplan öfkeli yüzle tava ve bıçaklı düşmana karşı; aksiyon vuruşu."
+  },
+  {
+   "zaman": 2561.2,
+   "tur": "hizlanan_montaj",
+   "neden": "Gemi ve bot sahneleri 1-3 sn'lik çekimlerle hızlanır."
+  },
+  {
+   "zaman": 2784.77,
+   "tur": "ziplama",
+   "neden": "Her çekimde yeni bir savaş görüntüsü gelir; mekân ve karakter hızla değişir."
+  },
+  {
+   "zaman": 3330.3,
+   "tur": "sert",
+   "neden": "Kafesteki esir köpekbalığı ve kurbağa ile son sahneye geçilir."
+  }
+ ],
+ "ekran_yazisi": [
+  "HAMMER CAT",
+  "OPEN THE BOX",
+  "Full Of Surprises",
+  "Super Creative",
+  "AI生成",
+  "Orange Cat Philosophy",
+  "@Cute and chubby cat",
+  "AI-generated"
+ ],
+ "tekrar_eden_kalip": "Sabit bir ana karakter (pelerinli şişman turuncu kedi) ve yardımcı hayvanlar seç. Abartılı ortamlara yerleştir (plaj, Çin Seddi, gemi, ay üssü) ve her biri için 1-5 sn'lik çok kısa yapay zekâ klipleri üret. Videoyu çok sayıda bağımsız mini sahneden derle; ilk karede dikkat çekici bir başlık kartı kullan. Sürenin ilerlemesiyle çekimleri kısalt, aksiyon ve patlamayı artır. Bayrak ve gülen emoji gibi basit kaplamalar ekle. Sonu devam edecekmiş gibi tehlikede bırak."
+}

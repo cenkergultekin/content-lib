@@ -9,17 +9,28 @@ import Bakiye from "./Bakiye";
 import Logo from "./Logo";
 
 
+// 20 template (backend/lib/sablonlar.ts); kesim, fizik ve ASMR pres kodla üretildiği için listede yok.
 const TUR: Record<string, string> = {
-  "kesim-sayac": "kesim sayacı",
-  "fizik-simulasyon": "fizik",
-  "ai-hayvan-hikaye": "hayvan hikayesi",
-  "ai-karakter-drama": "karakter dramı",
+  "ai-hayvan-hikaye": "hayvan duygusal",
+  "hayvan-pembe-dizi": "hayvan pembe dizi",
+  "hayvan-girisim": "hayvan girişim",
+  "hayvan-aksiyon": "hayvan aksiyon",
+  "hayvan-spor": "hayvan spor",
+  "vahsi-yasam": "vahşi yaşam",
+  "ai-karakter-drama": "yemek melodramı",
+  "yemek-intikam": "yemek intikam",
+  "obje-tuhaf-dert": "obje tuhaf dert",
+  "imparatorluk-montaji": "imparatorluk",
+  "patron-darbesi": "patron darbesi",
+  "hamam-baskin": "hamam böceği baskın",
+  "hamam-dugun": "hamam böceği düğün",
   "ai-absurd-surreal": "absürt",
-  "surreal-asmr": "asmr",
-  "egitici-animasyon": "bilgi",
   "minyatur-dunya": "minyatür",
-  "yemek-asmr": "yemek",
-  "anlatim-broll": "anlatım",
+  "hibrit-yaratik": "hibrit yaratık",
+  "oyun-strateji": "strateji reklamı",
+  "oyun-yanlis-secim": "fail reklamı",
+  "insan-skec": "aile skeçleri",
+  "egitici-animasyon": "bilgi simülasyonu",
 };
 const tur = (k: string) => TUR[k] ?? k.replace(/-/g, " ");
 const MODEL = (m: string) => m.split("/").filter((p) => !/^(fal-ai|bytedance|text-to-image|image-to-video|edit)$/.test(p)).join(" ");
@@ -78,7 +89,7 @@ export default function Tezgah({ satirlar, ilkTur }: {
     const m = new Map<string, Satir[]>();
     for (const s of gun1) m.set(s.kayit.kategori, [...(m.get(s.kayit.kategori) ?? []), s]);
     return [...m.entries()]
-      .filter(([ad, l]) => l.length >= 3 || ilkTur === ad)
+      .filter(([ad]) => ad in TUR || ilkTur === ad)
       .sort((a, b) => b[1].length - a[1].length)
       .map(([ad, l], i) => ({ ad, l, i, vitrin: l.find((x) => x.video), en: l.reduce((a, x) => (x.izlenme > a.izlenme ? x : a)) }));
   }, [gun1, ilkTur]);

@@ -7,3 +7,4 @@
 - Kasa: `C:/Users/gulte/Documents/Obsidian Vault`. Proje `projeler/fal-hackathon/fal-hackathon.md`. Durum `gunluk-fal-hackathon.md`.
 
 - Senaryo katmanı (`backend/lib/cozumle.ts`, `pipeline.ts`): viral video ffmpeg ile kesmelere ayrılır, kareleri Sonnet'e görsel verilir (`beyin/analiz/<id>.json`); `npx tsx kalip.ts <tur> [adet]` türün `## Senaryo kalıbı` bölümünü yazar; `npx tsx senaryo.ts <id> [klip-model]` medya üretmeden senaryo + storyboard çıkarır. Storyboard artık senaryodan beslenir.
+- Üretim akışı: `npx tsx prompt-agent.ts --topic "..." --template <id> [--brand fal]` paket yazar (template'ler `backend/lib/sablonlar.ts`, model rotası `beyin/turler/<id>.md`, tek klipte 3-4 çekim, storyboard karesi yok); `npx tsx uret-plan.ts <paket.json> [--karakter Ad=dosya] [--sb-son] [--dry-run]` karakter görseli + tek H3/Omni çağrısı + altyazı ya da siyah-beyaz son.

@@ -1,0 +1,123 @@
+{
+ "id": "7704776768992840991",
+ "tur": "ai-hayvan-hikaye",
+ "izlenme": "2.3M",
+ "sure": 120,
+ "cekim_sayisi": 11,
+ "ort_cekim_sn": 10.91,
+ "anlatim": {
+  "araclar": [
+   "altyazi",
+   "ekran_yazisi",
+   "muzik"
+  ],
+  "dil": "İngilizce (karedeki altyazıdan: 'OH NO WHAT'S', 'I'M LEAVING.')",
+  "ozet": "Yapay zekâ ile üretilmiş, insan gibi davranan kedilerin yoksulluk, terk edilme ve felaket temalı melodramatik hikâyesi; anlatım büyük olasılıkla seslendirme ve altyazıyla taşınıyor, ancak ses karelerden doğrulanamıyor, bu yüzden belirsiz."
+ },
+ "hikaye": {
+  "oncul": "Yoksul, harap bir evde yaşayan kedi ailesi; pembe tüylü anne kedi, yaralı baba ve küçük turuncu yavru. Videonun başında ayrı ve abartılı sahneler var (hamile görünen kedi, çikolatayla uğraşan kedi, hamburgerli masa), bunların bağı belirsiz.",
+  "istek": "Yavru kedinin ailesini ayakta tutması, yemek bulup yaşaması; siyah kedi sahnesinde ise yavru beyaz kediyi çöpten kurtarıp bakmak.",
+  "ihtiyac": "Yoksulluktan çıkmak, sevgi ve güvenli bir yuva. Yaralı babaya bakım ve ailenin bir arada kalması.",
+  "donus": "Belirsiz: Son karede ev yanıyor ve yaralı baba yerde yatıyor; çözüm veya ödül görünmüyor, hikâye açık uçlu ya da devam edecek gibi.",
+  "vuruslar": [
+   {
+    "ad": "kanca",
+    "bas": 0,
+    "son": 11.37,
+    "ne_olur": "Pembe kedi abartılı, tuhaf sahnelerde görünür (şişmiş karın ve sızan sıvı, çikolatalı hâli); merak uyandıran, absürt görüntülerle açılış."
+   },
+   {
+    "ad": "kurulum",
+    "bas": 11.37,
+    "son": 28.07,
+    "ne_olur": "Pembe anne kedi hamburger ve patates kızartmasıyla dolu masada şaşkın; siyah yavru kedi ağlıyor, altyazı 'OH NO WHAT'S…'. Sonda beğeni kalbi ve el imleciyle etkileşim çağrısı."
+   },
+   {
+    "ad": "baski",
+    "bas": 28.07,
+    "son": 52.77,
+    "ne_olur": "Yağmurlu sokakta siyah kedi çöp konteynerinden beyaz yavru kediyi kurtarır, harap kapıdan içeri taşır, sonra kuyumcu dükkânında altın dolu kovalarla görünür; yoksulluktan zenginliğe geçiş."
+   },
+   {
+    "ad": "odul",
+    "bas": 53.57,
+    "son": 60,
+    "ne_olur": "Siyah ve beyaz kedi lüks salonda, avizenin altında, para ve altın külçeleri arasında zengin bir sofrada; yoksulluğun karşıt görüntüsü."
+   },
+   {
+    "ad": "baski",
+    "bas": 60,
+    "son": 78.75,
+    "ne_olur": "Harap evde yaralı baba yatakta yatar; pembe saçlı anne 'I'M LEAVING.' diyerek otobüsle terk eder, yavru yalnız kalır."
+   },
+   {
+    "ad": "tirmanma",
+    "bas": 78.75,
+    "son": 108.75,
+    "ne_olur": "Yavru turuncu kedi sandalyeye çıkıp çorba karıştırır, balık tutar, tavada yemek yapar; babaya bakmak için çabalar. Ardından ev alev alır ve yavru korkuyla ağlar."
+   },
+   {
+    "ad": "kapanis",
+    "bas": 108.75,
+    "son": 120,
+    "ne_olur": "Yanan evin önünde yaralı baba yerde yatar, yavru yanında üzgün; çözümsüz, duygusal bir son. Devam edecek mi, belirsiz."
+   }
+  ]
+ },
+ "ilerleme": {
+  "tip": "anlati",
+  "aciklama": "Zincirleme melodramatik olaylarla ilerler: yoksulluk, terk edilme, çocuğun fedakârlığı, yangın. Her sahne önceki durumu daha kötüleştirir. İlk bölüm daha parçalı, son 60 saniyelik tek uzun çekim (aslında muhtemelen birleştirilmiş klipler) ana hikâyeyi taşır.",
+  "basamaklar": [
+   "Absürt açılış sahneleri",
+   "Hamburger masası ve ağlayan yavru",
+   "Çöpten kurtarma ve zenginliğe geçiş",
+   "Anne evi terk eder",
+   "Yavru yemek yapıp balık tutar",
+   "Yangın",
+   "Yaralı baba ve yavru yanan evin önünde"
+  ]
+ },
+ "kesmeler": [
+  {
+   "zaman": 0.37,
+   "tur": "sert",
+   "neden": "Çok kısa ilk çekimden asıl kanca sahnesine geçiş."
+  },
+  {
+   "zaman": 6.63,
+   "tur": "zaman_atlama",
+   "neden": "Yeni sahne ve olay; hikâye bölümleri arasında geçiş."
+  },
+  {
+   "zaman": 10.33,
+   "tur": "sert",
+   "neden": "Çikolatalı yakın plan sahnesine geçiş, tepkiyi vurgular."
+  },
+  {
+   "zaman": 11.37,
+   "tur": "sert",
+   "neden": "Altyazılı diyalog sahnesine geçiş, asıl anlatı başlar."
+  },
+  {
+   "zaman": 28.07,
+   "tur": "sert",
+   "neden": "Yeni mekân (sokak) ve karakter (siyah kedi); hızlı kesmeler dizisi."
+  },
+  {
+   "zaman": 52.77,
+   "tur": "zaman_atlama",
+   "neden": "Yoksulluktan zenginliğe sıçrama; kısa lüks sahne."
+  },
+  {
+   "zaman": 60,
+   "tur": "zaman_atlama",
+   "neden": "Tamamen yeni hikâye, farklı kedi ailesi; uzun bölüm başlar."
+  }
+ ],
+ "ekran_yazisi": [
+  "OH NO WHAT'S",
+  "I'M LEAVING.",
+  "1 (beğeni sayacı ve kalp simgesi)"
+ ],
+ "tekrar_eden_kalip": "İnsan gibi davranan, Pixar tarzı yapay zekâ kedi karakterleriyle yoksulluk ve fedakârlık hikâyesi anlat: harap bir ev, yaralı baba, terk eden anne, küçük yavrunun yemek yapma/balık tutma gayretiyle çabası, sonunda yangın gibi büyük bir felaket. Başta absürt, dikkat çeken kısa sahnelerle kancayı at; altyazıyla duygusal diyalog ekle; ortada yoksulluk-zenginlik karşıtlığı göster; son bölümde uzun, tek çizgide melodram ve açık uçlu bir son kur. Her klip yeni bir kötü olay ya da duygusal vuruş taşısın; dikey kadraj, sıcak ve kasvetli renkler, abartılı yüz ifadeleri kullan."
+}

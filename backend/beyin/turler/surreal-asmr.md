@@ -6,8 +6,14 @@ rota:
   klip: veo-3-1-lite
   yedek_klip: seedance-2-5-flash
   ses: yerlesik
-kurallar: [sahne, sureklilik, gercekcilik, kesim-fizigi, kompozit, maliyet]
-durum: denenmedi
+kurallar:
+  - sahne
+  - sureklilik
+  - gercekcilik
+  - kesim-fizigi
+  - kompozit
+  - maliyet
+durum: kenarda
 ---
 
 # surreal-asmr

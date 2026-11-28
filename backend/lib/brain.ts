@@ -2,22 +2,14 @@
 // Ham vidIQ metnini Haiku kayda çevirir ve sınıflandırır; mevcut kayıtlar kurallı okunur.
 import type { Kayit } from "./kaynak";
 import { yaz, jsonAl } from "./llm";
+import { SABLONLAR, SABLON_IDLER } from "./sablonlar";
 
 const INSAN = /\b(person|man|woman|men|women|girl|boy|guy|creator|people|human|influencer|couple|mother|father|child|kid|host|he|she|her|his)\b/i;
 
-// Gün 1 türleri (Cenker, 2026-11-28): bu listeye göre sınıflandırılır.
-export const TURLER = [
-  "ai-karakter-drama",
-  "fizik-simulasyon",
-  "ai-hayvan-hikaye",
-  "kesim-sayac",
-  "ai-absurd-surreal",
-  "egitici-animasyon",
-  "surreal-asmr",
-  "anlatim-broll",
-  "minyatur-dunya",
-  "yemek-asmr",
-] as const;
+// Türler: 20 template (lib/sablonlar.ts) + kodla üretildiği için kenarda kalan üç tür (Cenker, 2026-11-28).
+export const KENARDA = ["kesim-sayac", "fizik-simulasyon", "surreal-asmr"] as const;
+export const TURLER = [...SABLON_IDLER, ...KENARDA];
+const INSANLI = new Set(SABLONLAR.filter((s) => s.insan).map((s) => s.id));
 
 export type Beyin = {
   kayit: Kayit;
@@ -43,7 +35,7 @@ const YAPILABILIRLIK: Record<Kayit["ref_kaynagi"], string> = {
 
 export function oku(k: Kayit): Beyin {
   const insan = k.insan ?? INSAN.test(`${k.concept} ${k.hook_0_3s?.visual ?? ""}`);
-  const gun1 = k.gun1 ?? ((k.ref_kaynagi === "yok" || k.ref_kaynagi === "uretilen") && !insan);
+  const gun1 = k.gun1 ?? ((k.ref_kaynagi === "yok" || k.ref_kaynagi === "uretilen") && (!insan || INSANLI.has(k.kategori)) && !(KENARDA as readonly string[]).includes(k.kategori));
   const izlenme = sayi(k.views);
   const kolay = k.ref_kaynagi === "yok" ? 1 : 0.8;
   const oncelik =
@@ -63,7 +55,7 @@ export function oku(k: Kayit): Beyin {
 export async function siniflandir(hamMetin: string): Promise<Kayit[]> {
   const cevap = await yaz(
     `Viral kısa video arama sonucunu (vidIQ markdown ya da ScrapeCreators JSON) JSON dizisine çevir. Kaynakta concept, hook ya da format yoksa caption, süre ve sayılardan çıkar; views metin olsun (ör. 3.9M), outlier yoksa null. Alanlar: id (video id ya da reel kısa kodu), url, platform (tiktok|instagram), creator, caption, views (metin, ör. 3.9M), outlier (sayı), tarih, concept, niche, hook_0_3s{visual,text,audio}, format{style,template,is_looped}, effort{time,barrier}, execution{pacing,text_overlays,visual_changes}, audio{audio_mix,sfx_present}, kategori, ref_kaynagi, ref_gerekce.
-kategori şunlardan biri: ${TURLER.join(", ")}; hiçbirine uymuyorsa "diger".
+kategori şunlardan biri (id: ne): ${SABLONLAR.map((t) => `${t.id}: ${t.etiket}, ${t.kalip}`).join(" | ")} | kesim-sayac: 3D bıçakla kesme ve sayaç | fizik-simulasyon: top, düşen nesne simülasyonu | surreal-asmr: hidrolik pres, ezme ASMR. Hiçbirine uymuyorsa "diger".
 ref_kaynagi: yok (tek prompt yeter), uretilen (karakter sürekliliği, ref'i biz üretiriz), kullanici (ürün ya da yüz birebir kalmalı), cekim (gerçek insan performansı).
 ref_gerekce tek kısa cümle. Yalnız JSON dizisi döndür.`,
     hamMetin,
