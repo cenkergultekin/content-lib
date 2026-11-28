@@ -158,8 +158,21 @@ async function konusmaAltyazisi(video: string, replikler: string[]): Promise<Sat
   const sahneOf = (t: number) => araliklar ? [...araliklar].find(([, [a, b]]) => t >= a && t < b) : undefined;
   if (araliklar) kelimeler = kelimeler.filter((k) => { const s = sahneOf(k.timestamp[0]); return s && p.shots.find((x) => x.n === s[0])?.dialogue?.length; });
   const plan = replikler.join(" ").split(/\s+/).filter(Boolean);
-  const yakin = plan.length === kelimeler.length;
-  const metin = kelimeler.map((k, i) => yakin ? (i === kelimeler.length - 1 ? plan.slice(i).join(" ") : plan[i] ?? "") : k.text.trim());
+  // Duyulan kelimeler plandaki repliğe sırayla eşlenir; modelin fazladan söylediği ya da tekrarladığı kelime altyazı olmaz.
+  // Eşleşme planın yarısını tutmazsa (model bambaşka konuştuysa) duyulan metin yazılır.
+  const sade = (t: string) => t.toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i").replace(/[^\p{L}\p{N}]/gu, "");
+  const ayni = (a: string, b: string) => sade(a) === sade(b);
+  let j = 0;
+  const eslesen = kelimeler.map((k, i) => {
+    const ileri = plan.slice(j, j + 3).findIndex((w) => ayni(w, k.text));
+    if (ileri >= 0) { j += ileri + 1; return plan[j - 1]; }
+    // Model kelimeyi farklı telaffuz ettiyse ("poor" → "pur"): sonraki duyulan kelime planın bir sonrakini tutuyorsa ya da replik sonuysa bu, planın sıradaki kelimesidir.
+    const sonraki = kelimeler[i + 1];
+    if (j < plan.length && (sonraki ? ayni(plan[j + 1] ?? "", sonraki.text) : j === plan.length - 1)) return plan[j++];
+    return "";
+  });
+  const yakin = j >= plan.length * 0.5;
+  const metin = yakin ? eslesen : kelimeler.map((k) => k.text.trim());
   const satirlar: Satir[] = [];
   let bas = 0, son = 0, parca: string[] = [];
   const kapat = () => { if (parca.length) satirlar.push([bas, son + 0.2, parca.join(" ")]); parca = []; };
