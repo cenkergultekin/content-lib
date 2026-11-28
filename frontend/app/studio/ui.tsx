@@ -15,14 +15,14 @@ const BRAND_NAV = [
 ];
 const ADMIN_NAV = [["/studio/home", "Overview"], ["/studio/trends", "Trend radar"], ["/studio/ideas", "Ideas"], ["/studio/videos", "Videos"], ["/studio/queue", "Posting queue"], ["/studio/brands", "Brands"]];
 
-// Lucide-style line icons share the same 24px grid.
+// Icons from Lucide, ISC license: https://lucide.dev/license
 const navIcons: Record<string, React.ReactNode> = {
-  "/studio/home": <><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/></>,
-  "/studio/settings#mascot": <><circle cx="12" cy="12" r="9"/><path d="M8 10h.01M16 10h.01M8 15c2.5 2 5.5 2 8 0"/></>,
-  "/studio/trends": <><path d="m3 17 6-6 4 4 7-8"/><path d="M15 7h5v5"/></>,
-  "/studio/ideas": <><path d="M9 18h6M10 22h4"/><path d="M8.5 14.5a7 7 0 1 1 7 0c-.8.6-1 1.4-1 2.5h-5c0-1.1-.2-1.9-1-2.5Z"/></>,
-  "/studio/videos": <><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4z"/></>,
-  "/studio/settings": <><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></>,
+  "/studio/home": <><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></>,
+  "/studio/settings#mascot": <><path d="M12 8V4H8" /><rect width="16" height="12" x="4" y="8" rx="2" /><path d="M2 14h2" /><path d="M20 14h2" /><path d="M15 13v2" /><path d="M9 13v2" /></>,
+  "/studio/trends": <><path d="M12 16v5" /><path d="M16 14.639V21" /><path d="M20 10.656V21" /><path d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15" /><path d="M4 18.463V21" /><path d="M8 14.656V21" /></>,
+  "/studio/ideas": <><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /><path d="M9 18h6" /><path d="M10 22h4" /></>,
+  "/studio/videos": <><path d="m12.296 3.464 3.02 3.956" /><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" /><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="m6.18 5.276 3.1 3.899" /></>,
+  "/studio/settings": <><path d="M14 17H5" /><path d="M19 7h-9" /><circle cx="17" cy="17" r="3" /><circle cx="7" cy="7" r="3" /></>,
 };
 function NavIcon({ href }: { href: string }) {
   const icon = navIcons[href];
@@ -42,7 +42,7 @@ export function Shell({ title, sub, actions, children, badge }: { title?: string
   const router = useRouter();
   useEffect(() => { api<{ testMode: boolean }>("/status").then((s) => setTest(s.testMode)).catch(() => {}); }, []);
   useEffect(() => { if (me?.user.role === "brand" && me.brand && !me.brand.setupDone && path !== "/studio/setup") router.replace("/studio/setup"); }, [me, path, router]);
-  if (!me) return <div className="empty" style={{ margin: 40 }}><span className="spin dark" /> Loading…</div>;
+  if (!me) return <div className="empty" style={{ margin: 40 }}><span className="spin dark" /> Loadingâ€¦</div>;
   const nav = me.user.role === "admin" ? ADMIN_NAV : BRAND_NAV;
   return <>
     {test && <div className="testbar">Test mode: no AI or fal calls, scripts and videos are placeholders. Nothing is spent.</div>}
@@ -83,7 +83,7 @@ export function TopicRow({ t }: { t: Topic }) {
   return <div className="item" style={{ gridTemplateColumns: "minmax(0,1fr) 64px" }}>
     <div>
       <div className="t">{t.name}</div>
-      <div className="s"><Stage s={t.stage} />{t.category}{t.markets.length ? " · " + t.markets.join(", ") : ""}{t.satire ? " · satire only" : ""}</div>
+      <div className="s"><Stage s={t.stage} />{t.category}{t.markets.length ? " Â· " + t.markets.join(", ") : ""}{t.satire ? " Â· satire only" : ""}</div>
       {t.why && <div className="s" style={{ marginTop: 2 }}>{t.why}</div>}
     </div>
     <div className="mom">{t.score}<small>heat</small></div>
