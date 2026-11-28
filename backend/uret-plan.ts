@@ -15,7 +15,7 @@ import { BACKEND_ROOT } from "./config.mjs";
 import { clipPrompt, type PromptPackage, type Shot } from "./lib/prompt-agent";
 import { FLUX_VIDEO, OMNI_VIDEO, ModelUnavailable, calis, fluxGirdisi, indir, refUri, klipGirdisi, kullanim } from "./lib/klip";
 import { karakterKareleri, karakterOnGirdisi, karakterPartileri, karakterSheetGirdisi, seedreamEdit } from "./lib/karakter";
-import { altyaziBas, kesmeler, klipleriBirlestir, muzikEkle, sbSon, sure, type Satir } from "./lib/kurgu";
+import { altyaziBas, kesmeler, klipleriBirlestir, sbSon, sure, type Satir } from "./lib/kurgu";
 
 const { values: a, positionals } = parseArgs({
   allowPositionals: true,
@@ -297,18 +297,7 @@ if (altyazi.length) {
 } else if (a["sb-son"]) sbSon(ham, geciciSonuc, 3, sessiz);
 else altyaziBas(ham, geciciSonuc, [], sessiz);
 writeFileSync(path.join(K, "klip-rotalari.json"), JSON.stringify(gercekRotalar));
-// Konuşmasız videolarda (Omni dışı) model sesi yerine hikâyeye uyan enstrümantal müzik.
-if (p.sound?.mode === "template-trend-sound" && p.sound.track_hint) {
-  const muzik = path.join(K, "muzik.mp3");
-  if (!existsSync(muzik)) {
-    const r = await calis("fal-ai/elevenlabs/music", { prompt: `${p.sound.track_hint} Instrumental, no vocals.`, music_length_ms: Math.max(3000, Math.ceil(sure(geciciSonuc) * 1000)), force_instrumental: true });
-    if (!r.audio?.url) throw new Error("Müzik dosyası dönmedi.");
-    renameSync(await indir(r.audio.url, `${muzik}.${randomUUID()}.part`), muzik);
-  }
-  const muzikli = path.join(K, `sonuc-muzik-${randomUUID()}.mp4`);
-  muzikEkle(geciciSonuc, muzik, muzikli);
-  renameSync(muzikli, geciciSonuc);
-}
+// Müzik üretilmez (Cenker, 2026-11-28: harcama); konuşmasız video sessiz çıkar, ses paylaşırken platformda eklenir.
 renameSync(geciciSonuc, sonuc);
 
 if (a["maliyet-atla"]) process.exit(0);
