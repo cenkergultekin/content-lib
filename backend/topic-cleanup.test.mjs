@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { cleanTopics, evidenceStrength, parseAiRows, ruleGuardrail, topicEvidence } from "./lib/topic-cleanup.mjs";
+
+const obs = (id, source, code, metric) => ({ kind: "observation", id, source, audience: code ? { kind: "country", code } : null, metric });
+const topic = (id, label) => ({ kind: "topic", id, label });
+const rel = (from, relation, to) => ({ kind: "relation", id: from + relation + to, from, relation, to, observationId: null });
+
+const records = [
+  topic("t:1", "#BJKvGS"), topic("t:2", "bjk gs"), topic("t:3", "Some headline"), topic("t:4", "#UsameErdoganArastirilsin"),
+  obs("o:x", "trends24-x", "TR", { name: "reportedXTrend", value: { rank: 3, postsApprox: null } }),
+  obs("o:g", "google-trending-now", "TR", { name: "searchVolumeBucket", value: "200+" }),
+  obs("o:n", "google-news-query", "US", { name: "returnedArticle", value: 1 }),
+  obs("o:x2", "trends24-x", "TR", { name: "reportedXTrend", value: { rank: 1, postsApprox: null } }),
+  rel("o:x", "observed_x_trend", "t:1"), rel("o:g", "observed_topic", "t:2"),
+  rel("o:n", "headline_candidate", "t:3"), rel("o:x2", "observed_x_trend", "t:4"),
+];
+
+test("news-only topics are context, never viral evidence", () => {
+  const ev = topicEvidence(records);
+  const news = ev.find((t) => t.id === "t:3");
+  assert.equal(news.viralObservations, 0);
+  assert.deepEqual(evidenceStrength(news), { strength: "weak", contextOnly: true, why: "only news or search results" });
+});
+
+test("X trends count as viral evidence and TR politics hashtags are skipped by rule", () => {
+  const ev = topicEvidence(records);
+  const x = ev.find((t) => t.id === "t:4");
+  assert.equal(x.viralObservations, 1);
+  assert.equal(ruleGuardrail(x)?.reason, "tr-domestic-politics");
+});
+
+test("AI canonical names merge variants and keep the strictest tier", () => {
+  const ev = topicEvidence(records);
+  const ai = new Map(parseAiRows(JSON.stringify([
+    { id: "t:1", canonical: "Besiktas vs Galatasaray match", category: "sports", tier: "allow" },
+    { id: "t:2", canonical: "Besiktas vs Galatasaray match", category: "sports", tier: "satire_only", tier_reason: "x" },
+    { id: "t:4", canonical: "Usame Erdogan", category: "current", tier: "allow" },
+  ])).map((r) => [r.id, r]));
+  const rows = cleanTopics(ev, ai);
+  const match = rows.find((r) => r.variants.length === 2);
+  assert.equal(match.category, "sports");
+  assert.equal(match.tier, "satire_only");
+  assert.equal(match.strength, "strong");
+  assert.equal(rows.find((r) => r.id === "t:4").tier, "skip", "AI cannot loosen a rule skip");
+});
+
+test("AI rows with unknown values fall back safely", () => {
+  const [row] = parseAiRows('Sure: [{"id":"t:1","category":"made-up","tier":"maybe"}]');
+  assert.equal(row.category, "unclassified");
+  assert.equal(row.tier, "allow");
+});
+
+test("topics are tagged by origin so hashtags can be treated as template signals", () => {
+  const rows = cleanTopics(topicEvidence(records));
+  assert.equal(rows.find((r) => r.id === "t:3").origin, "news-only");
+  assert.equal(rows.find((r) => r.id === "t:4").origin, "trend-feed");
+});

@@ -17,3 +17,12 @@
 - `millionViewEvidence` ayrı kaynaklarda tekrar görülen aynı platform içeriğini bir kez sayar. Konu sayısı için bir milyon üzeri video, ortak hashtag veya doğrulanmış eşleşme gerekir. `publishedLast7Days` yayın zamanına dayanır, güncel sayaç garantisi vermez. `archive` kaydında çekim saati bilinmiyorsa alan boş kalır.
 - Public X gözlemleri Trends24'ün saatlik anlık görüntülerinden gelir. `reportedXTrend.postsApprox` sağlayıcının bildirdiği yaklaşık gönderi adedidir. `reportedVideoViews` bağlı klip sayacıdır. Sayaç ve orijinal gönderi için ayrı bağlantı vardır. X TT düzeyinde toplam izlenme varsayılmaz. Kullanıcının sağladığı elle gözden geçirilmiş kayıtlar `backend/veri/trends/topic-pilot-x-reviewed.ndjson` varsa eklenir.
 - Vikipedi dili ülke yerine dil baskısıdır. Google News sorgu kapsamı dağılımı dengelerken haber popülerliğini ölçmez. İçerik dosyası, ham caption veya uydurma test satırı pilot pakette yer almaz.
+
+## Konu temizliği (Content Brain adım 1)
+
+`npm run trends:topic-cleanup` pilot klasörünü okur ve `clean-topics.ndjson` ile `clean-summary.json` yazar. Her satır tek bir gerçek konudur: kategori, birleştirilen yazım varyantları (`variants`), guardrail seviyesi (`tier`: allow / satire_only / skip), kanıt gücü (`strength`: strong / medium / weak) ve köken (`origin`: trend-feed / social-hashtag / news-only).
+
+- Ücretsiz mod (varsayılan): yalnız kurallar. `--estimate` AI geçişinin boyutunu ve tahmini maliyetini yazar.
+- `--ai`: fal OpenRouter üzerinden Haiku (`TOPIC_CLEANUP_MODEL`) ile 25'lik gruplar halinde kategori, birleştirme ve guardrail. `FAL_KEY` gerekir. İlk koşu: 744 konu, 30 çağrı, $0.085. Cevaplar `ai-cleanup-cache.json` içinde saklanır, tekrar koşuda yalnız yeni konular gönderilir.
+- Haber sonuçları (`google-news-query`) yalnız bağlamdır, viral kanıt sayılmaz ve AI'a gönderilmez.
+- Kural `skip` kararını AI gevşetemez. Birleştirilen grupta en sıkı seviye geçerlidir.
