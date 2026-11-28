@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { api, type Me, type Topic } from "./lib";
 
 // ---- shell: left rail, title, test-mode bar --------------------------------------------------
@@ -84,10 +84,10 @@ const SHAPES: Record<string, { ears: string; beak?: boolean; feet?: boolean; nos
 };
 const mix = (h: string, t: number, to: number) => { const n = parseInt(h.slice(1), 16); return "#" + [n >> 16, (n >> 8) & 255, n & 255].map((c) => Math.round(c + (to - c) * t).toString(16).padStart(2, "0")).join(""); };
 const lum = (h: string) => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; };
-export function mascotSvg(animal: string, colors: string[]) {
+export function mascotSvg(animal: string, colors: string[], uid = "") {
   const a = SHAPES[animal] ?? SHAPES.fox;
   const [c1, c2, c3] = [colors[0] ?? "#121316", colors[1] ?? "#ffffff", colors[2] ?? "#ff6a4d"];
-  const dark = lum(c1) < 0.25, g = "g" + animal + c1.slice(1) + c2.slice(1);
+  const dark = lum(c1) < 0.25, g = "g" + animal + c1.slice(1) + c2.slice(1) + uid.replace(/[^a-zA-Z0-9_-]/g, "");
   const hi = dark ? mix(c1, 0.3, 255) : mix(c1, 0.15, 255), lo = dark ? c1 : mix(c1, 0.35, 0);
   const patchCol = lum(c1) < 0.25 ? mix(c1, 0.45, 255) : "#1b1d22";
   const ears = a.ears === "tri" ? `<path d="M34 40 30 12 54 32Z M86 40 90 12 66 32Z" fill="url(#${g})"/><path d="M36 34 34 20 47 31Z M84 34 86 20 73 31Z" fill="${c2}" opacity=".8"/>`
@@ -109,6 +109,9 @@ const OTHER: Record<string, string> = {
   none: '<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="34" fill="none" stroke="currentColor" stroke-width="5" opacity=".45"/><path d="M36 84 84 36" stroke="currentColor" stroke-width="5" opacity=".45"/></svg>',
 };
 export function MascotArt({ kind, animal, colors, className }: { kind: string; animal: string; colors: string[]; className?: string }) {
-  const html = kind === "animal" ? mascotSvg(animal, colors) : OTHER[kind] ?? OTHER.none;
+  // Each copy needs its own gradient id: with a shared id, url(#id) points at the first copy on the page,
+  // and when that copy is hidden (e.g. the collapsed phone plan) the other copies lose their body color.
+  const uid = useId();
+  const html = kind === "animal" ? mascotSvg(animal, colors, uid) : OTHER[kind] ?? OTHER.none;
   return <div className={className} dangerouslySetInnerHTML={{ __html: html }} />;
 }

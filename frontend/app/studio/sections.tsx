@@ -1,7 +1,7 @@
 "use client";
 // The five brand setup sections. Used step by step in /studio/setup and all together in /studio/settings.
 import { useEffect, useState } from "react";
-import { ANIMAL_DESC, ANIMAL_NAMES, DAYS, MAX_PER_DAY, MODES, STYLE_NAMES, api, logoColors, shrinkImage, usd, type Brand, type Options } from "./lib";
+import { ANIMAL_DESC, ANIMAL_NAMES, mascotPic, DAYS, MAX_PER_DAY, MODES, STYLE_NAMES, api, logoColors, shrinkImage, usd, type Brand, type Options } from "./lib";
 import { MascotArt } from "./ui";
 
 export type Set = (patch: Partial<Brand>) => void;
@@ -17,7 +17,7 @@ const Switch = ({ on, onClick, title, note, children }: { on: boolean; onClick: 
 export const STEPS = [
   ["brand", "Your brand", "Tell us about your brand", "This shapes the voice of every video we make for you."],
   ["topics", "What to talk about", "What should your videos talk about?", "We watch these topics and only use the ones rising right now."],
-  ["formats", "Video formats", "Which video formats do you like?", "A format is how the video is made. Pick classics you like; trending ones are added for you."],
+  ["formats", "Video formats", "Which formats do you like to start with?", "Let's get to know you. A format is how the video is made: pick the ones you like, or leave it empty and we use whichever fits the topic."],
   ["inside", "Brand in the video", "How should your brand appear?", "Pick a mascot and the ways your brand can show up inside a video."],
   ["posting", "Posting", "How and how often should we post?", "You can change all of this later in Settings."],
 ] as const;
@@ -51,13 +51,19 @@ function BrandSec({ b, set }: { b: Brand; set: Set }) {
 }
 
 function TopicsSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
+  const all = b.cats.includes("All");
   const sw = ["linear-gradient(135deg,#2340ff,#7d8cff)", "linear-gradient(135deg,#18864b,#7ed957)", "linear-gradient(135deg,#c2185b,#ff8a65)", "linear-gradient(135deg,#ff6a4d,#ffc35a)", "linear-gradient(135deg,#121316,#ff6a4d)", "linear-gradient(135deg,#a86500,#ffd36b)", "linear-gradient(135deg,#0b8a8a,#7df9ff)", "linear-gradient(135deg,#3a3d44,#9a9ea7)", "linear-gradient(135deg,#1b2047,#e8432a)", "linear-gradient(135deg,#18864b,#1b2047)"];
   return <>
-    <div className="opts">{opt.categories.map((c, i) => <button type="button" key={c.k} className={"opt" + (b.cats.includes(c.k) ? " on" : "")} aria-pressed={b.cats.includes(c.k)} onClick={() => set({ cats: toggle(b.cats, c.k) })}>
+    <div className="opts">
+      <button type="button" className={"opt" + (all ? " on" : "")} aria-pressed={all} onClick={() => set({ cats: all ? [] : ["All"] })}>
+        <div className="sw" style={{ background: "conic-gradient(from 200deg,#2340ff,#7ed957,#ffc35a,#ff6a4d,#c2185b,#2340ff)" }} />
+        <div className="tx"><b>All topics</b><span>A general account: anything trending in your markets</span></div></button>
+      {opt.categories.map((c, i) => <button type="button" key={c.k} className={"opt" + (all || b.cats.includes(c.k) ? " on" : "") + (all ? " incl" : "")} aria-pressed={all || b.cats.includes(c.k)}
+        onClick={() => set({ cats: all ? [c.k] : toggle(b.cats, c.k) })}>
       <div className="sw" style={{ background: sw[i % sw.length] }} />{c.flag && <span className="flag">{c.flag}</span>}
       <div className="tx"><b>{c.k}</b><span>{c.d}</span></div></button>)}</div>
-    <div className="blk"><h3>Never make videos about</h3><div className="ofield"><input value={b.never} placeholder="e.g. competitor names, alcohol" aria-label="Topics to avoid" onChange={(e) => set({ never: e.target.value })} /></div>
-      <p className="skipall">Always skipped for every brand, whatever you pick: wars, tragedies and conflicts, plus each country&apos;s banned topics.</p></div>
+    <div className="blk"><h3>Never make videos about</h3><div className="ofield"><input value={b.never} placeholder="Words, separated by commas: e.g. competitor names, alcohol" aria-label="Topics to avoid" onChange={(e) => set({ never: e.target.value })} /></div>
+      <p className="skipall">Always skipped for every brand, whatever you pick: wars, disasters and attacks, and for Turkey, Turkish domestic politics.</p></div>
     <div className="blk"><Switch on={b.fallback} onClick={() => set({ fallback: !b.fallback })} title="Classic stories when nothing is trending enough"
       note="Some days nothing in your topics is hot enough. Then we use a timeless story people always watch, so you still get your videos.">
       {b.fallback && <div className="chips" style={{ marginTop: 8 }}>{opt.classicTopics.map((t) => <Chip key={t} on={b.ctops.includes(t)} onClick={() => set({ ctops: toggle(b.ctops, t) })}>{t}</Chip>)}</div>}
@@ -73,30 +79,45 @@ const SCENE: Record<string, string> = { "Animal stories": "radial-gradient(circl
 function FormatsSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
   const groups = [...new Set(opt.formats.map((f) => f.group))];
   return <>
+    <p className="note learnnote">This is your starting point. Over time ContentHub adapts to what you skip, approve and what gets views.</p>
     {groups.map((g) => <div key={g} className="blk" style={{ marginTop: 14 }}><h3>{g}</h3>
       <div className="fmts" style={{ marginTop: 8 }}>{opt.formats.filter((f) => f.group === g).map((f) => <button type="button" key={f.id} className={"opt fmt" + (b.fmts.includes(f.id) ? " on" : "")} aria-pressed={b.fmts.includes(f.id)} onClick={() => set({ fmts: toggle(b.fmts, f.id) })}>
-        <div className="mini" style={{ background: SCENE[g] }} /><div className="tx"><b>{f.name}</b><span>{f.d} · {f.seconds}s</span></div></button>)}</div></div>)}
-    <div className="blk"><Switch on={b.autoFmt} onClick={() => set({ autoFmt: !b.autoFmt })} title="Also jump on trending formats while they're hot"
-      note="Trends like the subway window come and go in a few weeks, so you don't pick them. We catch them while they're rising and drop them when they fade." /></div>
+        <div className="mini" style={{ background: SCENE[g] }} /><div className="tx"><b>{f.name}</b><span>{f.d}</span></div></button>)}</div></div>)}
   </>;
 }
 
 function InsideSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
-  const [tab, setTab] = useState<"pick" | "describe" | "suggest">("pick");
+  const [tab, setTab] = useState<"pick" | "suggest" | "upload">(b.mascot.kind === "own" ? "upload" : "pick");
   const [text, setText] = useState("");
   const [sug, setSug] = useState<{ summary: string; picks: { animal: string; why: string }[]; usd: number | null } | null>(null);
-  const [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false), [making, setMaking] = useState(false), [err, setErr] = useState("");
   const m = b.mascot;
   const pickAnimal = (animal: string) => set({ mascot: { ...m, kind: "animal", animal } });
+  // The picture shown is the one that belongs to the current choice (made for this animal, or uploaded for your own).
+  const pic = mascotPic(b);
+  async function create() {
+    setMaking(true); setErr("");
+    try { const r = await api<{ brand: Brand }>("/mascot/create", {}); set({ mascot: r.brand.mascot }); }
+    catch (e) { setErr((e as Error).message); }
+    setMaking(false);
+  }
+  async function upload(f: File | undefined) {
+    if (!f) return;
+    setMaking(true); setErr("");
+    try { const r = await api<{ brand: Brand }>("/mascot/upload", { image: await shrinkImage(f, 1024) }); set({ mascot: r.brand.mascot }); }
+    catch (e) { setErr((e as Error).message); }
+    setMaking(false);
+  }
   return <>
     <div className="mascwrap"><div>
-      <h3>Your mascot</h3><p className="note" style={{ margin: "4px 0 12px" }}>An animal character in a soft 3D animated look, in your brand colors. It looks the same in every video.</p>
-      <div className="seg" style={{ marginBottom: 14 }}>{([["pick", "Pick an animal"], ["describe", "Describe it"], ["suggest", "Suggest one for me"]] as const).map(([k, l]) => <button type="button" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}</div>
+      <h3>Your mascot</h3><p className="note" style={{ margin: "4px 0 12px" }}>A character that shows up in your videos. Pick an animal and we make it as a soft 3D mascot in your brand colors, or upload your own.</p>
+      <div className="seg" style={{ marginBottom: 14 }}>{([["pick", "Pick an animal"], ["suggest", "Suggest one for me"], ["upload", "Upload your own"]] as const).map(([k, l]) => <button type="button" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}</div>
       {tab === "pick" && <div className="mascs">{opt.animals.map((a) => <button type="button" key={a} className={"opt masc" + (m.kind === "animal" && m.animal === a ? " on" : "")} onClick={() => pickAnimal(a)}>
         <MascotArt className="pic" kind="animal" animal={a} colors={b.colors} /><div className="tx"><b>{ANIMAL_NAMES[a]}</b><span>{ANIMAL_DESC[a]}</span></div></button>)}</div>}
-      {tab === "describe" && <><label className="ofield">What should it look like? It&apos;s used every time your mascot is drawn.
-        <textarea className="mta" rows={3} value={m.desc} placeholder="e.g. round glasses, a tiny hoodie, always a bit sleepy" onChange={(e) => set({ mascot: { ...m, desc: e.target.value } })} /></label>
-        <p className="note" style={{ marginTop: 6 }}>Pick the animal in &quot;Pick an animal&quot;; this description adds the details.</p></>}
+      {tab === "upload" && <div className="mup">
+        <label className="btn heat" style={{ cursor: "pointer" }}>{making ? <><span className="spin" /> Uploading…</> : pic && m.kind === "own" ? "Upload a different picture" : "Upload a picture"}
+          <input type="file" accept="image/png,image/jpeg,image/webp" hidden disabled={making} onChange={(e) => upload(e.target.files?.[0])} /></label>
+        <p className="note" style={{ marginTop: 8 }}>A clear picture of your character on a plain background works best. We use it as the reference every time it appears in a video.</p></div>}
       {tab === "suggest" && <>
         <div className="row" style={{ flexWrap: "wrap", alignItems: "flex-end" }}>
           <label className="ofield" style={{ flex: 1, minWidth: 200 }}>Your website or a few words about your brand<input value={text} onChange={(e) => setText(e.target.value)} placeholder="fal.ai" /></label>
@@ -106,21 +127,25 @@ function InsideSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
             setBusy(false);
           }}>{busy ? <><span className="spin" /> Reading…</> : "Suggest mascots"}</button>
         </div>
-        {err && <p className="err" style={{ marginTop: 8 }}>{err}</p>}
         {sug && <><p className="note" style={{ margin: "12px 0 8px" }}>{sug.summary}</p><div className="list">{sug.picks.map((p, i) => <div key={p.animal} className="sugg">
           <MascotArt className="pic" kind="animal" animal={p.animal} colors={b.colors} />
           <div><b>{ANIMAL_NAMES[p.animal]}{i === 0 && <> <span className="tag">Best match</span></>}</b><p className="note" style={{ margin: "4px 0 8px" }}>{p.why}</p>
             <button type="button" className={"btn" + (m.animal === p.animal && m.kind === "animal" ? " ghost" : "")} disabled={m.animal === p.animal && m.kind === "animal"} onClick={() => pickAnimal(p.animal)}>{m.animal === p.animal && m.kind === "animal" ? "Selected" : "Use this one"}</button></div>
         </div>)}</div></>}
       </>}
+      {err && <p className="err" style={{ marginTop: 8 }}>{err}</p>}
       <div className="row" style={{ marginTop: 14, flexWrap: "wrap" }}>
-        <button type="button" className="linkbtn" onClick={() => set({ mascot: { ...m, kind: "own" } })}>Use our own character</button>
         <button type="button" className="linkbtn" onClick={() => set({ mascot: { ...m, kind: "none" } })}>No mascot</button>
       </div>
     </div>
-    <div className="mstage"><MascotArt className="mlive" kind={m.kind} animal={m.animal} colors={b.colors} />
+    <div className="mstage">
+      {making && m.kind === "animal" ? <div className="mpic mwait"><span className="spin dark" /><span className="note">Making your mascot… about 30 seconds</span></div>
+        : pic ? <img className="mpic" src={pic} alt={m.kind === "animal" ? ANIMAL_NAMES[m.animal] : "Your mascot"} />
+        : <MascotArt className="mlive" kind={m.kind} animal={m.animal} colors={b.colors} />}
       <b>{m.kind === "animal" ? ANIMAL_NAMES[m.animal] : m.kind === "own" ? "Your own character" : "No mascot"}</b>
-      <span className="note">{m.kind === "none" ? "Your brand shows up in other ways." : m.kind === "own" ? "Describe it in \"Describe it\"." : "Preview drawing. The real 3D look is made with your videos."}</span></div></div>
+      {m.kind === "animal" && <button type="button" className={"btn" + (pic ? " ghost" : " heat")} disabled={making} onClick={create}>{pic ? "Try another" : "Create my mascot"}</button>}
+      <span className="note">{m.kind === "none" ? "Your brand shows up in other ways." : m.kind === "own" ? (pic ? "This picture is used in your videos." : "Upload a picture of your character.")
+        : pic ? "This is how it appears in your videos." : "Sketch only. Press Create to see the real one in your colors."}</span></div></div>
     <div className="blk"><h3>How your brand shows up</h3><p className="note" style={{ margin: "0 0 4px" }}>We rotate these so your feed never feels like ads.</p>
       <div className="styles">{Object.keys(STYLE_NAMES).filter((k) => k !== "punchline").map((k) => <button type="button" key={k} className={"sty" + (b.styles[k] ? " on" : "")} aria-pressed={b.styles[k]} onClick={() => set({ styles: { ...b.styles, [k]: !b.styles[k] } })} style={{ textAlign: "left" }}>
         <div className="sw">{STYLE_NAMES[k]}<span className="tog" /></div>
@@ -138,11 +163,7 @@ function PostingSec({ b, set }: { b: Brand; set: Set }) {
     else setTxt(String(b.perDay));
   };
   return <>
-    <button type="button" className={"sty autop" + (b.autopilot ? " on" : "")} aria-pressed={Boolean(b.autopilot)} onClick={() => set({ autopilot: !b.autopilot })} style={{ textAlign: "left", width: "100%" }}>
-      <div className="sw">Autopilot<span className="tog" /></div>
-      <span className="note">{b.autopilot ? "On. Every posting day we pick the hottest topics, write the scripts and make the videos for you, then they go to your posting queue."
-        : "Off. Nothing is made until you turn this on or pick an idea yourself."}</span></button>
-    <div className="blk"><h3>How much do you want to check?</h3>
+    <div className="blk" style={{ marginTop: 0 }}><h3>How much do you want to check?</h3>
     <div className="modes">{MODES.map(([k, n, d]) => <button type="button" key={k} className={"mode" + (b.pmode === k ? " on" : "")} style={{ textAlign: "left" }} onClick={() => set({ pmode: k })}><b>{n}</b><div className="note">{d}</div></button>)}</div></div>
     <div className="blk"><h3>How many videos?</h3><div className="vol"><div>
       <label className="ofield perday" htmlFor="perDay"><span>Videos per posting day</span>
@@ -159,10 +180,10 @@ function PostingSec({ b, set }: { b: Brand; set: Set }) {
 export function summary(b: Brand, opt: Options) {
   const fm = b.fmts.map((id) => opt.formats.find((f) => f.id === id)?.name).filter(Boolean);
   return [["Brand", `${b.name || "Not set"}${b.tones.length ? " · " + b.tones.join(", ") : ""}`], ["Audience", b.markets.map((m) => (m === "TR" ? "Turkey" : m)).join(" and ") || "Not set"],
-    ["Topics", b.cats.join(", ") || "Pick at least one"], ["Formats", (fm.join(", ") || "No classics picked") + (b.autoFmt ? ", plus trending ones while hot" : "")],
+    ["Topics", b.cats.includes("All") ? "All topics" : b.cats.join(", ") || "Pick at least one"], ["Formats", fm.join(", ") || "Any format"],
     ["When nothing is trending", b.fallback ? `Classic stories (${b.ctops.length})` : "Skip that day"],
     ["Mascot", b.mascot.kind === "animal" ? ANIMAL_NAMES[b.mascot.animal] : b.mascot.kind === "own" ? "Your own character" : "No mascot"],
     ["Brand styles", Object.keys(b.styles).filter((k) => b.styles[k]).map((k) => STYLE_NAMES[k]).join(", ") || "None"],
-    ["Posting", `${b.autopilot ? "Autopilot on" : "Autopilot off"} · ${MODES.find((m) => m[0] === b.pmode)?.[1]} · ${b.perDay * b.days.length} videos a week`]];
+    ["Posting", `${MODES.find((m) => m[0] === b.pmode)?.[1]} · ${b.perDay * b.days.length} videos a week`]];
 }
 export { usd };

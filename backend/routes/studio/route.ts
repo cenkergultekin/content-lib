@@ -5,6 +5,7 @@ import nodePath from "node:path";
 import { Readable } from "node:stream";
 import { ACCOUNTS, ANIMALS, CATEGORIES, CLASSIC_TOPICS, cleanBrand, db, formats, login, logout, newId, nextSlot, publicUser, save,
   sessionUser, signup, suggestIdeas, topicsFor, type Brand, type Idea, type User, type Video } from "../../lib/studio";
+import { MASCOT_USD, createMascot, mascotImage, saveUpload } from "../../lib/mascot";
 import { FAKE, STUDIO_MODEL, cleanBrief, formatOptions, mascotName, runStage, stageCost, storyboardFile, suggestMascots, videoFile,
   writeEstimate, writeScript, type Stage } from "../../lib/studio-make";
 import type { BrandStyle, PromptPackage } from "../../lib/prompt-agent";
@@ -142,7 +143,7 @@ export async function studio(request: Request, path: string): Promise<Response> 
     const b = brandOf(u, new URL(request.url).searchParams.get("brand"));
     if (!b) return json({ error: "No brand." }, 404);
     if (request.method === "POST") {
-      if (!b.autopilot) return json({ error: "Turn on autopilot in Settings first." }, 400);
+      if (autopilotDisabled() || b.adminPaused) return json({ error: "Automatic videos are paused right now." }, 400);
       if (!b.setupDone) return json({ error: "Finish setup first." }, 400);
       void autopilotBrand(b, true);
     }
@@ -162,6 +163,29 @@ export async function studio(request: Request, path: string): Promise<Response> 
     return json({ balance: c.current_balance ?? null, currency: c.currency ?? "USD" });
   }
 
+  // Mascot picture: make one with fal (paid, one image per click), upload one, or read it.
+  if (route === "POST /mascot/create" || route === "POST /mascot/upload" || route === "GET /mascot/image") {
+    const b = brandOf(u, new URL(request.url).searchParams.get("brand"));
+    if (!b) return json({ error: "No brand." }, 404);
+    if (request.method === "GET") {
+      const f = mascotImage(b);
+      if (!f) return json({ error: "No mascot picture yet." }, 404);
+      return new Response(new Uint8Array(await readFile(f)), { headers: { "content-type": "image/png", "cache-control": "private, no-cache" } });
+    }
+    try {
+      if (route === "POST /mascot/create") {
+        if (b.mascot.kind !== "animal") return json({ error: "Pick an animal first." }, 400);
+        if (MASCOT_BUSY.has(b.id)) return json({ error: "Your mascot is already being made." }, 409);
+        MASCOT_BUSY.add(b.id);
+        try { b.mascot.image = await createMascot(b); } finally { MASCOT_BUSY.delete(b.id); }
+      } else {
+        b.mascot.image = saveUpload(b, String((await body(request)).image ?? ""));
+        b.mascot.kind = "own";
+      }
+      await save();
+      return json({ brand: b, ...(u.role === "admin" ? { usd: route === "POST /mascot/create" ? MASCOT_USD : 0 } : {}) });
+    } catch (e) { return json({ error: (e as Error).message.slice(0, 200) }, 502); }
+  }
   if (route === "POST /mascot/suggest") {
     const text = String((await body(request)).text ?? "").slice(0, 300);
     if (!text.trim()) return json({ error: "Write a website or a few words." }, 400);
@@ -301,16 +325,27 @@ export async function studio(request: Request, path: string): Promise<Response> 
     if (u.role !== "admin") return json({ error: "Admins only." }, 403);
     return json({ brands: d.brands.map((b) => ({ id: b.id, name: b.name, cats: b.cats, pmode: b.pmode, perWeek: b.perDay * b.days.length, mascot: mascotName(b),
       videos: d.videos.filter((v) => v.brandId === b.id).length,
-      setupDone: b.setupDone, waiting: d.queue.filter((q) => q.brandId === b.id && q.status === "wait").length })) });
+      setupDone: b.setupDone, paused: Boolean(b.adminPaused), waiting: d.queue.filter((q) => q.brandId === b.id && q.status === "wait").length })),
+      serverOff: autopilotDisabled() });
+  }
+  const pauseM = route.match(/^POST \/brands\/(brand_[a-f0-9]+)\/pause$/);
+  if (pauseM) {
+    if (u.role !== "admin") return json({ error: "Admins only." }, 403);
+    const b = d.brands.find((x) => x.id === pauseM[1]);
+    if (!b) return json({ error: "Not found." }, 404);
+    b.adminPaused = Boolean((await body(request)).paused); await save();
+    return json({ paused: b.adminPaused });
   }
   return json({ error: "Not found." }, 404);
 }
 
 // ---- background media jobs ----------------------------------------------------------------------
 const ACTIVE = new Set<string>();
+const MASCOT_BUSY = new Set<string>();
 function startStage(v: Video, pkg: PromptPackage, stage: Stage, after?: () => void | Promise<void>) {
   ACTIVE.add(v.id);
-  runStage(pkg, v.id, stage, (step) => { v.step = step; void save(); })
+  db().then((d) => { const b = d.brands.find((x) => x.id === v.brandId);
+    return runStage(pkg, v.id, stage, (step) => { v.step = step; void save(); }, b ? { name: mascotName(b), file: mascotImage(b) } : null); })
     .then((r) => {
       if (stage === "storyboard") { v.status = "review"; v.hasStoryboard = true; v.step = "review"; }
       else { v.status = "ready"; v.file = videoFile(v.id); v.routes = r.routes; v.step = "done"; }
@@ -362,8 +397,10 @@ async function queueVideo(v: Video) {
 
 // ---- autopilot -------------------------------------------------------------------------------------
 // On each of the brand's posting days it makes perDay videos, one at a time: best fresh idea -> script (with web check for
-// news) -> video straight away -> posting queue by mode. Runs only for brands that switched autopilot on in Settings.
-// STUDIO_AUTOPILOT=off stops it for the whole server. A day never gets more than perDay attempts plus 2 retries.
+// news) -> video straight away -> posting queue by mode. Always on for brands that finished setup (Sude, 2026-11-28);
+// only an admin can pause a brand. STUDIO_AUTOPILOT=off stops it for the whole server. A day never gets more than perDay attempts plus 2 retries.
+// Automatic generation is disabled until Cenker approves it.
+function autopilotDisabled(): boolean { return true; }
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const AUTO_BUSY = new Set<string>();
 const today = () => new Date().toDateString();
@@ -372,15 +409,15 @@ function autopilotState(b: Brand) {
   const d = cache();
   const mine = (d?.videos ?? []).filter((v) => v.brandId === b.id && v.auto && new Date(v.createdAt).toDateString() === today());
   const made = mine.filter((v) => v.status !== "failed").length;
-  return { on: Boolean(b.autopilot), postingDay: b.days.includes(todayName()), target: b.perDay, made, failed: mine.length - made,
-    working: AUTO_BUSY.has(b.id), paused: process.env.STUDIO_AUTOPILOT === "off" };
+  return { on: b.setupDone, postingDay: b.days.includes(todayName()), target: b.perDay, made, failed: mine.length - made,
+    working: AUTO_BUSY.has(b.id), paused: autopilotDisabled(), adminPaused: Boolean(b.adminPaused) };
 }
 let dbRef: Awaited<ReturnType<typeof db>> | null = null;
 const cache = () => dbRef;
 async function autopilotBrand(b: Brand, now = false) {
-  if (AUTO_BUSY.has(b.id) || process.env.STUDIO_AUTOPILOT === "off") return;
+  if (AUTO_BUSY.has(b.id) || autopilotDisabled()) return;
   const d = (dbRef = await db());
-  if (!b.autopilot || !b.setupDone || (!now && !b.days.includes(todayName()))) return;
+  if (b.adminPaused || !b.setupDone || (!now && !b.days.includes(todayName()))) return;
   const st = autopilotState(b);
   if (st.made >= b.perDay || st.made + st.failed >= b.perDay + 2) return;
   AUTO_BUSY.add(b.id);
@@ -403,9 +440,9 @@ function pickIdea(ideas: Idea[], brandId: string) {
 }
 async function autopilotTick() {
   const d = (dbRef = await db());
-  for (const b of d.brands) if (b.autopilot) await autopilotBrand(b).catch(() => {});
+  for (const b of d.brands) if (b.setupDone && !b.adminPaused) await autopilotBrand(b).catch(() => {});
 }
-if (process.env.STUDIO_AUTOPILOT !== "off") {
+if (!autopilotDisabled()) {
   setTimeout(() => void autopilotTick(), 30_000);
   setInterval(() => void autopilotTick(), Number(process.env.STUDIO_AUTOPILOT_EVERY_MS) || 10 * 60_000).unref();
 }

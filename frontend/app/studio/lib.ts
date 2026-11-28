@@ -1,6 +1,6 @@
 "use client";
 // Client helpers for ContentHub: API calls, shared types, small pure helpers.
-export type Mascot = { kind: "animal" | "own" | "none"; animal: string; desc: string };
+export type Mascot = { kind: "animal" | "own" | "none"; animal: string; desc: string; image?: { source: "generated" | "uploaded"; animal?: string; at: string } };
 export type Brand = {
   id: string; name: string; logo: string; colors: string[]; tones: string[]; markets: string[]; cats: string[]; never: string;
   fallback: boolean; ctops: string[]; fmts: string[]; autoFmt: boolean; mascot: Mascot; styles: Record<string, boolean>;
@@ -63,12 +63,15 @@ const MODEL_NAMES: [RegExp, string][] = [[/omni/, "Gemini Omni"], [/flux/, "FLUX
   [/seedance/, "Seedance"], [/kling/, "Kling"], [/veo/, "Veo 3.1"], [/seedream/, "Seedream"], [/test-mode/, "Test mode"]];
 export const modelName = (id?: string | null) => !id ? "?" : MODEL_NAMES.find(([r]) => r.test(id))?.[1] ?? id;
 export const MAX_PER_DAY = 10;
-export type Autopilot = { on: boolean; postingDay: boolean; target: number; made: number; failed: number; working: boolean; paused: boolean };
+export type Autopilot = { on: boolean; postingDay: boolean; target: number; made: number; failed: number; working: boolean; paused: boolean; adminPaused?: boolean };
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export const STYLE_NAMES: Record<string, string> = { prop: "Prop placement", punch: "Brand as punchline", punchline: "Brand as punchline", meta: "Self-aware meta", mascot: "Mascot" };
 export const MODES = [["safe", "Safe", "Every video waits for your OK before it posts."], ["medium", "Medium", "Light topics post on their own. Anything edgy waits for you."], ["danger", "Dangerous", "Everything posts on its own. Fastest, least control."]] as const;
 export const ANIMAL_NAMES: Record<string, string> = { falcon: "Flash the falcon", fox: "Foxy the fox", penguin: "Pip the penguin", cat: "Mochi the cat", octopus: "Ollie the octopus", panda: "Bao the panda", cheetah: "Dash the cheetah" };
 export const ANIMAL_DESC: Record<string, string> = { falcon: "Fast, sharp, a natural for speed", fox: "Clever and a little cheeky", penguin: "Cute, clumsy, very shareable", cat: "Smug, meme-friendly", octopus: "Many arms, does many things at once", panda: "Calm, friendly, loved everywhere", cheetah: "Fastest on land, built for speed" };
+// URL of the mascot picture that belongs to the current choice, if there is one.
+export const mascotPic = (b: Brand) => { const m = b.mascot, i = m.image;
+  return i && (m.kind === "own" ? i.source === "uploaded" : m.kind === "animal" && i.source === "generated" && i.animal === m.animal) ? `/api/studio/mascot/image?v=${encodeURIComponent(i.at)}` : null; };
 export const mascotLabel = (b: Brand) => b.mascot.kind === "animal" ? ANIMAL_NAMES[b.mascot.animal] ?? b.mascot.animal : b.mascot.kind === "own" ? "Your own character" : "No mascot";
 export const usd = (n: number | null | undefined) => n == null ? "?" : n < 0.01 ? "$" + n.toFixed(4) : "$" + n.toFixed(2);
 

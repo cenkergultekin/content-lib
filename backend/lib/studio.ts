@@ -12,14 +12,17 @@ export const DB_PATH = resolve(BACKEND_ROOT, process.env.STUDIO_DB || "veri/stud
 
 export type Role = "admin" | "brand";
 export type User = { id: string; email: string; role: Role; brandId: string | null; hash: string; salt: string };
-export type Mascot = { kind: "animal" | "own" | "none"; animal: string; desc: string };
+// image: the mascot picture (made with fal for this animal, or uploaded for "own"); desc is kept for old data, no longer shown or used.
+export type Mascot = { kind: "animal" | "own" | "none"; animal: string; desc: string;
+  image?: { source: "generated" | "uploaded"; animal?: string; at: string } };
 export type Brand = {
   id: string; name: string; logo: string; colors: string[]; tones: string[]; markets: string[];
   cats: string[]; never: string; fallback: boolean; ctops: string[]; fmts: string[]; autoFmt: boolean;
   mascot: Mascot; styles: Record<string, boolean>; pmode: "safe" | "medium" | "danger";
   perDay: number; days: string[]; setupDone: boolean; createdAt: string;
   // Autopilot: on posting days the studio finds ideas, writes scripts and makes videos on its own, then queues them by pmode.
-  autopilot?: boolean;
+  autopilot?: boolean; // old brand switch, no longer used: autopilot is always on once setup is done
+  adminPaused?: boolean; // only admins pause/resume a brand's autopilot
 };
 export type QueueItem = {
   id: string; brandId: string; title: string; account: string; when: string; videoId?: string;
@@ -114,6 +117,7 @@ export function formats() {
   return SABLONLAR.map((s) => ({ id: s.id, name: EN[s.id]?.[0] ?? s.etiket, d: EN[s.id]?.[1] ?? s.kalip,
     group: GROUPS[s.grup] ?? s.grup, seconds: s.sure, captions: s.altyazi, people: s.insan }));
 }
+// Later: this list becomes dynamic (long-trending themes get promoted into it). Not built yet.
 export const CLASSIC_TOPICS = ["Betrayal and revenge", "Cheating partner", "Hidden family secret", "Rags to riches",
   "Inheritance fight", "Underdog wins", "Office rivalry", "First date gone wrong"];
 export const ANIMALS = ["falcon", "fox", "penguin", "cat", "octopus", "panda", "cheetah"];
@@ -128,7 +132,7 @@ const id = (p: string) => p + "_" + randomBytes(6).toString("hex");
 function newBrand(name: string): Brand {
   return { id: id("brand"), name, logo: "", colors: ["#121316", "#ffffff", "#ff6a4d"], tones: [], markets: ["US", "TR"],
     cats: [], never: "", fallback: true, ctops: CLASSIC_TOPICS.filter((t) => t !== "Cheating partner"), fmts: [],
-    autoFmt: true, mascot: { kind: "animal", animal: "falcon", desc: "" },
+    autoFmt: false, mascot: { kind: "animal", animal: "falcon", desc: "" },
     styles: { prop: true, punch: true, meta: true, mascot: true }, pmode: "safe", perDay: 2,
     days: DAYS.slice(0, 6), setupDone: false, createdAt: new Date().toISOString() };
 }
@@ -220,17 +224,17 @@ export function cleanBrand(old: Brand, p: Record<string, unknown>): Brand {
     colors: list(p.colors).filter((c) => /^#[0-9a-f]{6}$/i.test(c)).slice(0, 3).concat(old.colors).slice(0, 3),
     tones: list(p.tones, ["Witty", "Nerdy", "Bold", "Wholesome", "Chaotic", "Premium"]),
     markets: list(p.markets, ["US", "TR"]),
-    cats: list(p.cats, CATEGORIES.map((c) => c.k)),
+    cats: ((c) => (c.includes(ALL_TOPICS) ? [ALL_TOPICS] : c))(list(p.cats, [ALL_TOPICS, ...CATEGORIES.map((c) => c.k)])),
     never: str(p.never, 300),
     fallback: Boolean(p.fallback),
     ctops: list(p.ctops, CLASSIC_TOPICS),
     fmts: list(p.fmts, fmtIds),
     autoFmt: Boolean(p.autoFmt),
-    mascot: { kind, animal: ANIMALS.includes(m.animal as string) ? (m.animal as string) : old.mascot.animal, desc: str(m.desc, 300) },
+    mascot: { kind, animal: ANIMALS.includes(m.animal as string) ? (m.animal as string) : old.mascot.animal, desc: old.mascot.desc ?? "", image: old.mascot.image },
     styles: Object.fromEntries(STYLES.map((k) => [k, Boolean((p.styles as Record<string, unknown> | undefined)?.[k])])),
     pmode: ["safe", "medium", "danger"].includes(p.pmode as string) ? (p.pmode as Brand["pmode"]) : old.pmode,
     perDay: Math.min(MAX_PER_DAY, Math.max(1, Math.round(Number(p.perDay) || old.perDay))),
-    autopilot: typeof p.autopilot === "boolean" ? p.autopilot : Boolean(old.autopilot),
+    autopilot: old.autopilot, adminPaused: old.adminPaused, // brands can't change these
     days: list(p.days, DAYS),
     setupDone: old.setupDone || Boolean(p.setupDone),
   };
@@ -239,7 +243,11 @@ export function cleanBrand(old: Brand, p: Record<string, unknown>): Brand {
 // ---- real topics for the dashboard --------------------------------------------------------
 type Scored = { id: string; canonical: string; label: string; about?: string; category: string; tier: string;
   stage: string; score: number; markets: string[]; reasons: string[] };
+// cats ["All"]: a general account that gets every trending topic in its markets, whatever the category.
+export const ALL_TOPICS = "All";
+const pretty = (s: string) => s && s !== "unclassified" ? s[0].toUpperCase() + s.slice(1).replace(/[-_]/g, " ") : "Trending";
 export async function topicsFor(b: Brand) {
+  const all = b.cats.includes(ALL_TOPICS);
   // Fresh pilot output wins; otherwise fall back to the snapshot shipped in backend/studio-seed.
   const fresh = process.env.STUDIO_TOPICS_DIR ? resolve(BACKEND_ROOT, process.env.STUDIO_TOPICS_DIR) : resolve(TRENDS_DIR, "topic-brain-pilot");
   const dir = existsSync(resolve(fresh, "scored-topics.ndjson")) ? fresh : resolve(BACKEND_ROOT, "studio-seed");
@@ -257,9 +265,11 @@ export async function topicsFor(b: Brand) {
     if (r.tier === "skip" || !["emerging", "rising", "peaking"].includes(r.stage)) continue;
     const name = r.canonical || r.label;
     if (never.some((w) => name.toLowerCase().includes(w) || (r.about ?? "").toLowerCase().includes(w))) continue;
-    const cat = CATEGORIES.find((c) => b.cats.includes(c.k) && (c.data as readonly string[]).includes(r.category) &&
-      (!("markets" in c) || c.markets.some((m) => r.markets.includes(m))) &&
-      r.markets.some((m) => b.markets.includes(m)));
+    if (!r.markets.some((m) => b.markets.includes(m))) continue;
+    const known = CATEGORIES.find((c) => (all || b.cats.includes(c.k)) && (c.data as readonly string[]).includes(r.category) &&
+      (!("markets" in c) || c.markets.some((m) => r.markets.includes(m))));
+    // With "All", topics outside our categories (food, animals, science...) come in under their own category name.
+    const cat = known ?? (all ? { k: pretty(r.category) } : null);
     if (!cat) continue;
     out.push({ id: r.id, name, about: r.about ?? "", category: cat.k, stage: r.stage, score: r.score,
       satire: r.tier === "satire_only" || cat.k === "US politics", markets: r.markets.filter((m) => ["US", "TR"].includes(m)),
@@ -311,7 +321,8 @@ export async function suggestIdeas(b: Brand, n = 6): Promise<Idea[]> {
     label: t.name, about: t.about, kind: "news", tier: t.satire ? "satire_only" : "allow", markets: t.markets,
     source: "scored-topics " + t.id, category: t.category, stage: t.stage, score: t.score, classic: false }));
   if (picks.length < 3 && b.fallback) {
-    for (const c of b.ctops.filter((c) => !used.has(c.toLowerCase())).slice(0, 3 - picks.length)) {
+    const never = b.never.toLowerCase().split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
+    for (const c of b.ctops.filter((c) => !used.has(c.toLowerCase()) && !never.some((w) => c.toLowerCase().includes(w))).slice(0, 3 - picks.length)) {
       picks.push({ label: c, about: "A classic story people always watch.", kind: "story", tier: "allow", markets: b.markets,
         source: "classic", category: "Classic", stage: "classic", score: 0, classic: true });
     }

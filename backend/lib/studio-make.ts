@@ -16,6 +16,7 @@ import { sablon } from "./sablonlar";
 import { altyaziBas, type Satir } from "./kurgu";
 import { yazDetay, jsonAl } from "./llm";
 import type { Brand } from "./studio";
+import { mascotImage } from "./mascot";
 
 export const FAKE = process.env.STUDIO_FAKE_FAL === "1";
 // Senaryoyu içerik ajanıyla aynı model yazar (Sonnet, medium); Studio ayrı ve zayıf bir model kullanmaz.
@@ -32,8 +33,8 @@ export function agentBrand(b: Brand): AgentBrand {
   if (b.name.trim().toLowerCase() === "fal") try { base = loadBrand("fal"); } catch { /* optional */ }
   const mascotOn = b.styles.mascot && b.mascot.kind !== "none";
   const look = b.mascot.kind === "animal"
-    ? `${mascotName(b)}: a small, chubby ${b.mascot.animal} character in soft Pixar-style 3D animation, main body color ${b.colors[0]}, belly ${b.colors[1]}, a small ${b.colors[2]} scarf, big round friendly eyes${b.mascot.desc ? ", " + b.mascot.desc : ""}.`
-    : b.mascot.desc || `${b.name}'s own brand character`;
+    ? `${mascotName(b)}: a small, chubby ${b.mascot.animal} character in soft Pixar-style 3D animation, main body color ${b.colors[0]}, belly ${b.colors[1]}, a small ${b.colors[2]} scarf, big round friendly eyes${mascotImage(b) ? "; exactly as in its reference picture" : ""}.`
+    : `${mascotName(b)}: ${b.name}'s own mascot character, exactly as in its reference picture (same shape, colors and outfit).`;
   return {
     ...base,
     name: b.name,
@@ -48,13 +49,14 @@ export function agentBrand(b: Brand): AgentBrand {
 }
 
 // Trend Studio videos are one 15-second clip; every format's route accepts 15 s.
+export const STUDIO_SHOTS = 3;
 export const STUDIO_SECONDS = 15;
 export function templateFor(id: string) {
   const s = sablon(id);
   if (!s) throw new Error("Unknown format " + id);
   const t = sablondanTemplate(s);
-  // Senaryo süreye göre ölçeklenir (prompt-agent "Scenario length" kuralı); Studio tek 15 sn hikâye ister.
-  return { ...t, length_s: STUDIO_SECONDS, max_parts: 1 };
+  // Studio uses three five-second shots; the shared scenario length rules remain in effect.
+  return { ...t, shots: STUDIO_SHOTS, length_s: STUDIO_SECONDS, max_parts: 1 };
 }
 
 // Script options a person can set before writing (concepts from the content agent, lib/ajan.ts).
@@ -147,7 +149,15 @@ export function stageCost(pkg: PromptPackage, stage: Stage, storyboardDone: bool
   return +((storyboardDone ? 0 : m.character_usd + (flux ? m.storyboard_usd : 0)) + m.video_usd).toFixed(2);
 }
 
-export async function runStage(pkg: PromptPackage, videoId: string, stage: Stage, onStep: (s: string) => void): Promise<{ routes?: string[] }> {
+// The brand's mascot picture becomes the ready-made reference of the mascot character (no new character sheet for it).
+export function mascotArgs(pkg: PromptPackage, mascot: { name: string; file: string | null } | null) {
+  if (!mascot?.file || !mascot.name) return [];
+  const first = mascot.name.split(/\s+/)[0].toLowerCase();
+  const ch = pkg.characters?.find((c) => c.name.toLowerCase() === mascot.name.toLowerCase() || c.name.toLowerCase().split(/\s+/)[0] === first);
+  return ch && !ch.name.includes("=") ? ["--karakter", `${ch.name}=${mascot.file}`] : [];
+}
+export async function runStage(pkg: PromptPackage, videoId: string, stage: Stage, onStep: (s: string) => void,
+  mascot: { name: string; file: string | null } | null = null): Promise<{ routes?: string[] }> {
   mkdirSync(OUT_DIR, { recursive: true });
   const file = path.join(OUT_DIR, `studio-${videoId}.json`);
   writeFileSync(file, JSON.stringify(pkg, null, 2));
@@ -159,11 +169,14 @@ export async function runStage(pkg: PromptPackage, videoId: string, stage: Stage
   mkdirSync(jobDir(videoId), { recursive: true });
   await new Promise<void>((done, fail) => {
     const child = spawn(process.execPath, [tsx, path.join(BACKEND_ROOT, "uret-plan.ts"), file, "--maliyet-atla",
-      stage === "storyboard" ? "--storyboard" : "--onaylandi"], { cwd: BACKEND_ROOT, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+      stage === "storyboard" ? "--storyboard" : "--onaylandi", ...mascotArgs(pkg, mascot)], { cwd: BACKEND_ROOT, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     let out = "";
     const keep = (c: Buffer) => {
       out += c.toString();
       if (/karakter \d+:/.test(c.toString()) && stage === "render") onStep("clip");
+      // Scene-based models (Omni, FLUX): one line per finished shot.
+      const shot = [...c.toString().matchAll(/çekim hazır (\d+)\/(\d+)/g)].pop();
+      if (shot && stage === "render") onStep(Number(shot[1]) >= Number(shot[2]) ? "captions" : `shot:${shot[1]}:${shot[2]}`);
     };
     child.stdout.on("data", keep); child.stderr.on("data", keep);
     child.once("error", fail);
@@ -251,7 +264,8 @@ function fakeStage(pkg: PromptPackage, videoId: string, stage: Stage, onStep: (s
     return { routes: undefined };
   }
   onStep("clip");
-  const secs = Math.max(3, Math.min(10, Math.round(pkg.format?.length_s || pkg.clip?.seconds || 5)));
+  for (let i = 1; i < pkg.shots.length; i++) onStep(`shot:${i}:${pkg.shots.length}`);
+  const secs = Math.max(3, Math.min(15, Math.round(pkg.format?.length_s || pkg.clip?.seconds || 5)));
   const raw = path.join(dir, "ham.mp4");
   ff("-f", "lavfi", "-i", `testsrc2=size=720x1280:rate=24:duration=${secs}`, "-f", "lavfi", "-i", `sine=frequency=440:duration=${secs}`,
     "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", raw);
