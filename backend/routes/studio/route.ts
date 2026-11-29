@@ -16,9 +16,10 @@ import { altyaziVar } from "../../lib/kurgu";
 import { canAccessSocialAccount, publishNow, refreshCounts } from "../social/route";
 import { PLAN_MODEL, planDirection, planPrompt } from "../../lib/prompt-plan";
 import { templateTopics } from "../../lib/template-topics";
+import { MEDYA_DIR } from "../../lib/library";
 import { INSIGHTS_SCOPE, reelInsights, unseal, FAKE_IG } from "../../lib/instagram";
 import { FAKE_TT, ttVideos } from "../../lib/tiktok";
-import { TRENDS_DIR } from "../../config.mjs";
+import { BACKEND_ROOT, TRENDS_DIR } from "../../config.mjs";
 
 const COOKIE = "ts_session";
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -30,6 +31,13 @@ async function body(r: Request) { try { return (await r.json()) as Record<string
 
 export async function studio(request: Request, path: string): Promise<Response> {
   const route = request.method + " " + path.replace(/^\/api\/studio/, "");
+  // Login wall videos: from the shareable media folder (medya/showcase), else frontend/public/showcase. No session needed.
+  const show = route.match(/^GET \/showcase\/(\d{1,2}\.(?:mp4|jpg))$/);
+  if (show) {
+    const f = [nodePath.join(MEDYA_DIR, "showcase", show[1]), nodePath.join(BACKEND_ROOT, "..", "frontend", "public", "showcase", show[1])].find(existsSync);
+    if (!f) return json({ error: "Not found." }, 404);
+    return new Response(new Uint8Array(await readFile(f)), { headers: { "content-type": f.endsWith(".mp4") ? "video/mp4" : "image/jpeg", "cache-control": "public, max-age=3600" } });
+  }
   if (route === "POST /login") {
     const b = await body(request);
     const res = await login(String(b.email ?? ""), String(b.password ?? ""));

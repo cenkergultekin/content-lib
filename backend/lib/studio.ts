@@ -182,7 +182,8 @@ export async function db(): Promise<Db> {
   const keep = libraryIds();
   cache!.videos = cache!.videos.filter((x) => !x.library || keep.has(x.id));
   const b0 = cache!.brands[0];
-  if (b0) for (const lv of libraryVideos(b0.id, BRAND_ACCOUNT)) {
+  // A library copy of a video made on this machine stays hidden while the original is on the board.
+  if (b0) for (const lv of libraryVideos(b0.id, BRAND_ACCOUNT).filter((x) => !x.sourceVideoId || !cache!.videos.some((y) => y.id === x.sourceVideoId))) {
     const old = cache!.videos.find((x) => x.id === lv.id);
     if (old) Object.assign(old, { title: lv.title, library: lv.library, silent: lv.silent, estUsd: lv.estUsd }); else cache!.videos.push(lv);
   }

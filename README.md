@@ -14,7 +14,7 @@ Markanın viral video panosu: `http://127.0.0.1:3240/studio`. Girişte **fal** d
 - **Kodla ASMR:** `npx --prefix backend tsx backend/asmr-kod.ts "lemon vs cuts ..." --model opus` (yedek Sonnet); maliyet `backend/ciktilar/asmr/maliyet.jsonl`.
 - **Instagram:** rafta. Kod hazır: `.env` içine `INSTAGRAM_ACCESS_TOKEN` girilirse onaylanan video fal storage adresiyle Reel olarak yayınlanır (`backend/paylas.ts`).
 
-Üretilen videolar ve panodaki örnek kütüphane (`backend/lib/library.ts`) `backend/ciktilar/` altında yereldir, git'e girmez; yeni makinede pano kütüphanesiz açılır. Giriş ekranı videoları `frontend/public/showcase/` (git dışı).
+**Medya klasörü:** panodaki videolar, onların verisi (`kutuphane/kutuphane.json`) ve giriş ekranı videoları (`showcase/`) git dışındaki `medya/` klasöründe. Paylaşılan `medya` klasörünü repo köküne (`backend/` ve `frontend/` yanına) koy; pano ve giriş ekranı oradan oynar. Klasörü bu makineden yeniden üretmek için `npx --prefix backend tsx backend/medya-paketle.ts`. Klasör yoksa pano yerel üretimlerle (`backend/ciktilar/`) açılır.
 
 ## Kurulum
 

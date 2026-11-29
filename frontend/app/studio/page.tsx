@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { api, type Me } from "./lib";
 import { PixelField } from "./ui";
 
-// Videos the product actually made, served from public/showcase (kept out of git).
+// Videos the product actually made, served by the backend from medya/showcase (kept out of git).
 const REELS = [[1, 4, 7, 10], [2, 5, 8], [3, 6, 9]];
 // The fal button opens the fal brand account and walks through setup step by step.
 const FAL_DEMO = { email: "brand@fal.ai", password: "demo1234" };
@@ -21,7 +21,7 @@ export default function Login() {
     <section className="reel-wall" aria-label="Videos made with ContentHub">
       <div className="reel-cols" aria-hidden="true">{REELS.map((col, c) =>
         <div key={c} className={"reel-col rc" + c}>{[...col, ...col].map((n, i) =>
-          <video key={i} src={`/showcase/${n}.mp4`} poster={`/showcase/${n}.jpg`} autoPlay muted loop playsInline preload="metadata"
+          <video key={i} src={`/api/studio/showcase/${n}.mp4`} poster={`/api/studio/showcase/${n}.jpg`} autoPlay muted loop playsInline preload="metadata"
             onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />)}</div>)}</div>
       <div className="reel-copy">
         <div className="entry-mark reel-mark"><img src="/contenthub-icon.svg" alt="" />ContentHub</div>
