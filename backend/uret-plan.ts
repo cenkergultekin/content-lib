@@ -15,6 +15,7 @@ import { BACKEND_ROOT } from "./config.mjs";
 import { clipPrompt, type PromptPackage, type Shot } from "./lib/prompt-agent";
 import { FLUX_VIDEO, OMNI_VIDEO, ModelUnavailable, calis, fluxGirdisi, indir, refUri, klipGirdisi, kullanim } from "./lib/klip";
 import { karakterKareleri, karakterOnGirdisi, karakterPartileri, karakterSheetGirdisi, seedreamEdit } from "./lib/karakter";
+import { yazDetay } from "./lib/llm";
 import { altyaziBas, kesmeler, klipleriBirlestir, sbSon, sure, type Satir } from "./lib/kurgu";
 
 const { values: a, positionals } = parseArgs({
@@ -78,7 +79,17 @@ const refDosya = await karakterPartileri(p.characters, async (ch, i) => {
       if (!/content_policy_violation/.test((e as Error).message)) throw e;
       console.log(`karakter ${i + 1}: içerik filtresi, referanssız yeniden deneniyor`);
       const yalin = karakterOnGirdisi(IMG, ch.sheet_prompt || ch.look, []);
-      return calis(yalin.endpoint, yalin.input);
+      return calis(yalin.endpoint, yalin.input).catch(async (e2) => {
+        if (!/content_policy_violation/.test((e2 as Error).message)) throw e2;
+        // Filtre tarifi bilinen bir karaktere benzetiyor (ör. takım elbiseli tilki): Haiku türü ya da kıyafeti değiştirip yeniden tarif eder.
+        const yeni = (await yazDetay("Rewrite this cartoon character description so it cannot be mistaken for any famous film, animation or game character. Change the species or the outfit, whichever makes it most original, keep the name, personality and story role, same length. Reply with the description only.",
+          ch.look, { model: "anthropic/claude-haiku-5.5", effort: "off", maxTokens: 400 })).metin.trim();
+        console.log(`karakter ${i + 1}: yeniden tarif: ${yeni.slice(0, 160)}`);
+        ch.look = yeni; ch.sheet_prompt = yeni;
+        writeFileSync(path.join(K, `karakter-${i + 1}-tarif.txt`), yeni);
+        const son = karakterOnGirdisi(IMG, yeni, []);
+        return calis(son.endpoint, son.input);
+      });
     });
     if (!r.images?.[0]?.url) throw new Error(`ön karakter görseli dönmedi: ${ch.name}`);
     renameSync(await indir(r.images[0].url, `${on}.${randomUUID()}.part`), on);

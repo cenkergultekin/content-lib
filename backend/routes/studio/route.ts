@@ -417,8 +417,14 @@ function startStage(v: Video, pkg: PromptPackage, stage: Stage, after?: () => vo
       else if (stage === "characters") { v.status = "review"; v.step = "characters"; }
       else { v.status = "ready"; v.file = videoFile(v.id); v.routes = r.routes; v.step = "done"; }
     })
-    .catch((e) => { console.error("studio video", v.id, (e as Error).message); v.status = "failed"; v.error = (e as Error).message.slice(0, 300); })
+    .catch((e) => { console.error("studio video", v.id, (e as Error).message); v.status = "failed"; v.error = readableError((e as Error).message); })
     .finally(async () => { ACTIVE.delete(v.id); await save(); await after?.(); });
+}
+// One plain sentence for the board; the full message stays in the server log and uretim.log.
+function readableError(m: string) {
+  if (/content_policy_violation|content checker/i.test(m)) return "fal's content filter rejected a picture. Try again, or remove it and rephrase.";
+  if (/HTTP (429|502|503|504)|kullanılamıyor/i.test(m)) return "The model is busy right now. Try again in a minute.";
+  return m.replace(/\{[\s\S]*$/, "").slice(0, 160);
 }
 // A job that was running when the server restarted: keep what finished, otherwise mark it failed.
 function recover(v: Video) {
