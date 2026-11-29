@@ -82,6 +82,7 @@ function BrandHome({ me }: { me: Me }) {
             {t.videoId ? <video muted loop playsInline preload="metadata" src={`/api/studio/videos/${t.videoId}/file`} /> : <i className="proof-art" aria-hidden="true" />}
             <span className={"tile-status ts-" + t.status}>{t.status === "making" && <span className="spin" />}{t.label}</span>
             {t.status === "making" && t.video && <Progress v={t.video} now={now} />}
+            {t.video && usdOf(t.video) != null && <Cost usd={usdOf(t.video)!} />}
           </div>
           <strong title={t.title}>{t.title}</strong>
           {t.video?.silent && <span className="tile-sound">Sound added on posting</span>}
@@ -143,6 +144,16 @@ function boardTiles(vids: Video[], queue: QueueItem[], now: number): Tile[] {
   return [...making.sort((x, y) => x.sort - y.sort), ...posts];
 }
 
+// What a video cost: media estimate plus the script and planning calls (about 5 cents) for prompt videos.
+const usdOf = (v: Video) => (v.estUsd ? +(v.estUsd + (v.prompt ? 0.05 : 0)).toFixed(2) : null);
+function Cost({ usd }: { usd: number }) {
+  const [open, setOpen] = useState(false);
+  return <span role="button" tabIndex={0} className={"tile-cost" + (open ? " open" : "")} aria-label={"Cost " + usd.toFixed(2) + " dollars"}
+    onClick={(e) => { e.stopPropagation(); setOpen(!open); }} onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); setOpen(!open); } }}>
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.4 4.5 3.2-2 3.3-4.5 3.3-4.5-1.3-4.5-3" /></svg>
+    {open && <b>{usd.toFixed(2)}</b>}</span>;
+}
+
 // Step names from the server and rough durations (seconds) from real runs, for the progress bar and the time left.
 const STEPS: [key: string, label: string, secs: number][] = [
   ["planning", "Reading your idea", 8], ["writing", "Writing the story", 75], ["characters", "Drawing the characters", 60],
@@ -191,7 +202,7 @@ function Review({ t, say, onClose, onDone }: { t: Tile; say: (m: string) => void
     <div className="review-body">
       <span className={"tile-status ts-" + t.status}>{t.label}</span>
       <h2>{t.title}</h2>
-      {meta && <p className="note">{meta}</p>}
+      {meta && <p className="note">{meta}{v && usdOf(v) != null ? <span className="review-cost">{", $" + usdOf(v)!.toFixed(2)}</span> : null}</p>}
       {v?.silent && <p className="note sound-note">No sound yet. A trending sound is added when it's posted.</p>}
       {cap === null ? (caption ? <p className="qcap">{caption}</p> : null)
         : <label className="ofield">Post caption<textarea rows={5} maxLength={2200} value={cap} onChange={(e) => setCap(e.target.value)} autoFocus /></label>}

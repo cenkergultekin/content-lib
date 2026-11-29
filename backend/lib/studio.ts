@@ -182,7 +182,7 @@ export async function db(): Promise<Db> {
   const b0 = cache!.brands[0];
   if (b0) for (const lv of libraryVideos(b0.id, BRAND_ACCOUNT)) {
     const old = cache!.videos.find((x) => x.id === lv.id);
-    if (old) Object.assign(old, { title: lv.title, library: lv.library, silent: lv.silent }); else cache!.videos.push(lv);
+    if (old) Object.assign(old, { title: lv.title, library: lv.library, silent: lv.silent, estUsd: lv.estUsd }); else cache!.videos.push(lv);
   }
   return cache!;
 }

@@ -10,7 +10,7 @@ import { AGENT_EFFORT, AGENT_MODEL, writePrompts, sablondanTemplate, loadBrand, 
   type AudioMode, type Brand as AgentBrand, type BrandStyle, type Dialogue, type PromptPackage, type RunOptions, type Template, type Topic } from "./prompt-agent";
 import { formatDna, researchStory, type StoryResearch } from "./ajan-baglam";
 import { analizler } from "./cozumle";
-import { FLUX_VIDEO } from "./klip";
+import { FLUX_VIDEO, calis, indir } from "./klip";
 import { coz } from "./beyinler";
 import { sablon } from "./sablonlar";
 import { altyaziBas, type Satir } from "./kurgu";
@@ -206,15 +206,43 @@ export async function runStage(pkg: PromptPackage, videoId: string, stage: Stage
   if (stage === "render" && !existsSync(videoFile(videoId))) throw new Error("No video file was written.");
   const routesFile = path.join(jobDir(videoId), "klip-rotalari.json");
   // No dialogue: the video goes out without sound; the platform's trending sound is added when posting (Cenker, 2026-11-29).
-  // Only Omni speaks; FLUX clips with caption lines still have no spoken dialogue.
+  // Only Omni speaks. A FLUX video gets a narrator voice when the story needs one (voice-led template or written lines);
+  // otherwise a video without dialogue goes out silent (Cenker, 2026-11-29).
   const routes: string[] | undefined = stage === "render" && existsSync(routesFile) ? JSON.parse(readFileSync(routesFile, "utf-8")) : undefined;
-  const silent = stage === "render" && (!pkg.shots?.some((x) => x.dialogue?.length) || !(routes ?? []).some((r) => r.includes("omni")));
+  const spoken = (routes ?? []).some((r) => r.includes("omni")) && Boolean(pkg.shots?.some((x) => x.dialogue?.length));
+  const narrated = stage === "render" && !spoken && !FAKE ? await narrate(pkg, videoId).catch((e) => { console.error("narration", (e as Error).message); return false; }) : false;
+  const silent = stage === "render" && !spoken && !narrated;
   if (silent) {
     const f = videoFile(videoId), tmp = f.replace(/\.mp4$/, ".tmp.mp4");
     execFileSync("ffmpeg", ["-v", "error", "-y", "-i", f, "-c:v", "copy", "-an", tmp]);
     renameSync(tmp, f);
   }
   return { routes, silent };
+}
+
+// ---- narrator voice for FLUX videos -----------------------------------------------------------
+export const NARRATOR_MODEL = "fal-ai/minimax/speech-2.8-turbo";
+export async function narrate(pkg: PromptPackage, videoId: string): Promise<boolean> {
+  const voiceLed = sablon(pkg.input?.template?.id ?? "")?.anlatim === "seslendirme-diyalog";
+  const lines = (pkg.shots ?? []).map((sh) => ({ at: sh.start_s ?? 0, text: (sh.dialogue?.length ? sh.dialogue.map((d) => d.line).join(" ") : pkg.caption?.lines?.find((l) => l.shot === sh.n)?.text ?? "").trim() }))
+    .filter((l) => l.text);
+  if (!lines.length || (!voiceLed && !pkg.shots?.some((x) => x.dialogue?.length))) return false;
+  const dir = jobDir(videoId), files: { at: number; f: string }[] = [];
+  for (const [i, l] of lines.entries()) {
+    const r = await calis(NARRATOR_MODEL, { prompt: l.text, output_format: "url", voice_setting: { voice_id: "Deep_Voice_Man", speed: 1.05, vol: 1, pitch: 0 } });
+    const url = r.audio?.url ?? r.audio;
+    if (typeof url !== "string") throw new Error("narrator returned no audio");
+    const f = path.join(dir, `anlatici-${i + 1}.mp3`);
+    await indir(url, f);
+    files.push({ at: l.at + 0.3, f });
+  }
+  const video = videoFile(videoId), tmp = video.replace(/\.mp4$/, ".ses.mp4");
+  const hasAudio = execFileSync("ffprobe", ["-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", video]).toString().trim() !== "";
+  const delays = files.map((x, i) => `[${i + 1}:a]adelay=${Math.round(x.at * 1000)}|${Math.round(x.at * 1000)},volume=1.6[n${i}]`).join(";");
+  const mix = `${hasAudio ? "[0:a]volume=0.35[bg];" : ""}${delays};${hasAudio ? "[bg]" : ""}${files.map((_, i) => `[n${i}]`).join("")}amix=inputs=${files.length + (hasAudio ? 1 : 0)}:duration=longest:normalize=0,apad[a]`;
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", video, ...files.flatMap((x) => ["-i", x.f]), "-filter_complex", mix, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-shortest", tmp]);
+  renameSync(tmp, video);
+  return true;
 }
 
 // ---- mascot suggestion (one small LLM call, ~$0.001) ------------------------------------------
