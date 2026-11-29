@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { MODES, api, num, type Autopilot, type Brand, type Me, type QueueItem, type Stats, type Topic, type Video } from "../lib";
+import { api, num, type Brand, type Me, type QueueItem, type Stats, type Topic, type Video } from "../lib";
 import { SocialIcon } from "../social-icon";
 import { Modal, Shell, TopicRow, useToast } from "../ui";
 
@@ -20,9 +20,8 @@ const inFilter = (t: Tile, f: string) => f === "all" || (f === "review" ? ["revi
 function BrandHome({ me }: { me: Me }) {
   const [d, setD] = useState<Dash | null>(null), [st, setSt] = useState<Stats | null>(null), [vids, setVids] = useState<Video[]>([]);
   const [filter, setFilter] = useState<string>("all"), [open, setOpen] = useState<string | null>(null);
-  const [toast, say] = useToast(), [auto, setAuto] = useState<Autopilot | null>(null);
+  const [toast, say] = useToast();
   const load = useCallback(() => Promise.all([
-    api<Autopilot>("/autopilot").then(setAuto).catch(() => {}),
     api<Dash>("/dashboard").then(setD), api<Stats>("/stats").then(setSt).catch(() => {}),
     api<{ videos: Video[] }>("/videos").then((r) => setVids(r.videos)).catch(() => {})]), []);
   useEffect(() => { load(); }, [load]);
@@ -38,7 +37,6 @@ function BrandHome({ me }: { me: Me }) {
   const followers = st?.followers ?? null;
   const net = (p: string) => (p === "tiktok" ? "TikTok" : "Instagram");
   const who = acc.map((a) => `@${a.username} (${net(a.platform)})`).join(", ");
-  const running = Boolean(auto && auto.on && !auto.paused && !auto.adminPaused);
   const sel = tiles.find((t) => t.key === open) ?? null;
   // After an OK, the next item waiting for review opens, so a batch can be cleared in one go.
   const queueNext = (done: string) => tiles.find((t) => t.key !== done && inFilter(t, "review"))?.key ?? null;
@@ -57,10 +55,8 @@ function BrandHome({ me }: { me: Me }) {
     <div className="board-filters" role="group" aria-label="Show">
       {FILTERS.map(([k, l]) => <button key={k} className={"chip" + (filter === k ? " on" : "")} aria-pressed={filter === k} onClick={() => setFilter(k)}>
         {l}{k !== "all" && count(k) > 0 ? <span className={k === "review" ? "hot" : ""}>{count(k)}</span> : null}</button>)}
-      <Link className="board-plan" href="/studio/settings">{auto && <span className={"auto-dot" + (running ? " on" : "")}>{!running ? "Autopilot paused" : !auto.postingDay ? "No posting today" : `${auto.made} of ${auto.target} made today`}</span>}
-        {b.perDay} a day, {MODES.find((m) => m[0] === b.pmode)?.[1]} mode</Link>
     </div>
-    {shown.length ? days.map((day) => <section key={day} className="board-day">
+    {shown.length ? <div className="board-days">{days.map((day) => <section key={day} className="board-day">
       <h2>{day}<span>{shown.filter((t) => t.day === day).length}</span></h2>
       <div className="board-grid">{shown.filter((t) => t.day === day).map((t) =>
         <button type="button" key={t.key} className="tile" aria-label={`${t.title}, ${t.label}`} onClick={() => setOpen(t.key)}
@@ -72,7 +68,7 @@ function BrandHome({ me }: { me: Me }) {
           </div>
           <strong>{t.title}</strong>
         </button>)}</div>
-    </section>) : <div className="board-empty"><p>{filter === "all" ? "New videos show up here as they are made." : "Nothing here right now."}</p>
+    </section>)}</div> : <div className="board-empty"><p>{filter === "all" ? "New videos show up here as they are made." : "Nothing here right now."}</p>
       {filter === "all" && <Link className="btn" href="/studio/ideas">Pick an idea</Link>}</div>}
 
     {acc.length > 0 && <div className="kpis">

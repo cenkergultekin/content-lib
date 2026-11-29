@@ -928,3 +928,15 @@ html:has(.onb2){scrollbar-gutter:stable}
 .review-close{position:absolute;top:14px;right:14px;width:40px;height:40px;border:0;border-radius:12px;background:none;color:#8a7f77;display:grid;place-items:center;z-index:2}
 .review-close:hover{background:#f1e8df;color:#1a1614}.review-close svg{width:20px;height:20px}
 @media(max-width:760px){.review-media{height:38vh;max-height:38vh}.review-close{background:#fffdfbe6;color:#1a1614;top:26px;right:26px}}
+
+/* Keep adjacent days visible together and align the header to the available page. */
+.studio main:has(.board){max-width:none}
+.board-days{display:flex;flex-wrap:wrap;align-items:flex-start;gap:0 36px}
+.board-day{min-width:0;max-width:100%}
+.board-grid{display:flex;flex-wrap:wrap;gap:18px 14px}
+.board-grid .tile{width:clamp(132px,10vw,168px);min-width:0}
+@media(max-width:760px){
+  .board-days{display:block}
+  .board-grid .tile{width:calc((100% - 14px)/2)}
+  .home-greeting .accounts{margin-inline-start:auto;justify-content:flex-end}
+}
