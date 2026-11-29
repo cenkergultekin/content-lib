@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { STYLE_NAMES, api, modelName, usd, type Brief, type Estimate, type FormatOptions, type Idea, type Me } from "../lib";
+import { STYLE_NAMES, api, modelName, usd, type Brief, type Estimate, type FormatOptions, type Idea, type Me, type Topic } from "../lib";
 import { Modal, Shell, Stage, useToast } from "../ui";
 
 type WriteAsk = { idea: Idea; brief: Brief; options: FormatOptions | null; estimate: Estimate | null; testMode: boolean; linesText: string };
@@ -21,12 +21,13 @@ function parseLines(text: string) {
 
 function IdeaList({ me }: { me: Me }) {
   const [ideas, setIdeas] = useState<Idea[] | null>(null);
+  const [topics, setTopics] = useState<{ available: boolean; generatedAt: string | null; topics: Topic[] } | null>(null);
   const [busy, setBusy] = useState("");
   const [write, setWrite] = useState<WriteAsk | null>(null);
   const [make, setMake] = useState<MakeAsk | null>(null);
   const [toast, say] = useToast();
   const load = useCallback(() => api<{ ideas: Idea[] }>("/ideas").then((r) => setIdeas(r.ideas)), []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); api<{ available: boolean; generatedAt: string | null; topics: Topic[] }>("/trends").then(setTopics).catch(() => {}); }, [load]);
   useEffect(() => { if (!ideas?.some((i) => i.status === "writing")) return; const t = setInterval(load, 4000); return () => clearInterval(t); }, [ideas, load]);
   const isAdmin = me.user.role === "admin";
 
@@ -70,7 +71,11 @@ function IdeaList({ me }: { me: Me }) {
     <div className="row" style={{ marginBottom: 16, flexWrap: "wrap" }}>
       {!isAdmin && <button className="btn heat" onClick={find} disabled={busy === "find"}>{busy === "find" ? <><span className="spin" /> Looking…</> : "Find new ideas"}</button>}
     </div>
-    {!ideas.length ? <div className="empty">No ideas yet.{!isAdmin && " Press \"Find new ideas\"."}</div> :
+    {!ideas.length ? <section className="ideas-preview">
+      {topics?.topics.length ? <><div className="ideas-preview-head"><h2>Recent topics</h2>{topics.generatedAt && <span>Observed {new Date(topics.generatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</span>}</div>
+        <div className="ideas-topics">{topics.topics.slice(0, 6).map((t) => <div className="ideas-topic" key={t.id}><span>{t.category}</span><strong>{t.name}</strong><small>{t.why || t.about}</small></div>)}</div></>
+        : <p className="ideas-empty">{topics && !topics.available ? "Trend data is unavailable." : "No matching trends yet."}</p>}
+    </section> :
       <div className="pairs">{ideas.map((i) => <IdeaCard key={i.id} i={i} isAdmin={isAdmin} busy={busy === i.id}
         onWrite={() => askWrite(i)} onMake={() => setMake({ idea: i, storyboard: true })}
         onDismiss={async () => { await api(`/ideas/${i.id}/dismiss`, {}); load(); }} />)}</div>}

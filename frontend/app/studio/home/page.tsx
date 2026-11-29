@@ -66,7 +66,7 @@ function BrandHome({ me }: { me: Me }) {
             {t.videoId ? <video muted loop playsInline preload="metadata" src={`/api/studio/videos/${t.videoId}/file`} /> : <i className="proof-art" aria-hidden="true" />}
             <span className={"tile-status ts-" + t.status}>{t.status === "making" && <span className="spin" />}{t.label}</span>
           </div>
-          <strong>{t.title}</strong>
+          <strong title={t.title}>{t.title}</strong>
         </button>)}</div>
     </section>)}</div> : <div className="board-empty"><p>{filter === "all" ? "New videos show up here as they are made." : "Nothing here right now."}</p>
       {filter === "all" && <Link className="btn" href="/studio/ideas">Pick an idea</Link>}</div>}
@@ -105,7 +105,7 @@ function boardTiles(vids: Video[], queue: QueueItem[]): Tile[] {
     const day = at ? dayName(at) : q.when.replace(/\s+\d{1,2}:\d{2}$/, "");
     const time = at ? at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : q.when.match(/\d{1,2}:\d{2}$/)?.[0] ?? "";
     return { key: "q" + q.id, title: q.title, href: "/studio/queue", videoId: q.videoId, status: q.status,
-      label: q.status === "wait" ? "Needs OK" : q.status === "live" ? (time ? "Posted " + time : "Posted") : q.posting ? "Posting" : time || "Scheduled",
+      label: q.status === "wait" ? "To review" : q.status === "live" ? (time ? "Posted " + time : "Posted") : q.posting ? "Posting" : time || "Scheduled",
       day, sort: at ? at.getTime() : Date.now(), post: q };
   });
   // Upcoming days first (soonest on top), past days after them (most recent first).
