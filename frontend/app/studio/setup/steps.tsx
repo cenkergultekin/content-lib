@@ -55,8 +55,10 @@ function Topics({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
 function Formats({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
   const groups = [...new Set(opt.formats.map((f) => f.group))];
   return <>
-    <div className="pills"><Pill on={b.autoFmt && !b.fmts.length} onClick={() => set({ fmts: [], autoFmt: !(b.autoFmt && !b.fmts.length) })}>Surprise me</Pill></div>
-    <div className="fmt-rows">{groups.map((g) => <div key={g} className="fmt-row"><h3>{g}</h3><div className="pills">
+    <div className="fmt-rows">
+      <div className="fmt-row"><h3>Any</h3><div className="pills"><button type="button" className={"pill sm" + (b.autoFmt && !b.fmts.length ? " on" : "")} aria-pressed={b.autoFmt && !b.fmts.length}
+        onClick={() => set({ fmts: [], autoFmt: !(b.autoFmt && !b.fmts.length) })}>Surprise me</button></div></div>
+      {groups.map((g) => <div key={g} className="fmt-row"><h3>{g}</h3><div className="pills">
       {opt.formats.filter((f) => f.group === g).map((f) =>
         <button type="button" key={f.id} title={f.d} className={"pill sm" + (b.fmts.includes(f.id) ? " on" : "")} aria-pressed={b.fmts.includes(f.id)} onClick={() => set({ fmts: toggle(b.fmts, f.id), autoFmt: false })}>{f.name}</button>)}
     </div></div>)}</div>

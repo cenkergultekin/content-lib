@@ -46,7 +46,7 @@ export default function Setup() {
       <SetupStep k={k} b={b} set={set} opt={opt} />
       {err && <p className="err" style={{ marginTop: 12 }}>{err}</p>}
       <div className="obar">
-      {step > 0 && <button className="arrow-btn" aria-label="Previous step" onClick={() => go(step - 1)}><Arrow back /></button>}
+      <span className="obar-back">{step > 0 && <button className="arrow-btn" aria-label="Previous step" onClick={() => go(step - 1)}><Arrow back /></button>}</span>
       {last
         ? <button className="btn heat" disabled={!ok} onClick={next}>Start making videos</button>
         : <button className="arrow-btn next" aria-label="Next step" disabled={!ok} onClick={next}><Arrow /></button>}
