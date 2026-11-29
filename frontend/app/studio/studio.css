@@ -940,3 +940,7 @@ html:has(.onb2){scrollbar-gutter:stable}
   .board-grid .tile{width:calc((100% - 14px)/2)}
   .home-greeting .accounts{margin-inline-start:auto;justify-content:flex-end}
 }
+
+@media(min-width:761px){.brand-rail .who{margin-top:0;padding:0;grid-template-rows:60px 60px;gap:0;align-items:center}}
+.app.warm .steer .btn{width:44px;padding:0;display:grid;place-items:center}
+.steer .btn svg{width:20px;height:20px}

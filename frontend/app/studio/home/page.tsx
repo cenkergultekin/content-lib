@@ -187,9 +187,9 @@ function Steer() {
     finally { setBusy(false); }
   }
   return <form className="steer" onSubmit={send}>
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /></svg>
+
     <input aria-label="Steer upcoming videos" placeholder="More cat stories this week, skip football" value={text} onChange={(e) => { setText(e.target.value); setMsg(""); }} />
-    <button className="btn heat" disabled={busy}>{busy ? <span className="spin" /> : "Steer"}</button>
+    <button className="btn heat" aria-label="Steer upcoming videos" disabled={busy}>{busy ? <span className="spin" /> : <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /></svg>}</button>
     {msg && <p className="steer-msg" role="status">{msg}</p>}
   </form>;
 }
