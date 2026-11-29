@@ -949,9 +949,12 @@ html:has(.onb2){scrollbar-gutter:stable}
 .studio main:has(.board){min-height:100vh;display:flex;flex-direction:column}
 .board{flex:1;display:flex;flex-direction:column;min-width:0}
 .app.warm .board .steer{position:sticky;bottom:16px;z-index:3;margin: auto auto 0;width:min(100%,820px);flex:none}
-.steer-mode{position:relative;flex:none;display:flex;align-items:center;color:#7a6f67}
-.steer-mode select{appearance:none;border:0;background:transparent;color:inherit;font:500 13px var(--ts-sans);padding:10px 22px 10px 10px;cursor:pointer}
-.steer-mode svg{position:absolute;right:5px;width:14px;height:14px;pointer-events:none}
-.steer-mode select:focus-visible{outline:2px solid #f2622a;outline-offset:1px;border-radius:7px}
-.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-@media(max-width:760px){.app.warm .board .steer{bottom:8px}.steer-mode select{font-size:12px;padding-left:4px}.steer input{width:0}}
+ .steer-mode{position:relative;flex:none;color:#665a52}
+.steer-mode .mode-trigger{display:flex;align-items:center;gap:5px;min-height:38px;padding:0 10px 0 12px;border:0;border-radius:11px;background:#f4eee9;color:inherit;font:600 13px var(--ts-sans);cursor:pointer}
+.steer-mode .mode-trigger:hover,.steer-mode .mode-trigger[aria-expanded="true"]{background:#ede4dd;color:#241d19}
+.steer-mode svg{width:14px;height:14px;flex:none}
+.steer-mode :is(.mode-trigger,.mode-menu button):focus-visible{outline:2px solid #f2622a;outline-offset:2px}
+.mode-menu{position:absolute;right:0;bottom:calc(100% + 10px);width:166px;padding:5px;border:1px solid #eee3d9;border-radius:14px;background:#fffdfb;box-shadow:0 12px 32px #3a1d0a24}
+.mode-menu button{width:100%;display:flex;align-items:center;justify-content:space-between;min-height:39px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:#3e342e;font:500 13px var(--ts-sans);text-align:left;cursor:pointer}
+.mode-menu button:hover,.mode-menu button:focus-visible{background:#f8f1eb}.mode-menu button[aria-pressed="true"]{color:#d64f1e}
+@media(max-width:760px){.app.warm .board .steer{bottom:8px}.steer input{width:0}}

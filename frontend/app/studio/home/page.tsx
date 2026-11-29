@@ -177,7 +177,7 @@ function dayName(d: Date) {
 
 // Changes to the posting mode use the same setting as the setup and settings screens.
 function Steer({ brand, onModeChange }: { brand: Brand; onModeChange: (brand: Brand) => void }) {
-  const [text, setText] = useState(""), [busy, setBusy] = useState(false), [saving, setSaving] = useState(false), [msg, setMsg] = useState("");
+  const [text, setText] = useState(""), [busy, setBusy] = useState(false), [saving, setSaving] = useState(false), [modeOpen, setModeOpen] = useState(false), [msg, setMsg] = useState("");
   async function changeMode(next: Brand["pmode"]) {
     setSaving(true); setMsg("");
     try { const result = await api<{ brand: Brand }>("/brand", { ...brand, pmode: next }); onModeChange(result.brand); }
@@ -195,7 +195,14 @@ function Steer({ brand, onModeChange }: { brand: Brand; onModeChange: (brand: Br
   return <form className="steer" onSubmit={send}>
 
     <input aria-label="Steer upcoming videos" placeholder="More cat stories this week, skip football" value={text} onChange={(e) => { setText(e.target.value); setMsg(""); }} />
-    <label className="steer-mode"><span className="sr-only">Posting mode</span><select aria-label="Posting mode" value={brand.pmode} disabled={saving} onChange={(e) => changeMode(e.target.value as Brand["pmode"])} title="Posting mode"><option value="safe">Safe</option><option value="medium">Medium</option><option value="danger">Dangerously</option></select><svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></label>
+    <div className="steer-mode" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setModeOpen(false); }} onKeyDown={(e) => { if (e.key === "Escape") { setModeOpen(false); e.currentTarget.querySelector<HTMLButtonElement>(".mode-trigger")?.focus(); } }}>
+      <button type="button" className="mode-trigger" aria-label="Posting mode" aria-haspopup="true" aria-expanded={modeOpen} disabled={saving} onClick={() => setModeOpen(!modeOpen)}>
+        {({ safe: "Safe", medium: "Medium", danger: "Dangerously" } as const)[brand.pmode]}<svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
+      {modeOpen && <div className="mode-menu" role="group" aria-label="Posting mode">
+        {([ ["safe", "Safe"], ["medium", "Medium"], ["danger", "Dangerously"] ] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={brand.pmode === value} onClick={() => { setModeOpen(false); if (value !== brand.pmode) changeMode(value); }}><span>{label}</span>{brand.pmode === value && <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m3.5 8 3 3 6-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>}</button>)}
+      </div>}
+    </div>
     <button className="btn heat" aria-label="Steer upcoming videos" disabled={busy}>{busy ? <span className="spin" /> : <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /></svg>}</button>
     {msg && <p className="steer-msg" role="status">{msg}</p>}
   </form>;
