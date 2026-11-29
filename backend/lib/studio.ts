@@ -212,7 +212,7 @@ export const publicUser = (u: User) => ({ email: u.email, role: u.role, brandId:
 
 // ---- brand setup --------------------------------------------------------------------------
 export const FIELDS = ["Investor", "Developer", "Generative media", "Finance", "Marketing", "E-commerce"];
-export const HEARD = ["fal", "X", "LinkedIn", "Instagram", "TikTok", "YouTube", "A friend", "Hackathon", "Other"];
+export const HEARD = ["Hackathon", "fal", "e2vc", "FERASET", "X", "LinkedIn", "Instagram", "TikTok", "YouTube", "A friend", "Other"];
 const str = (v: unknown, max = 200) => (typeof v === "string" ? v.slice(0, max) : "");
 const list = (v: unknown, allowed?: readonly string[]) =>
   Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === "string" && (!allowed || allowed.includes(x))))] : [];

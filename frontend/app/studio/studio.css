@@ -803,3 +803,10 @@ html:has(.onb2){scrollbar-gutter:stable}
 .step-formats .pill.sm{min-height:34px;padding:6px 14px}
 .demo-bar.surprise{margin-top:16px;min-height:48px}
 .demo-bar.surprise .demo-bar-pixels{width:34%}
+.heard-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;max-width:720px}
+.heard-grid .pill{width:100%;justify-content:center;min-height:54px}
+.days-blk{display:grid;justify-items:center;text-align:center}
+.days-blk .pills{justify-content:center}
+.demo-bar.surprise{width:240px;margin:18px auto 0;display:flex}
+.demo-bar.surprise .demo-bar-pixels{width:40%}
+@media(max-width:760px){.heard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -18,7 +18,7 @@ export const SETUP_STEPS = [
   ["heard", "Last one", "Where did you hear about us?"],
 ] as const;
 
-const HEARD = ["fal", "X", "LinkedIn", "Instagram", "TikTok", "YouTube", "A friend", "Hackathon", "Other"];
+const HEARD = ["Hackathon", "fal", "e2vc", "FERASET", "X", "LinkedIn", "Instagram", "TikTok", "YouTube", "A friend", "Other"];
 
 // What each step needs before the next one opens.
 export const ready = (k: string, b: Brand) =>
@@ -36,7 +36,7 @@ export function SetupStep({ k, b, set, opt }: { k: string; b: Brand; set: Set; o
   if (k === "formats") return <Formats b={b} set={set} opt={opt} />;
   if (k === "inside") return <Mascot b={b} set={set} opt={opt} />;
   if (k === "posting") return <Posting b={b} set={set} />;
-  return <div className="pills">{HEARD.map((h) => <Pill key={h} big on={b.heard === h} onClick={() => set({ heard: h })}>{h}</Pill>)}</div>;
+  return <div className="heard-grid">{HEARD.map((h) => <Pill key={h} big on={b.heard === h} onClick={() => set({ heard: h })}>{h}</Pill>)}</div>;
 }
 
 function Topics({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
@@ -91,7 +91,7 @@ function Posting({ b, set }: { b: Brand; set: Set }) {
   return <>
     <div className="mode-tiles">{MODES.map(([k, n, d]) =>
       <button type="button" key={k} className={"mode-tile" + (b.pmode === k ? " on" : "")} aria-pressed={b.pmode === k} onClick={() => set({ pmode: k })}><b>{n}</b><span>{d}</span></button>)}</div>
-    <div className="blk"><h3>Days</h3><div className="pills">
+    <div className="blk days-blk"><h3>Days</h3><div className="pills">
       {DAYS.map((d) => <Pill key={d} on={b.days.includes(d)} onClick={() => set({ days: toggle(b.days, d) })}>{d}</Pill>)}
     </div></div>
     <div className="blk perday-blk"><h3>Videos a day</h3>
