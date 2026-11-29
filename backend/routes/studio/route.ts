@@ -1,6 +1,6 @@
 import { refreshContenthubTrends } from "../../lib/studio-trends";
 // /api/studio/* : Trend Studio (brand product) API. Auth is a session cookie.
-import { createReadStream, existsSync, statSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import nodePath from "node:path";
@@ -8,7 +8,7 @@ import { Readable } from "node:stream";
 import { ACCOUNTS, ANIMALS, CATEGORIES, CLASSIC_TOPICS, DB_PATH, cleanBrand, db, formats, login, logout, newId, nextSlot, publicUser, save,
   sessionUser, signup, suggestIdeas, BRAND_ACCOUNT, topicsFor, type Brand, type Idea, type QueueItem, type User, type Video } from "../../lib/studio";
 import { MASCOT_USD, approveMascot, createMascot, mascotImage, mascotSheet, saveUpload, sheetForExisting } from "../../lib/mascot";
-import { FAKE, STUDIO_MODEL, characterFiles, cleanBrief, formatOptions, mascotName, runStage, stageCost, storyboardFile, suggestMascots, videoFile,
+import { FAKE, STUDIO_MODEL, characterFiles, cleanBrief, jobDir, formatOptions, mascotName, runStage, stageCost, storyboardFile, suggestMascots, videoFile,
   writeEstimate, writeScript, type Stage } from "../../lib/studio-make";
 import type { BrandStyle, PromptPackage } from "../../lib/prompt-agent";
 import { anahtar } from "../../lib/env";
@@ -303,6 +303,8 @@ export async function studio(request: Request, path: string): Promise<Response> 
         const pkg = idea.pkg as PromptPackage | undefined;
         if (idea.status !== "written" || !pkg) throw new Error(idea.error || "The story could not be written.");
         Object.assign(v, { title: pkg.idea?.title || v.title, postText: pkg.post_text ?? "", estUsd: stageCost(pkg, "render", false), renderUsd: stageCost(pkg, "render", false), step: "characters", stepAt: new Date().toISOString() });
+        // The brand's uploaded logo goes to the models as a reference image (not only as text), adapted to the scene.
+        if (plan.logo) attachLogo(b, v.id, pkg);
         startStage(v, pkg, "render", async () => { if (v.status === "ready" && mode === "danger") await postPromptVideo(v); });
       } catch (e) {
         console.error("prompt video", v.id, (e as Error).message);
@@ -440,6 +442,15 @@ function startStage(v: Video, pkg: PromptPackage, stage: Stage, after?: () => vo
     })
     .catch((e) => { console.error("studio video", v.id, (e as Error).message); v.status = "failed"; v.error = readableError((e as Error).message); })
     .finally(async () => { ACTIVE.delete(v.id); await save(); await after?.(); });
+}
+function attachLogo(b: Brand, videoId: string, pkg: PromptPackage) {
+  const m = b.logo.match(/^data:image\/(png|jpeg|webp|svg\+xml);base64,(.+)$/);
+  if (!m || m[1] === "svg+xml") return;
+  const dir = jobDir(videoId); mkdirSync(dir, { recursive: true });
+  const file = nodePath.join(dir, `logo.${m[1] === "jpeg" ? "jpg" : m[1]}`);
+  writeFileSync(file, Buffer.from(m[2], "base64"));
+  (pkg as unknown as { ek_referans: { shots: number[]; file: string; label: string }[] }).ek_referans = [{ shots: (pkg.shots ?? []).map((x) => x.n), file,
+    label: `the ${b.name} logo; keep its shape, letters and colors, and place it naturally in the scene (printed on clothing, a sign or a screen), lit like the scene` }];
 }
 function mutedCopy(file: string) {
   const out = file.replace(/\.mp4$/, ".sessiz.mp4");
