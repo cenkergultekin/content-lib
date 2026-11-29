@@ -19,7 +19,8 @@ const extra = ["vid_bccc9bf37f77", "vid_8e424b13dc60", "vid_7e92b20531c3", "vid_
 });
 
 // Seedance 2.0 mascot videos (seedance-maskot.ts); usd from tokens: w*h*24fps*s/1024 at $0.014 per 1000.
-const seedance = [{ dir: "2026-11-29-05-55-dance-480p", title: "Flash dances", template: "Dance", usd: 1.41 }].map((s) => ({
+const seedance = [{ dir: "2026-11-29-05-55-dance-480p", title: "Flash dances", template: "Dance", usd: 1.41 },
+  { dir: "2026-11-29-06-03-gta-720p", title: "fal VI", template: "GTA", usd: 3.02 }].map((s) => ({
   src: path.join(BACKEND_ROOT, "ciktilar", "seedance", s.dir, "video.mp4"), title: s.title, template: s.template, silent: false, usd: s.usd, sourceVideoId: undefined as string | undefined }));
 
 const rows = [
