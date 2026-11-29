@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { MODES, api, num, type Brand, type Me, type QueueItem, type Stats, type Topic, type Video } from "../lib";
+import { useCallback, useEffect, useState } from "react";
+import { MODES, api, num, type Autopilot, type Brand, type Me, type QueueItem, type Stats, type Topic, type Video } from "../lib";
 import { SocialIcon } from "../social-icon";
-import { Shell, TopicRow } from "../ui";
+import { Modal, Shell, TopicRow, useToast } from "../ui";
 
 type Dash = { brand: Brand; topics: { available: boolean; generatedAt: string | null; topics: Topic[] };
   counts: { wait: number; sched: number; live: number; perWeek: number; making: number; ready: number; ideas: number }; queue: QueueItem[] };
@@ -13,17 +13,21 @@ export default function Home() {
 }
 
 type Tile = { key: string; title: string; href: string; videoId?: string; status: "making" | "review" | "ready" | "failed" | "wait" | "sched" | "live";
-  label: string; day: string; sort: number };
+  label: string; day: string; sort: number; video?: Video; post?: QueueItem };
 const FILTERS = [["all", "All"], ["review", "To review"], ["sched", "Scheduled"], ["live", "Posted"]] as const;
 const inFilter = (t: Tile, f: string) => f === "all" || (f === "review" ? ["review", "ready", "wait"].includes(t.status) : f === "sched" ? ["sched", "making"].includes(t.status) : t.status === f);
 
 function BrandHome({ me }: { me: Me }) {
   const [d, setD] = useState<Dash | null>(null), [st, setSt] = useState<Stats | null>(null), [vids, setVids] = useState<Video[]>([]);
-  const [filter, setFilter] = useState<string>("all");
-  useEffect(() => {
-    api<Dash>("/dashboard").then(setD); api<Stats>("/stats").then(setSt).catch(() => {});
-    api<{ videos: Video[] }>("/videos").then((r) => setVids(r.videos)).catch(() => {});
-  }, []);
+  const [filter, setFilter] = useState<string>("all"), [open, setOpen] = useState<string | null>(null);
+  const [toast, say] = useToast(), [auto, setAuto] = useState<Autopilot | null>(null);
+  const load = useCallback(() => Promise.all([
+    api<Autopilot>("/autopilot").then(setAuto).catch(() => {}),
+    api<Dash>("/dashboard").then(setD), api<Stats>("/stats").then(setSt).catch(() => {}),
+    api<{ videos: Video[] }>("/videos").then((r) => setVids(r.videos)).catch(() => {})]), []);
+  useEffect(() => { load(); }, [load]);
+  // Keep the board fresh while something is being made.
+  useEffect(() => { if (!vids.some((v) => v.status === "making")) return; const t = setInterval(load, 5000); return () => clearInterval(t); }, [vids, load]);
   if (!d) return <span className="spin dark" />;
   const b = d.brand;
   const tiles = boardTiles(vids, d.queue);
@@ -34,6 +38,10 @@ function BrandHome({ me }: { me: Me }) {
   const followers = st?.followers ?? null;
   const net = (p: string) => (p === "tiktok" ? "TikTok" : "Instagram");
   const who = acc.map((a) => `@${a.username} (${net(a.platform)})`).join(", ");
+  const running = Boolean(auto && auto.on && !auto.paused && !auto.adminPaused);
+  const sel = tiles.find((t) => t.key === open) ?? null;
+  // After an OK, the next item waiting for review opens, so a batch can be cleared in one go.
+  const queueNext = (done: string) => tiles.find((t) => t.key !== done && inFilter(t, "review"))?.key ?? null;
   const max = Math.max(1, ...(st?.days ?? []).map((x) => (st?.insights ? x.views ?? 0 : x.posts)));
   return <div className="brand-dashboard board">
     <header className="home-greeting"><h1>Videos</h1>
@@ -49,18 +57,21 @@ function BrandHome({ me }: { me: Me }) {
     <div className="board-filters" role="group" aria-label="Show">
       {FILTERS.map(([k, l]) => <button key={k} className={"chip" + (filter === k ? " on" : "")} aria-pressed={filter === k} onClick={() => setFilter(k)}>
         {l}{k !== "all" && count(k) > 0 ? <span className={k === "review" ? "hot" : ""}>{count(k)}</span> : null}</button>)}
-      <Link className="board-plan" href="/studio/settings">{b.perDay} a day, {MODES.find((m) => m[0] === b.pmode)?.[1]} mode</Link>
+      <Link className="board-plan" href="/studio/settings">{auto && <span className={"auto-dot" + (running ? " on" : "")}>{!running ? "Autopilot paused" : !auto.postingDay ? "No posting today" : `${auto.made} of ${auto.target} made today`}</span>}
+        {b.perDay} a day, {MODES.find((m) => m[0] === b.pmode)?.[1]} mode</Link>
     </div>
     {shown.length ? days.map((day) => <section key={day} className="board-day">
       <h2>{day}<span>{shown.filter((t) => t.day === day).length}</span></h2>
       <div className="board-grid">{shown.filter((t) => t.day === day).map((t) =>
-        <Link key={t.key} href={t.href} className="tile" aria-label={`${t.title}, ${t.label}`}>
+        <button type="button" key={t.key} className="tile" aria-label={`${t.title}, ${t.label}`} onClick={() => setOpen(t.key)}
+          onMouseEnter={(e) => { e.currentTarget.querySelector("video")?.play().catch(() => {}); }}
+          onMouseLeave={(e) => { const v = e.currentTarget.querySelector("video"); if (v) { v.pause(); v.currentTime = 0; } }}>
           <div className="tile-frame">
-            {t.videoId ? <video muted playsInline preload="metadata" src={`/api/studio/videos/${t.videoId}/file`} /> : <i className="proof-art" aria-hidden="true" />}
+            {t.videoId ? <video muted loop playsInline preload="metadata" src={`/api/studio/videos/${t.videoId}/file`} /> : <i className="proof-art" aria-hidden="true" />}
             <span className={"tile-status ts-" + t.status}>{t.status === "making" && <span className="spin" />}{t.label}</span>
           </div>
           <strong>{t.title}</strong>
-        </Link>)}</div>
+        </button>)}</div>
     </section>) : <div className="board-empty"><p>{filter === "all" ? "New videos show up here as they are made." : "Nothing here right now."}</p>
       {filter === "all" && <Link className="btn" href="/studio/ideas">Pick an idea</Link>}</div>}
 
@@ -80,6 +91,9 @@ function BrandHome({ me }: { me: Me }) {
           <div className="mom">{t.views != null ? num(t.views) : "–"}<small>views</small></div></div>)}</div>
           : <p className="note" style={{ marginTop: 10 }}>No published posts yet.</p>}</div>
     </div>}
+    {sel && <Review t={sel} say={say} onClose={() => setOpen(null)}
+      onDone={async (msg, next) => { say(msg); await load(); setOpen(next ? queueNext(sel.key) : null); }} />}
+    {toast}
   </div>;
 }
 
@@ -88,20 +102,67 @@ function boardTiles(vids: Video[], queue: QueueItem[]): Tile[] {
   const making: Tile[] = vids.filter((v) => v.status !== "approved").map((v) => ({
     key: "v" + v.id, title: v.title, href: "/studio/videos", videoId: v.hasFile ? v.id : undefined, status: v.status as Tile["status"],
     label: v.status === "making" ? "Making" : v.status === "review" ? "Storyboard" : v.status === "ready" ? "Ready" : "Failed",
-    day: "In production", sort: -Date.parse(v.createdAt) }));
+    day: "In production", sort: -Date.parse(v.createdAt), video: v }));
   const posts: Tile[] = queue.map((q) => {
     const at = q.at ? new Date(q.at) : whenDate(q.when);
     const day = at ? dayName(at) : q.when.replace(/\s+\d{1,2}:\d{2}$/, "");
     const time = at ? at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : q.when.match(/\d{1,2}:\d{2}$/)?.[0] ?? "";
     return { key: "q" + q.id, title: q.title, href: "/studio/queue", videoId: q.videoId, status: q.status,
       label: q.status === "wait" ? "Needs OK" : q.status === "live" ? (time ? "Posted " + time : "Posted") : q.posting ? "Posting" : time || "Scheduled",
-      day, sort: at ? at.getTime() : Date.now() };
+      day, sort: at ? at.getTime() : Date.now(), post: q };
   });
   // Upcoming days first (soonest on top), past days after them (most recent first).
   const today = new Date(new Date().toDateString()).getTime();
   posts.sort((x, y) => (x.sort < today ? 1 : 0) - (y.sort < today ? 1 : 0) || (x.sort < today ? y.sort - x.sort : x.sort - y.sort));
   return [...making.sort((x, y) => x.sort - y.sort), ...posts];
 }
+// One item from the board: watch it and act on it without leaving the page.
+function Review({ t, say, onClose, onDone }: { t: Tile; say: (m: string) => void; onClose: () => void; onDone: (msg: string, next?: boolean) => void }) {
+  const q = t.post, v = t.video;
+  const [cap, setCap] = useState<string | null>(null), [busy, setBusy] = useState(false);
+  useEffect(() => { setCap(null); }, [t.key]);
+  async function run(f: () => Promise<string>, next?: boolean) {
+    setBusy(true);
+    try { onDone(await f(), next); } catch (e) { say((e as Error).message); } finally { setBusy(false); }
+  }
+  const caption = q?.caption ?? v?.postText ?? "";
+  const meta = [q?.account ?? v?.account, q?.when].filter(Boolean).join(", ");
+  return <Modal className="review" label={t.title} onClose={onClose}>
+    <button type="button" className="review-close" aria-label="Close" onClick={onClose}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
+    <div className="review-media">
+      {t.videoId ? <video key={t.videoId} src={`/api/studio/videos/${t.videoId}/file`} controls autoPlay muted playsInline loop />
+        : v?.hasStoryboard ? <img src={`/api/studio/videos/${v.id}/storyboard`} alt="Storyboard" />
+        : v?.status === "making" ? <div className="review-wait"><span className="spin" />Making the video</div> : <i className="proof-art" aria-hidden="true" />}
+    </div>
+    <div className="review-body">
+      <span className={"tile-status ts-" + t.status}>{t.label}</span>
+      <h2>{t.title}</h2>
+      {meta && <p className="note">{meta}</p>}
+      {cap === null ? (caption ? <p className="qcap">{caption}</p> : null)
+        : <label className="ofield">Post caption<textarea rows={5} maxLength={2200} value={cap} onChange={(e) => setCap(e.target.value)} autoFocus /></label>}
+      {q?.publishError && <p className="err">{q.publishError}</p>}
+      {v?.error && <p className="err">{v.error}</p>}
+      <div className="review-acts">
+        {q?.status === "wait" && (cap === null ? <>
+          <button className="btn heat" disabled={busy} onClick={() => run(async () => { await api(`/queue/${q.id}/approve`, {}); return "Approved and scheduled"; }, true)}>Approve and post</button>
+          <button className="btn ghost" onClick={() => setCap(caption)}>Edit caption</button>
+        </> : <>
+          <button className="btn" disabled={busy || !cap.trim()} onClick={() => run(async () => { await api(`/queue/${q.id}/caption`, { caption: cap }); return "Caption saved"; })}>Save caption</button>
+          <button className="btn ghost" onClick={() => setCap(null)}>Cancel</button>
+        </>)}
+        {v?.status === "ready" && <>
+          <button className="btn heat" disabled={busy} onClick={() => run(async () => { const r = await api<{ needsOk: boolean; when: string }>(`/videos/${v.id}/approve`, {});
+            return r.needsOk ? `In the queue for ${r.when}` : `Scheduled for ${r.when}`; }, true)}>Approve</button>
+          <button className="btn ghost" disabled={busy} onClick={() => run(async () => { await api(`/videos/${v.id}/discard`, {}); return "Discarded"; }, true)}>Discard</button>
+        </>}
+        {v?.status === "review" && <Link className="btn heat" href="/studio/videos">Check the storyboard</Link>}
+        {v?.status === "failed" && <button className="btn ghost" disabled={busy} onClick={() => run(async () => { await api(`/videos/${v.id}/discard`, {}); return "Removed"; })}>Remove</button>}
+        {q?.permalink && <a className="btn ghost" href={q.permalink} target="_blank" rel="noreferrer">See the post</a>}
+      </div>
+    </div>
+  </Modal>;
+}
+
 // Queue labels without a timestamp: "Today 18:30", "Tomorrow 12:00", "Mon 30 Nov 12:00".
 function whenDate(when: string) {
   const m = when.match(/^(.*?)\s*(\d{1,2}):(\d{2})$/);

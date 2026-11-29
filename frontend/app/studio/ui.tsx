@@ -112,9 +112,9 @@ export function TopicRow({ t }: { t: Topic }) {
   </div>;
 }
 
-export function Modal({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+export function Modal({ children, onClose, className, label }: { children: React.ReactNode; onClose: () => void; className?: string; label?: string }) {
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [onClose]);
-  return <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.target === e.currentTarget && onClose()}><div>{children}</div></div>;
+  return <div className={"modal" + (className ? " " + className : "")} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.target === e.currentTarget && onClose()}><div>{children}</div></div>;
 }
 
 export function useToast() {
