@@ -1,6 +1,7 @@
 import { refreshContenthubTrends } from "../../lib/studio-trends";
 // /api/studio/* : Trend Studio (brand product) API. Auth is a session cookie.
 import { createReadStream, existsSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import nodePath from "node:path";
 import { Readable } from "node:stream";
@@ -332,14 +333,16 @@ export async function studio(request: Request, path: string): Promise<Response> 
     if (!v) return json({ error: "Not found." }, 404);
     if (vidAct[3] === "file" && vidAct[1] === "GET") {
       if (!v.file || !existsSync(v.file)) return json({ error: "No file." }, 404);
-      const size = statSync(v.file).size;
+      // Videos without dialogue are served without sound; the sound is added on the platform when posting.
+      const file = v.silent ? mutedCopy(v.file) : v.file;
+      const size = statSync(file).size;
       const range = request.headers.get("range")?.match(/bytes=(\d*)-(\d*)/);
       if (range) {
         const start = range[1] ? Number(range[1]) : 0, end = range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
-        return new Response(Readable.toWeb(createReadStream(v.file, { start, end })) as ReadableStream, { status: 206, headers: {
+        return new Response(Readable.toWeb(createReadStream(file, { start, end })) as ReadableStream, { status: 206, headers: {
           "content-type": "video/mp4", "content-range": `bytes ${start}-${end}/${size}`, "accept-ranges": "bytes", "content-length": String(end - start + 1) } });
       }
-      return new Response(new Uint8Array(await readFile(v.file)), { headers: { "content-type": "video/mp4", "accept-ranges": "bytes", "content-length": String(size) } });
+      return new Response(new Uint8Array(await readFile(file)), { headers: { "content-type": "video/mp4", "accept-ranges": "bytes", "content-length": String(size) } });
     }
     if (vidAct[3] === "storyboard" && vidAct[1] === "GET") {
       const f = storyboardFile(v.id);
@@ -371,7 +374,7 @@ export async function studio(request: Request, path: string): Promise<Response> 
     if (vidAct[3] === "discard") {
       if (ACTIVE.has(v.id)) return json({ error: "Wait until this step finishes." }, 409); d.videos = d.videos.filter((x) => x !== v); await save(); return json({ ok: true }); }
     if (v.status !== "ready") return json({ error: "Only finished videos can be approved." }, 409);
-    if (v.prompt) { const r = await postPromptVideo(v); return "error" in r ? json(r, 409) : json({ ok: true, posted: true, when: "now" }); }
+    if (v.prompt) { const r = await postPromptVideo(v); return json({ ok: true, posted: r.posted, prompt: true, when: "now" }); }
     const r = await queueVideo(v);
     return json({ ok: true, ...r });
   }
@@ -421,10 +424,15 @@ function startStage(v: Video, pkg: PromptPackage, stage: Stage, after?: () => vo
     .then((r) => {
       if (stage === "storyboard") { v.status = "review"; v.hasStoryboard = true; v.step = "review"; }
       else if (stage === "characters") { v.status = "review"; v.step = "characters"; }
-      else { v.status = "ready"; v.file = videoFile(v.id); v.routes = r.routes; v.step = "done"; }
+      else { v.status = "ready"; v.file = videoFile(v.id); v.routes = r.routes; v.step = "done"; v.silent = Boolean(r.silent); }
     })
     .catch((e) => { console.error("studio video", v.id, (e as Error).message); v.status = "failed"; v.error = readableError((e as Error).message); })
     .finally(async () => { ACTIVE.delete(v.id); await save(); await after?.(); });
+}
+function mutedCopy(file: string) {
+  const out = file.replace(/\.mp4$/, ".sessiz.mp4");
+  if (!existsSync(out)) execFileSync("ffmpeg", ["-v", "error", "-y", "-i", file, "-c:v", "copy", "-an", out]);
+  return out;
 }
 // One plain sentence for the board; the full message stays in the server log and uretim.log.
 function readableError(m: string) {
@@ -480,10 +488,12 @@ async function postPromptVideo(v: Video) {
   const d = await db();
   const q: QueueItem = { id: newId("post"), brandId: v.brandId, title: v.title, account: v.account, when: "Now", at: new Date().toISOString(), videoId: v.id,
     status: "sched", caption: v.postText, edited: false, sample: false, posting: true };
+  // Instagram publishing is shelved for now (Cenker, 2026-11-29): without a connection the video is approved and waits in the queue.
   const r = await publishNow(d, v.brandId, v.id, v.postText, q.id);
-  if ("error" in r) { await save(); return r; }
+  const waiting = "error" in r;
+  if (waiting) Object.assign(q, { posting: false, when: "Approved" });
   d.queue.unshift(q); v.status = "approved"; await save();
-  return r;
+  return { ok: true as const, posted: !waiting };
 }
 
 // ---- autopilot -------------------------------------------------------------------------------------

@@ -67,7 +67,8 @@ export type Video = {
   hasStoryboard?: boolean; routes?: string[]; file?: string; auto?: boolean; postText: string; satire: boolean; account: string; createdAt: string;
   // Made from the prompt bar: outside the schedule, approve posts it now (danger posts it without the OK).
   stepAt?: string;               // when the current step started (the board estimates the time left from it)
-  library?: string;              // a finished video from before, shown in the board's library (its template name)
+  library?: string;
+  silent?: boolean;              // no dialogue: no sound in the file; sound is added on the platform when posting              // a finished video from before, shown in the board's library (its template name)
   prompt?: { text: string; mode: "safe" | "medium" | "danger"; template: string; needsText: boolean; logo: boolean; why: string; planUsd: number | null; planModel: string };
 };
 type Db = { users: User[]; brands: Brand[]; queue: QueueItem[]; ideas: Idea[]; videos: Video[]; sessions: Record<string, { userId: string; at: string }>;
@@ -173,13 +174,15 @@ export async function db(): Promise<Db> {
   }
   cache!.ideas ??= []; cache!.videos ??= []; cache!.social ??= []; cache!.publishJobs ??= [];
   for (const x of [...cache!.videos, ...cache!.queue]) x.account = BRAND_ACCOUNT;
+  // Finished videos from before this rule: no Omni clip means no spoken dialogue, so they count as silent.
+  for (const x of cache!.videos) if (!x.library && x.status !== "making" && x.silent === undefined && x.routes?.length) x.silent = !x.routes.some((r) => r.includes("omni"));
   // Videos taken out of the library leave the board (their files stay in ciktilar/).
   const keep = libraryIds();
   cache!.videos = cache!.videos.filter((x) => !x.library || keep.has(x.id));
   const b0 = cache!.brands[0];
   if (b0) for (const lv of libraryVideos(b0.id, BRAND_ACCOUNT)) {
     const old = cache!.videos.find((x) => x.id === lv.id);
-    if (old) Object.assign(old, { title: lv.title, library: lv.library }); else cache!.videos.push(lv);
+    if (old) Object.assign(old, { title: lv.title, library: lv.library, silent: lv.silent }); else cache!.videos.push(lv);
   }
   return cache!;
 }

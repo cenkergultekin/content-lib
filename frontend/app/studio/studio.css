@@ -1127,3 +1127,9 @@ html:has(.onb2){scrollbar-gutter:stable}
 .review-wait .vprog{position:static;width:min(240px,80%)}
 .review-chars{overflow-y:auto;max-height:100%;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
 .review-err{color:#8a4a2d}
+
+/* Sound note for videos without dialogue, and busy buttons. */
+.tile-sound{font-size:11px;color:#a89b92;margin-top:-4px}
+.sound-note{display:flex;align-items:center;gap:6px}
+.btn.is-busy{display:inline-flex;align-items:center;gap:8px;opacity:1}
+.btn.is-busy .spin{width:14px;height:14px}

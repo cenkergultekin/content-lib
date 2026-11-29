@@ -1,7 +1,7 @@
 // Trend Studio generation: idea -> script (format DNA + optional web research + prompt agent) -> storyboard (optional)
 // -> video, through Cenker's production step uret-plan.ts as a child process. Paid steps only run when a person clicks them.
 // STUDIO_FAKE_FAL=1 skips every paid call (canned script, local test video) for trying the flow without spending.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { execFileSync, spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -165,7 +165,7 @@ export function mascotArgs(pkg: PromptPackage, mascot: { name: string; file: str
   return ch && !ch.name.includes("=") ? ["--karakter", `${ch.name}=${mascot.file}`, ...(mascot.sheet ? ["--karakter-sheet", `${ch.name}=${mascot.sheet}`] : [])] : [];
 }
 export async function runStage(pkg: PromptPackage, videoId: string, stage: Stage, onStep: (s: string) => void,
-  mascot: { name: string; file: string | null; sheet?: string | null } | null = null): Promise<{ routes?: string[] }> {
+  mascot: { name: string; file: string | null; sheet?: string | null } | null = null): Promise<{ routes?: string[]; silent?: boolean }> {
   if (pkg.brand?.style === "mascot") {
     if (!mascot?.file || !mascot.sheet) throw new Error("Pick your character on the Mascot page first.");
     if (!mascotArgs(pkg, mascot).length) throw new Error("The script does not identify the selected mascot. Rewrite it before making the video.");
@@ -205,7 +205,16 @@ export async function runStage(pkg: PromptPackage, videoId: string, stage: Stage
   if (stage === "characters" && !characterFiles(videoId).length) throw new Error("No character pictures were written.");
   if (stage === "render" && !existsSync(videoFile(videoId))) throw new Error("No video file was written.");
   const routesFile = path.join(jobDir(videoId), "klip-rotalari.json");
-  return { routes: stage === "render" && existsSync(routesFile) ? JSON.parse(readFileSync(routesFile, "utf-8")) : undefined };
+  // No dialogue: the video goes out without sound; the platform's trending sound is added when posting (Cenker, 2026-11-29).
+  // Only Omni speaks; FLUX clips with caption lines still have no spoken dialogue.
+  const routes: string[] | undefined = stage === "render" && existsSync(routesFile) ? JSON.parse(readFileSync(routesFile, "utf-8")) : undefined;
+  const silent = stage === "render" && (!pkg.shots?.some((x) => x.dialogue?.length) || !(routes ?? []).some((r) => r.includes("omni")));
+  if (silent) {
+    const f = videoFile(videoId), tmp = f.replace(/\.mp4$/, ".tmp.mp4");
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-i", f, "-c:v", "copy", "-an", tmp]);
+    renameSync(tmp, f);
+  }
+  return { routes, silent };
 }
 
 // ---- mascot suggestion (one small LLM call, ~$0.001) ------------------------------------------

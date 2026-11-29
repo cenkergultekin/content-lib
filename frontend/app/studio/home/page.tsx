@@ -84,6 +84,7 @@ function BrandHome({ me }: { me: Me }) {
             {t.status === "making" && t.video && <Progress v={t.video} now={now} />}
           </div>
           <strong title={t.title}>{t.title}</strong>
+          {t.video?.silent && <span className="tile-sound">Sound added on posting</span>}
         </button>)}</div>
     </section>)}</div> : <div className="board-empty"><p>{filter === "all" ? "New videos show up here as they are made." : "Nothing here right now."}</p>
       {filter === "all" && <Link className="btn" href="/studio/ideas">Pick an idea</Link>}</div>}
@@ -133,7 +134,7 @@ function boardTiles(vids: Video[], queue: QueueItem[], now: number): Tile[] {
     const day = at ? dayName(at) : q.when.replace(/\s+\d{1,2}:\d{2}$/, "");
     const time = at ? at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : q.when.match(/\d{1,2}:\d{2}$/)?.[0] ?? "";
     return { key: "q" + q.id, title: q.title, href: "/studio/queue", videoId: q.videoId, status: q.status,
-      label: q.status === "wait" ? "To review" : q.status === "live" ? (time ? "Posted " + time : "Posted") : q.posting ? "Posting" : time || "Scheduled",
+      label: q.status === "wait" ? "To review" : q.status === "live" ? (time ? "Posted " + time : "Posted") : q.posting ? "Posting" : q.when === "Approved" ? "Approved" : time || "Scheduled",
       day, sort: at ? at.getTime() : Date.now(), post: q };
   }).concat(libTiles);
   // Upcoming days first (soonest on top), past days after them (most recent first).
@@ -167,12 +168,15 @@ function Progress({ v, now }: { v: Video; now: number }) {
 // One item from the board: watch it and act on it without leaving the page.
 function Review({ t, say, onClose, onDone }: { t: Tile; say: (m: string) => void; onClose: () => void; onDone: (msg: string, next?: boolean) => void }) {
   const q = t.post, v = t.video;
-  const [cap, setCap] = useState<string | null>(null), [busy, setBusy] = useState(false);
+  const [cap, setCap] = useState<string | null>(null), [busy, setBusy] = useState<string | null>(null);
   useEffect(() => { setCap(null); }, [t.key]);
-  async function run(f: () => Promise<string>, next?: boolean) {
-    setBusy(true);
-    try { onDone(await f(), next); } catch (e) { say((e as Error).message); } finally { setBusy(false); }
+  // Every action shows its own spinner and wording while it runs, like the prompt bar does.
+  async function run(f: () => Promise<string>, next?: boolean, key = "x") {
+    setBusy(key);
+    try { onDone(await f(), next); } catch (e) { say((e as Error).message); } finally { setBusy(null); }
   }
+  const Act = ({ k, cls, label, doing, onClick, off }: { k: string; cls: string; label: string; doing: string; onClick: (k: string) => void; off?: boolean }) =>
+    <button className={cls + (busy === k ? " is-busy" : "")} disabled={Boolean(busy) || off} onClick={() => onClick(k)}>{busy === k ? <><span className="spin" />{doing}</> : label}</button>;
   const caption = q?.caption ?? v?.postText ?? "";
   const meta = [q?.account ?? v?.account, q?.when].filter(Boolean).join(", ");
   return <Modal className="review" label={t.title} onClose={onClose}>
@@ -188,30 +192,31 @@ function Review({ t, say, onClose, onDone }: { t: Tile; say: (m: string) => void
       <span className={"tile-status ts-" + t.status}>{t.label}</span>
       <h2>{t.title}</h2>
       {meta && <p className="note">{meta}</p>}
+      {v?.silent && <p className="note sound-note">No sound yet. A trending sound is added when it's posted.</p>}
       {cap === null ? (caption ? <p className="qcap">{caption}</p> : null)
         : <label className="ofield">Post caption<textarea rows={5} maxLength={2200} value={cap} onChange={(e) => setCap(e.target.value)} autoFocus /></label>}
       {q?.publishError && <p className="err">{q.publishError}</p>}
       {v?.error && <p className="note review-err">{v.error}</p>}
       <div className="review-acts">
         {q?.status === "wait" && (cap === null ? <>
-          <button className="btn heat" disabled={busy} onClick={() => run(async () => { await api(`/queue/${q.id}/approve`, {}); return "Approved and scheduled"; }, true)}>Approve and post</button>
+          <Act k="qok" cls="btn heat" label="Approve and post" doing="Approving" onClick={(k) => run(async () => { await api(`/queue/${q.id}/approve`, {}); return "Approved and scheduled"; }, true, k)} />
           <button className="btn ghost" onClick={() => setCap(caption)}>Edit caption</button>
         </> : <>
-          <button className="btn" disabled={busy || !cap.trim()} onClick={() => run(async () => { await api(`/queue/${q.id}/caption`, { caption: cap }); return "Caption saved"; })}>Save caption</button>
+          <Act k="cap" cls="btn" label="Save caption" doing="Saving" off={!cap.trim()} onClick={(k) => run(async () => { await api(`/queue/${q.id}/caption`, { caption: cap }); return "Caption saved"; }, false, k)} />
           <button className="btn ghost" onClick={() => setCap(null)}>Cancel</button>
         </>)}
         {v?.status === "ready" && <>
-          <button className="btn heat" disabled={busy} onClick={() => run(async () => { const r = await api<{ needsOk: boolean; when: string; posted?: boolean }>(`/videos/${v.id}/approve`, {});
-            return r.posted ? "Posting now" : r.needsOk ? `In the queue for ${r.when}` : `Scheduled for ${r.when}`; }, true)}>{v.prompt ? "Approve and post" : "Approve"}</button>
-          <button className="btn ghost" disabled={busy} onClick={() => run(async () => { await api(`/videos/${v.id}/discard`, {}); return "Discarded"; }, true)}>Discard</button>
+          <Act k="ok" cls="btn heat" label={v.prompt ? "Approve and post" : "Approve"} doing={v.prompt ? "Posting" : "Approving"} onClick={(k) => run(async () => { const r = await api<{ needsOk: boolean; when: string; posted?: boolean; prompt?: boolean }>(`/videos/${v.id}/approve`, {});
+            return r.prompt ? (r.posted ? "Posting now" : "Approved. It posts once Instagram is connected.") : r.needsOk ? `In the queue for ${r.when}` : `Scheduled for ${r.when}`; }, true, k)} />
+          <Act k="del" cls="btn ghost" label="Discard" doing="Discarding" onClick={(k) => run(async () => { await api(`/videos/${v.id}/discard`, {}); return "Discarded"; }, true, k)} />
         </>}
         {v?.status === "review" && v.stage === "characters" && <>
-          <button className="btn heat" disabled={busy} onClick={() => run(async () => { await api(`/videos/${v.id}/render`, { confirm: true }); return "Making the video"; })}>Approve characters</button>
-          <button className="btn ghost" disabled={busy} onClick={() => run(async () => { await api(`/videos/${v.id}/discard`, {}); return "Discarded"; })}>Discard</button>
+          <Act k="chars" cls="btn heat" label="Approve characters" doing="Starting" onClick={(k) => run(async () => { await api(`/videos/${v.id}/render`, { confirm: true }); return "Making the video"; }, false, k)} />
+          <Act k="del2" cls="btn ghost" label="Discard" doing="Discarding" onClick={(k) => run(async () => { await api(`/videos/${v.id}/discard`, {}); return "Discarded"; }, false, k)} />
         </>}
         {v?.status === "review" && v.stage !== "characters" && <Link className="btn heat" href="/studio/videos">Check the storyboard</Link>}
-        {v?.status === "failed" && v.prompt && <button className="btn heat" disabled={busy} onClick={() => run(async () => { await api(`/videos/${v.id}/retry`, {}); return "Trying again"; })}>Try again</button>}
-        {v?.status === "failed" && <button className="btn ghost" disabled={busy} onClick={() => run(async () => { await api(`/videos/${v.id}/discard`, {}); return "Removed"; })}>Remove</button>}
+        {v?.status === "failed" && v.prompt && <Act k="retry" cls="btn heat" label="Try again" doing="Starting" onClick={(k) => run(async () => { await api(`/videos/${v.id}/retry`, {}); return "Trying again"; }, false, k)} />}
+        {v?.status === "failed" && <Act k="rm" cls="btn ghost" label="Remove" doing="Removing" onClick={(k) => run(async () => { await api(`/videos/${v.id}/discard`, {}); return "Removed"; }, false, k)} />}
         {q?.permalink && <a className="btn ghost" href={q.permalink} target="_blank" rel="noreferrer">See the post</a>}
       </div>
     </div>
@@ -285,7 +290,8 @@ function Steer({ onMade }: { onMade: () => void }) {
       <div id="prompt-info" role="tooltip" className={"steer-tooltip" + (showInfo ? " visible" : "")}>
         <p>Write one sentence. We pick the template that fits, decide if it needs on-screen text or your logo, write a parody scenario and make the video.</p>
         <p>Prompt videos stay outside your schedule and arrive on the board with a glowing orange frame.</p>
-        <p>Safe waits for your approval and posts the moment you approve. Dangerously posts as soon as it is ready.</p>
+        <p>Safe and Medium wait for your approval and post the moment you approve. Dangerously posts as soon as it is ready.</p>
+        <p>Videos without dialogue are made silent; a trending sound is added when they are posted.</p>
         <p>The mascot is not used here.</p>
       </div>
     </div>
