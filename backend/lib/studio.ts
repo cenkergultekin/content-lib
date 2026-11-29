@@ -1,6 +1,6 @@
 // Trend Studio: the brand-facing product (accounts, brand setup, dashboard, posting queue).
 // Storage is one JSON file under veri/ (gitignored). No fal calls happen in this file.
-import { libraryVideos } from "./library";
+import { libraryIds, libraryVideos } from "./library";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -173,8 +173,14 @@ export async function db(): Promise<Db> {
   }
   cache!.ideas ??= []; cache!.videos ??= []; cache!.social ??= []; cache!.publishJobs ??= [];
   for (const x of [...cache!.videos, ...cache!.queue]) x.account = BRAND_ACCOUNT;
+  // Videos taken out of the library leave the board (their files stay in ciktilar/).
+  const keep = libraryIds();
+  cache!.videos = cache!.videos.filter((x) => !x.library || keep.has(x.id));
   const b0 = cache!.brands[0];
-  if (b0) for (const lv of libraryVideos(b0.id, BRAND_ACCOUNT)) if (!cache!.videos.some((x) => x.id === lv.id)) cache!.videos.push(lv);
+  if (b0) for (const lv of libraryVideos(b0.id, BRAND_ACCOUNT)) {
+    const old = cache!.videos.find((x) => x.id === lv.id);
+    if (old) Object.assign(old, { title: lv.title, library: lv.library }); else cache!.videos.push(lv);
+  }
   return cache!;
 }
 // Saves run one after another (jobs save while requests do), each through a temp file.

@@ -121,7 +121,7 @@ function boardTiles(vids: Video[], queue: QueueItem[], now: number): Tile[] {
   // Our earlier fal videos fill the days: a few scheduled for later today, the rest posted today and yesterday.
   const lib = vids.filter((v) => v.library);
   const base = new Date(new Date().toDateString()).getTime();
-  const slots = [18.5, 20, 21.5, 23, 9, 10.5, 12, 13.5, 15, 16.5].map((h) => base + h * 3600e3).concat([...Array(20)].map((_, k) => base - 86400e3 + (9 + k * 0.75) * 3600e3));
+  const slots = [18.5, 20, 21.5, 23, 9, 11, 13].map((h) => base + h * 3600e3).concat([...Array(20)].map((_, k) => base - 86400e3 + (9 + k * 0.75) * 3600e3));
   const libTiles: Tile[] = lib.map((v, k) => {
     const at = new Date(slots[k] ?? base - 2 * 86400e3), future = at.getTime() > now;
     const time = at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
