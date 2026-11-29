@@ -51,7 +51,6 @@ function BrandHome({ me }: { me: Me }) {
     </header>
     {st?.reconnect.length ? <p className="err" style={{ marginBottom: 14 }}>@{st.reconnect.join(", @")} needs to be reconnected. <Link href="/studio/settings#social">Reconnect</Link></p> : null}
     {acc.some((a) => a.platform === "tiktok" && a.privateOnly) ? <p className="note" style={{ marginBottom: 14 }}>TikTok posts go up as private (only you see them) until TikTok approves our app, so TikTok views stay low for now.</p> : null}
-    {b.pmode === "safe" && <Steer />}
     <div className="board-filters" role="group" aria-label="Show">
       {FILTERS.map(([k, l]) => <button key={k} className={"chip" + (filter === k ? " on" : "")} aria-pressed={filter === k} onClick={() => setFilter(k)}>
         {l}{k !== "all" && count(k) > 0 ? <span className={k === "review" ? "hot" : ""}>{count(k)}</span> : null}</button>)}
@@ -87,6 +86,7 @@ function BrandHome({ me }: { me: Me }) {
           <div className="mom">{t.views != null ? num(t.views) : "–"}<small>views</small></div></div>)}</div>
           : <p className="note" style={{ marginTop: 10 }}>No published posts yet.</p>}</div>
     </div>}
+    <Steer brand={b} onModeChange={(brand) => setD((current) => current ? { ...current, brand } : current)} />
     {sel && <Review t={sel} say={say} onClose={() => setOpen(null)}
       onDone={async (msg, next) => { say(msg); await load(); setOpen(next ? queueNext(sel.key) : null); }} />}
     {toast}
@@ -175,9 +175,15 @@ function dayName(d: Date) {
   return diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : diff === -1 ? "Yesterday" : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 }
 
-// Safe mode only: the brand can steer upcoming videos in plain words. Nothing changes without their OK.
-function Steer() {
-  const [text, setText] = useState(""), [busy, setBusy] = useState(false), [msg, setMsg] = useState("");
+// Changes to the posting mode use the same setting as the setup and settings screens.
+function Steer({ brand, onModeChange }: { brand: Brand; onModeChange: (brand: Brand) => void }) {
+  const [text, setText] = useState(""), [busy, setBusy] = useState(false), [saving, setSaving] = useState(false), [msg, setMsg] = useState("");
+  async function changeMode(next: Brand["pmode"]) {
+    setSaving(true); setMsg("");
+    try { const result = await api<{ brand: Brand }>("/brand", { ...brand, pmode: next }); onModeChange(result.brand); }
+    catch (e) { setMsg((e as Error).message); }
+    finally { setSaving(false); }
+  }
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (!text.trim()) { setMsg("Write what should change first."); return; }
@@ -189,6 +195,7 @@ function Steer() {
   return <form className="steer" onSubmit={send}>
 
     <input aria-label="Steer upcoming videos" placeholder="More cat stories this week, skip football" value={text} onChange={(e) => { setText(e.target.value); setMsg(""); }} />
+    <label className="steer-mode"><span className="sr-only">Posting mode</span><select aria-label="Posting mode" value={brand.pmode} disabled={saving} onChange={(e) => changeMode(e.target.value as Brand["pmode"])} title="Posting mode"><option value="safe">Safe</option><option value="medium">Medium</option><option value="danger">Dangerously</option></select><svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></label>
     <button className="btn heat" aria-label="Steer upcoming videos" disabled={busy}>{busy ? <span className="spin" /> : <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /></svg>}</button>
     {msg && <p className="steer-msg" role="status">{msg}</p>}
   </form>;

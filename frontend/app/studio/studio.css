@@ -944,3 +944,14 @@ html:has(.onb2){scrollbar-gutter:stable}
 @media(min-width:761px){.brand-rail .who{margin-top:0;padding:0;grid-template-rows:60px 60px;gap:0;align-items:center}}
 .app.warm .steer .btn{width:44px;padding:0;display:grid;place-items:center}
 .steer .btn svg{width:20px;height:20px}
+
+/* The prompt stays at the foot of the board. */
+.studio main:has(.board){min-height:100vh;display:flex;flex-direction:column}
+.board{flex:1;display:flex;flex-direction:column;min-width:0}
+.app.warm .board .steer{position:sticky;bottom:16px;z-index:3;margin: auto auto 0;width:min(100%,820px);flex:none}
+.steer-mode{position:relative;flex:none;display:flex;align-items:center;color:#7a6f67}
+.steer-mode select{appearance:none;border:0;background:transparent;color:inherit;font:500 13px var(--ts-sans);padding:10px 22px 10px 10px;cursor:pointer}
+.steer-mode svg{position:absolute;right:5px;width:14px;height:14px;pointer-events:none}
+.steer-mode select:focus-visible{outline:2px solid #f2622a;outline-offset:1px;border-radius:7px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:760px){.app.warm .board .steer{bottom:8px}.steer-mode select{font-size:12px;padding-left:4px}.steer input{width:0}}
