@@ -4,7 +4,7 @@ export type Mascot = { kind: "animal" | "own" | "none"; animal: string; desc: st
 export type Brand = {
   id: string; name: string; logo: string; colors: string[]; tones: string[]; markets: string[]; cats: string[]; never: string;
   fallback: boolean; ctops: string[]; fmts: string[]; autoFmt: boolean; mascot: Mascot; styles: Record<string, boolean>;
-  pmode: "safe" | "medium" | "danger"; perDay: number; days: string[]; setupDone: boolean; autopilot?: boolean; heard?: string;
+  pmode: "safe" | "medium" | "danger"; perDay: number; days: string[]; setupDone: boolean; autopilot?: boolean; heard?: string; field?: string;
 };
 export type Me = { user: { email: string; role: "admin" | "brand"; brandId: string | null }; brand: Brand | null };
 export type Options = {

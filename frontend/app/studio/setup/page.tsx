@@ -12,7 +12,7 @@ export default function Setup() {
   const [step, setStep] = useState(0), [reach, setReach] = useState(0), [err, setErr] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
-    api<Me>("/me").then((m) => { if (m.user.role !== "brand") location.href = "/studio/home"; else setB(m.brand); });
+    api<Me>("/me").then((m) => { if (m.user.role !== "brand") location.href = "/studio/home"; else setB(m.brand && !m.brand.field && m.brand.name.trim().toLowerCase() === "fal" ? { ...m.brand, field: "Generative media" } : m.brand); });
     api<Options>("/options").then(setOpt);
   }, []);
   if (!b || !opt) return <div className="empty" style={{ margin: 40 }}><span className="spin dark" /> Loading…</div>;

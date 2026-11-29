@@ -21,6 +21,7 @@ export type Brand = {
   mascot: Mascot; styles: Record<string, boolean>; pmode: "safe" | "medium" | "danger";
   perDay: number; days: string[]; setupDone: boolean; createdAt: string;
   heard?: string; // where the brand heard about ContentHub (last setup question)
+  field?: string; // what the brand works in, asked on the first setup step
   // Autopilot: on posting days the studio finds ideas, writes scripts and makes videos on its own, then queues them by pmode.
   autopilot?: boolean; // old brand switch, no longer used: autopilot is always on once setup is done
   adminPaused?: boolean; // only admins pause/resume a brand's autopilot
@@ -210,6 +211,7 @@ export async function sessionUser(token: string | null) {
 export const publicUser = (u: User) => ({ email: u.email, role: u.role, brandId: u.brandId });
 
 // ---- brand setup --------------------------------------------------------------------------
+export const FIELDS = ["Investor", "Developer", "Generative media", "Finance", "Marketing", "E-commerce"];
 export const HEARD = ["fal", "X", "LinkedIn", "Instagram", "TikTok", "YouTube", "A friend", "Hackathon", "Other"];
 const str = (v: unknown, max = 200) => (typeof v === "string" ? v.slice(0, max) : "");
 const list = (v: unknown, allowed?: readonly string[]) =>
@@ -239,6 +241,7 @@ export function cleanBrand(old: Brand, p: Record<string, unknown>): Brand {
     autopilot: old.autopilot, adminPaused: old.adminPaused, // brands can't change these
     days: list(p.days, DAYS),
     heard: HEARD.includes(p.heard as string) ? (p.heard as string) : old.heard,
+    field: FIELDS.includes(p.field as string) ? (p.field as string) : old.field,
     setupDone: old.setupDone || Boolean(p.setupDone),
   };
 }

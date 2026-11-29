@@ -30,6 +30,20 @@ export function Section({ k, b, set, opt }: { k: string; b: Brand; set: Set; opt
   return <PostingSec b={b} set={set} />;
 }
 
+export const FIELDS = ["Investor", "Developer", "Generative media", "Finance", "Marketing", "E-commerce"];
+function Dropdown({ label, value, options, placeholder, onChange }: { label: string; value: string; options: string[]; placeholder: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => { if (!open) return; const off = () => setOpen(false); addEventListener("click", off); return () => removeEventListener("click", off); }, [open]);
+  return <div className="dd">
+    <span>{label}</span>
+    <button type="button" className={"dd-btn" + (value ? "" : " empty")} aria-haspopup="listbox" aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>
+      {value || placeholder}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+    </button>
+    {open && <ul className="dd-menu" role="listbox" aria-label={label}>{options.map((o) =>
+      <li key={o}><button type="button" role="option" aria-selected={o === value} className={o === value ? "on" : ""} onClick={() => { onChange(o); setOpen(false); }}>{o}</button></li>)}</ul>}
+  </div>;
+}
+
 function BrandSec({ b, set }: { b: Brand; set: Set }) {
   const [menu, setMenu] = useState(false);
   const file = useRef<HTMLInputElement>(null);
@@ -53,6 +67,7 @@ function BrandSec({ b, set }: { b: Brand; set: Set }) {
         <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} />
       </div>
       <label className="brand-name"><span>Brand name</span><input value={b.name} onChange={(e) => set({ name: e.target.value })} placeholder="Your brand" /></label>
+      <Dropdown label="Field" value={b.field ?? ""} options={FIELDS} placeholder="Choose" onChange={(field) => set({ field })} />
     </div>
     <div className="blk"><h3>Sound</h3><div className="chips">
       {["Witty", "Nerdy", "Bold", "Wholesome", "Chaotic", "Premium"].map((t) => <Chip key={t} on={b.tones.includes(t)} onClick={() => set({ tones: toggle(b.tones, t) })}>{t}</Chip>)}

@@ -22,7 +22,7 @@ const HEARD = ["fal", "X", "LinkedIn", "Instagram", "TikTok", "YouTube", "A frie
 
 // What each step needs before the next one opens.
 export const ready = (k: string, b: Brand) =>
-  k === "brand" ? Boolean(b.name.trim()) && b.tones.length > 0 && b.markets.length > 0
+  k === "brand" ? Boolean(b.name.trim()) && Boolean(b.field) && b.tones.length > 0 && b.markets.length > 0
   : k === "topics" ? b.cats.length > 0
   : k === "formats" ? b.fmts.length > 0 || b.autoFmt
   : k === "inside" ? b.mascot.kind === "none" || Boolean(b.mascot.animal)

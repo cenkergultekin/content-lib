@@ -773,3 +773,18 @@ html:has(.onb2){scrollbar-gutter:stable}
   .brand-id{flex-wrap:wrap}
   .mode-tiles{grid-template-columns:1fr}
 }
+
+/* Field dropdown next to the brand name. */
+.dd{position:relative;display:grid;gap:6px;width:min(100%,260px)}
+.dd>span{font-size:13px;font-weight:600;color:#7a6e66}
+.dd-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:0 16px 0 18px;border-radius:16px;border:1px solid #eadfd5;background:#fffdfb;
+  font:600 16px var(--ts-sans);color:#1a1614;text-align:left;box-shadow:0 1px 0 #fff inset,0 1px 2px #3a1d0a0d,0 8px 20px -14px #3a1d0a40}
+.dd-btn.empty{color:#a89b92;font-weight:500}
+.dd-btn svg{width:18px;height:18px;color:#a89b92;flex:none;transition:transform .15s}
+.dd-btn[aria-expanded="true"]{border-color:#ff9a62;box-shadow:0 0 0 4px #ff9a6229}
+.dd-btn[aria-expanded="true"] svg{transform:rotate(180deg)}
+.dd-menu{position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:30;list-style:none;margin:0;padding:6px;border-radius:16px;background:#fffdfb;border:1px solid #eee3d9;
+  box-shadow:0 2px 6px #3a1d0a14,0 22px 44px -18px #3a1d0a66}
+.dd-menu button{width:100%;border:0;background:none;text-align:left;padding:10px 12px;border-radius:10px;font-size:15px;font-weight:500;color:#2a211c}
+.dd-menu button:hover{background:#faf3ec}
+.dd-menu button.on{background:#1a1614;color:#fff}
