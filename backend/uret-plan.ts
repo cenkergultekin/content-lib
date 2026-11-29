@@ -73,7 +73,13 @@ const refDosya = await karakterPartileri(p.characters, async (ch, i) => {
   const sheet = path.join(K, `karakter-${i + 1}-sheet.png`);
   if (!existsSync(on)) {
     const girdi = karakterOnGirdisi(IMG, ch.sheet_prompt || ch.look, videoKareleri);
-    const r = await calis(girdi.endpoint, girdi.input);
+    // İçerik filtresi viral referans karelerini reddederse aynı karakter yalnız tarifle bir kez daha denenir.
+    const r = await calis(girdi.endpoint, girdi.input).catch(async (e) => {
+      if (!/content_policy_violation/.test((e as Error).message)) throw e;
+      console.log(`karakter ${i + 1}: içerik filtresi, referanssız yeniden deneniyor`);
+      const yalin = karakterOnGirdisi(IMG, ch.sheet_prompt || ch.look, []);
+      return calis(yalin.endpoint, yalin.input);
+    });
     if (!r.images?.[0]?.url) throw new Error(`ön karakter görseli dönmedi: ${ch.name}`);
     renameSync(await indir(r.images[0].url, `${on}.${randomUUID()}.part`), on);
   }

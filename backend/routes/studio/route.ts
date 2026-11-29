@@ -321,7 +321,7 @@ export async function studio(request: Request, path: string): Promise<Response> 
     if (!f) return json({ error: "No picture." }, 404);
     return new Response(new Uint8Array(await readFile(f)), { headers: { "content-type": "image/png", "cache-control": "private, no-store" } });
   }
-  const vidAct = route.match(/^(GET|POST) \/videos\/(vid_[a-f0-9]+)\/(file|storyboard|render|approve|discard)$/);
+  const vidAct = route.match(/^(GET|POST) \/videos\/(vid_[a-f0-9]+)\/(file|storyboard|render|approve|discard|retry)$/);
   if (vidAct) {
     const v = d.videos.find((x) => x.id === vidAct[2] && (u.role === "admin" || x.brandId === u.brandId));
     if (!v) return json({ error: "Not found." }, 404);
@@ -350,6 +350,16 @@ export async function studio(request: Request, path: string): Promise<Response> 
       v.status = "making"; v.stage = "render"; v.step = "queued"; v.error = undefined; v.estUsd = (v.storyboardUsd ?? 0) + (v.renderUsd ?? 0);
       await save();
       startStage(v, pkg, "render");
+      return json({ video: v });
+    }
+    // A failed prompt video picks up from its last stage; finished character pictures are reused.
+    if (vidAct[3] === "retry") {
+      if (v.status !== "failed" || ACTIVE.has(v.id)) return json({ error: "Only a failed video can be retried." }, 409);
+      const pkg = d.ideas.find((i) => i.id === v.ideaId)?.pkg as PromptPackage | undefined;
+      if (!pkg) return json({ error: "The script for this video is gone." }, 404);
+      const stage: Stage = v.stage === "characters" ? "characters" : "render";
+      Object.assign(v, { status: "making", step: "queued", error: undefined }); await save();
+      startStage(v, pkg, stage, stage === "render" && v.prompt?.mode === "danger" ? async () => { if (v.status === "ready") await postPromptVideo(v); } : undefined);
       return json({ video: v });
     }
     if (vidAct[3] === "discard") {

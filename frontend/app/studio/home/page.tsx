@@ -173,6 +173,7 @@ function Review({ t, say, onClose, onDone }: { t: Tile; say: (m: string) => void
           <button className="btn ghost" disabled={busy} onClick={() => run(async () => { await api(`/videos/${v.id}/discard`, {}); return "Discarded"; })}>Discard</button>
         </>}
         {v?.status === "review" && v.stage !== "characters" && <Link className="btn heat" href="/studio/videos">Check the storyboard</Link>}
+        {v?.status === "failed" && v.prompt && <button className="btn heat" disabled={busy} onClick={() => run(async () => { await api(`/videos/${v.id}/retry`, {}); return "Trying again"; })}>Try again</button>}
         {v?.status === "failed" && <button className="btn ghost" disabled={busy} onClick={() => run(async () => { await api(`/videos/${v.id}/discard`, {}); return "Removed"; })}>Remove</button>}
         {q?.permalink && <a className="btn ghost" href={q.permalink} target="_blank" rel="noreferrer">See the post</a>}
       </div>
