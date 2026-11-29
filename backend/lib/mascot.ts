@@ -68,7 +68,8 @@ export async function saveUpload(b: Brand, dataUrl: string): Promise<Asset> {
 // Approve: the picture becomes the character asset (front/profile/back sheet) every video reference uses.
 export async function approveMascot(b: Brand): Promise<Asset> {
   const img = b.mascot.image, front = mascotImage(b);
-  if (!img?.id || !front) throw new Error("No character picture to approve.");
+  if (!front || !img) throw new Error("No character picture to approve.");
+  if (!img.id) return sheetForExisting(b); // older picture without an asset id
   const sheet = assetFile(b.id, img.id, "sheet");
   if (!existsSync(sheet)) await buildSheet(front, sheet);
   return { source: img.source, ...(img.animal ? { animal: img.animal } : {}), id: img.id, at: img.at, sheet: true };
