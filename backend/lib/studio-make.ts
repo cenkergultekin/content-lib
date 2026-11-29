@@ -1,17 +1,17 @@
 // Trend Studio generation: idea -> script (format DNA + optional web research + prompt agent) -> storyboard (optional)
 // -> video, through Cenker's production step uret-plan.ts as a child process. Paid steps only run when a person clicks them.
 // STUDIO_FAKE_FAL=1 skips every paid call (canned script, local test video) for trying the flow without spending.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { execFileSync, spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { BACKEND_ROOT } from "../config.mjs";
-import { writePrompts, sablondanTemplate, loadBrand, estimateLlmUsd, buildRequest, PlanValidationError,
+import { AGENT_EFFORT, AGENT_MODEL, writePrompts, sablondanTemplate, loadBrand, estimateLlmUsd, buildRequest, PlanValidationError,
   type AudioMode, type Brand as AgentBrand, type BrandStyle, type Dialogue, type MascotMode, type PromptPackage, type RunOptions, type Template, type Topic } from "./prompt-agent";
 import { sablonSesi } from "./sablon-ses";
 import { formatDna, researchStory, type StoryResearch } from "./ajan-baglam";
 import { analizler } from "./cozumle";
-import { FLUX_VIDEO } from "./klip";
+import { FLUX_VIDEO, calis, indir } from "./klip";
 import { coz } from "./beyinler";
 import { sablon } from "./sablonlar";
 import { altyaziBas, type Satir } from "./kurgu";
@@ -20,7 +20,8 @@ import type { Brand } from "./studio";
 import { mascotImage } from "./mascot";
 
 export const FAKE = process.env.STUDIO_FAKE_FAL === "1";
-export const STUDIO_MODEL = process.env.STUDIO_AGENT_MODEL || "anthropic/claude-haiku-5.5";
+// Senaryoyu içerik ajanıyla aynı model yazar (Sonnet, medium); Studio ayrı ve zayıf bir model kullanmaz.
+export const STUDIO_MODEL = process.env.STUDIO_AGENT_MODEL || AGENT_MODEL;
 export const OUT_DIR = path.join(BACKEND_ROOT, "ciktilar", "studio");
 
 const ANIMAL_NAME: Record<string, string> = { falcon: "Flash", fox: "Foxy", penguin: "Pip", cat: "Mochi", octopus: "Ollie", panda: "Bao", cheetah: "Dash" };
@@ -28,10 +29,13 @@ export const mascotName = (b: Brand) => (b.mascot.kind === "animal" ? `${ANIMAL_
 const STYLE_MAP: Record<string, BrandStyle> = { prop: "prop", punch: "punchline", meta: "meta", mascot: "mascot" };
 
 // Studio brand -> prompt-agent brand. fal keeps its hand-written props and facts from prompt-agent/brands/fal.json.
-export function agentBrand(b: Brand, mode: MascotMode | null = null): AgentBrand {
+// The brand mascot only plays in drama and animal story templates (Cenker, 2026-11-29); elsewhere the template's own cast.
+export const MASCOT_GROUPS = ["hayvan hikayesi", "karakter dramı"];
+export const mascotFits = (formatId: string) => MASCOT_GROUPS.includes(sablon(formatId)?.grup ?? "");
+export function agentBrand(b: Brand, mode: MascotMode | null = null, mascotAllowed = true): AgentBrand {
   let base: Partial<AgentBrand> = {};
   if (b.name.trim().toLowerCase() === "fal") try { base = loadBrand("fal"); } catch { /* optional */ }
-  const mascotOn = b.styles.mascot && b.mascot.kind !== "none";
+  const mascotOn = mascotAllowed && b.styles.mascot && b.mascot.kind !== "none";
   const look = b.mascot.kind === "animal"
     ? `${mascotName(b)}: a small, chubby ${b.mascot.animal} character in soft Pixar-style 3D animation, main body color ${b.colors[0]}, belly ${b.colors[1]}, a small ${b.colors[2]} scarf, big round friendly eyes${mascotImage(b) ? "; exactly as in its reference picture" : ""}.`
     : `${mascotName(b)}: ${b.name}'s own mascot character, exactly as in its reference picture (same shape, colors and outfit).`;
@@ -57,13 +61,8 @@ export function templateFor(id: string) {
   const s = sablon(id);
   if (!s) throw new Error("Unknown format " + id);
   const t = sablondanTemplate(s);
-  // The format notes say how many clips the full viral story runs; Studio tells the whole story in one clip.
-  const structure = t.structure.replace(/the full story is \d+ clip\(s\) of [\d.]+ s, this call writes the first clip from the first beats, in order\./,
-    `this video tells the complete story in ONE ${STUDIO_SECONDS} s clip: compress the beats, keep the hook, the turn and the payoff.`)
-    + ` Studio videos are exactly ${STUDIO_SHOTS} shots of ${STUDIO_SECONDS / STUDIO_SHOTS} s each (0-5, 5-10, 10-15): merge the beats into these ${STUDIO_SHOTS} shots.`;
-  // Omni and FLUX make every shot as its own 5 s request, so 3 shots = 15 s made and billed (Sude, 2026-11-28).
-  // The shared format files keep their own shot counts; only the Studio caps them.
-  return { ...t, structure, shots: STUDIO_SHOTS, length_s: STUDIO_SECONDS, max_parts: 1 };
+  // Studio uses three five-second shots; the shared scenario length rules remain in effect.
+  return { ...t, shots: STUDIO_SHOTS, length_s: STUDIO_SECONDS, max_parts: 1 };
 }
 
 // Script options a person can set before writing (concepts from the content agent, lib/ajan.ts).
@@ -92,7 +91,7 @@ export function formatOptions(formatId: string) {
   const endpoint = coz(t.id).klip.veri.endpoint;
   const omni = endpoint.startsWith("google/gemini-omni-flash/");
   return {
-    seconds: t.length_s, maxParts: t.max_parts ?? 1, omni, multipart: omni || endpoint.startsWith("minimax/h3"),
+    seconds: t.length_s, maxParts: t.max_parts ?? 1, omni, multipart: omni || endpoint === FLUX_VIDEO,
     omniAvailable: t.length_s >= 3 && t.length_s <= 15, fluxAvailable: t.length_s >= 5 && t.length_s <= 20,
     defaultModel: coz(t.id).klip.ad, analyses: analizler(t.id).length,
   };
@@ -115,8 +114,11 @@ export function writeEstimate(topic: Topic, formatId: string, b: Brand, style: B
 
 export async function writeScript(topic: Topic, formatId: string, b: Brand, style: BrandStyle | null, brief: ScriptBrief = {}): Promise<PromptPackage> {
   const t = templateFor(formatId);
+  const allowMascot = mascotFits(formatId) && b.styles.mascot && b.mascot.kind !== "none";
+  if (style === "mascot" && !allowMascot) style = null;
+  if (style === "mascot") brief = { ...brief, direction: [brief.direction, `${mascotName(b)} is the star. The story can be absurd, but it stays inside this format's world: draw the mascot in the same art style, scale and lighting as the format while keeping its identity, colors and outfit.`].filter(Boolean).join("\n") };
   const llm = FAKE ? fakeLlm(topic, t, brief, b) :
-    (s: string, u: string) => yazDetay(s, u, { model: STUDIO_MODEL, effort: "low", maxTokens: 8000 + (brief.parts ?? 1) * t.shots * 500 });
+    (s: string, u: string) => yazDetay(s, u, { model: STUDIO_MODEL, effort: AGENT_EFFORT, maxTokens: 8000 + (brief.parts ?? 1) * t.shots * 500 });
   // Format DNA: the shot-by-shot analyses of real viral videos in this format (local files, free).
   const dna = await formatDna(t.id).catch(() => []);
   let research: StoryResearch | undefined;
@@ -131,7 +133,7 @@ export async function writeScript(topic: Topic, formatId: string, b: Brand, styl
     brief: { direction: brief.direction, audio: brief.audio, lines: brief.lines, dna },
   };
   const subject = research ? { ...topic, research } : topic;
-  const ab = agentBrand(b, brief.mascotMode ?? null);
+  const ab = agentBrand(b, brief.mascotMode ?? null, allowMascot);
   const result = await writePrompts(subject, t, ab, opts).catch((error) => {
     if (!(error instanceof PlanValidationError)) throw error;
     return writePrompts(subject, t, ab, { ...opts, brief: { ...opts.brief, repair: error.message } });
@@ -146,7 +148,9 @@ export async function writeScript(topic: Topic, formatId: string, b: Brand, styl
 // Stage "storyboard": character sheets + one still per shot, for a person to OK (no video model call).
 // Stage "render": the clip call(s) on the package's route (Omni falls back to FLUX on any error), then captions.
 // Satire-only topics always get a storyboard first; uret-plan refuses to render them without the OK.
-export type Stage = "storyboard" | "render";
+export type Stage = "storyboard" | "render" | "characters";
+// Character pictures made in the characters stage, for the brand to approve before the paid clip.
+export const characterFiles = (videoId: string) => [1, 2, 3, 4].map((n) => path.join(jobDir(videoId), `karakter-${n}-on.png`)).filter((f) => existsSync(f));
 export const jobDir = (videoId: string) => path.join(BACKEND_ROOT, "ciktilar", "uretim", `studio-${videoId}`);
 export const storyboardFile = (videoId: string) => path.join(jobDir(videoId), "storyboard.jpg");
 export const videoFile = (videoId: string) => path.join(jobDir(videoId), "sonuc.mp4");
@@ -159,12 +163,12 @@ export function stageCost(pkg: PromptPackage, stage: Stage, storyboardDone: bool
   return +((storyboardDone ? 0 : m.character_usd + (flux ? m.storyboard_usd : 0)) + m.video_usd).toFixed(2);
 }
 
-// The brand's mascot picture becomes the ready-made reference of the mascot character (no new character sheet for it).
-export function mascotArgs(pkg: PromptPackage, mascot: { name: string; file: string | null } | null) {
+// Keep the selected mascot reference and its saved sheet paired with the same character.
+export function mascotArgs(pkg: PromptPackage, mascot: { name: string; file: string | null; sheet?: string | null } | null) {
   if (!mascot?.file || !mascot.name) return [];
   const first = mascot.name.split(/\s+/)[0].toLowerCase();
   const ch = pkg.characters?.find((c) => c.name.toLowerCase() === mascot.name.toLowerCase() || c.name.toLowerCase().split(/\s+/)[0] === first);
-  return ch && !ch.name.includes("=") ? ["--karakter", `${ch.name}=${mascot.file}`] : [];
+  return ch && !ch.name.includes("=") ? ["--karakter", `${ch.name}=${mascot.file}`, ...(mascot.sheet ? ["--karakter-sheet", `${ch.name}=${mascot.sheet}`] : [])] : [];
 }
 // The template's own sound replaces generated music on videos without speech (uret-plan decides about speech).
 export function soundArgs(pkg: PromptPackage) {
@@ -172,23 +176,29 @@ export function soundArgs(pkg: PromptPackage) {
   return f ? ["--ses", f] : [];
 }
 export async function runStage(pkg: PromptPackage, videoId: string, stage: Stage, onStep: (s: string) => void,
-  mascot: { name: string; file: string | null } | null = null): Promise<{ routes?: string[] }> {
+  mascot: { name: string; file: string | null; sheet?: string | null } | null = null): Promise<{ routes?: string[]; silent?: boolean }> {
+  if (pkg.brand?.style === "mascot") {
+    if (!mascot?.file || !mascot.sheet) throw new Error("Pick your character on the Mascot page first.");
+    if (!mascotArgs(pkg, mascot).length) throw new Error("The script does not identify the selected mascot. Rewrite it before making the video.");
+  }
   mkdirSync(OUT_DIR, { recursive: true });
   const file = path.join(OUT_DIR, `studio-${videoId}.json`);
   writeFileSync(file, JSON.stringify(pkg, null, 2));
   if (FAKE) return fakeStage(pkg, videoId, stage, onStep);
   if (pkg.status !== "ok" || !pkg.clip?.prompt) throw new Error("This script can't be made into a video.");
-  onStep(stage === "storyboard" ? "storyboard" : "clip");
+  onStep(stage === "render" ? "characters" : stage);
   const tsx = createRequire(import.meta.url).resolve("tsx/cli");
   const log = path.join(jobDir(videoId), "uretim.log");
   mkdirSync(jobDir(videoId), { recursive: true });
   await new Promise<void>((done, fail) => {
     const child = spawn(process.execPath, [tsx, path.join(BACKEND_ROOT, "uret-plan.ts"), file, "--maliyet-atla",
-      stage === "storyboard" ? "--storyboard" : "--onaylandi", ...mascotArgs(pkg, mascot), ...(stage === "render" ? soundArgs(pkg) : [])], { cwd: BACKEND_ROOT, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+      stage === "storyboard" ? "--storyboard" : stage === "characters" ? "--yalniz-karakter" : "--onaylandi", ...mascotArgs(pkg, mascot), ...(stage === "render" ? soundArgs(pkg) : [])], { cwd: BACKEND_ROOT, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     let out = "";
     const keep = (c: Buffer) => {
       out += c.toString();
-      if (/karakter \d+:/.test(c.toString()) && stage === "render") onStep("clip");
+      if (/karakter \d+:/.test(c.toString()) && stage === "render") onStep("characters");
+      const kare = [...c.toString().matchAll(/kare hazır (\d+)\/(\d+)/g)].pop();
+      if (kare && stage === "render") onStep(`frames:${kare[1]}:${kare[2]}`);
       // Scene-based models (Omni, FLUX): one line per finished shot.
       const shot = [...c.toString().matchAll(/çekim hazır (\d+)\/(\d+)/g)].pop();
       if (shot && stage === "render") onStep(Number(shot[1]) >= Number(shot[2]) ? "captions" : `shot:${shot[1]}:${shot[2]}`);
@@ -199,13 +209,51 @@ export async function runStage(pkg: PromptPackage, videoId: string, stage: Stage
       appendFileSync(log, `--- ${stage} ${new Date().toISOString()} (exit ${code})\n${out}\n`);
       if (code === 0) return done();
       const last = out.split("\n").map((l) => l.trim()).filter((l) => /error|hata|reddedildi|tamamlayamadı|failed/i.test(l)).pop();
-      fail(new Error(`fal could not finish the ${stage === "storyboard" ? "storyboard" : "video"}${last ? ": " + last.slice(0, 260) : "."}`));
+      fail(new Error(`fal could not finish the ${stage === "render" ? "video" : stage}${last ? ": " + last.slice(0, 260) : "."}`));
     });
   });
   if (stage === "storyboard" && !existsSync(storyboardFile(videoId))) throw new Error("No storyboard was written.");
+  if (stage === "characters" && !characterFiles(videoId).length) throw new Error("No character pictures were written.");
   if (stage === "render" && !existsSync(videoFile(videoId))) throw new Error("No video file was written.");
   const routesFile = path.join(jobDir(videoId), "klip-rotalari.json");
-  return { routes: stage === "render" && existsSync(routesFile) ? JSON.parse(readFileSync(routesFile, "utf-8")) : undefined };
+  // No dialogue: the video goes out without sound; the platform's trending sound is added when posting (Cenker, 2026-11-29).
+  // Only Omni speaks. A FLUX video gets a narrator voice when the story needs one (voice-led template or written lines);
+  // otherwise a video without dialogue goes out silent (Cenker, 2026-11-29).
+  const routes: string[] | undefined = stage === "render" && existsSync(routesFile) ? JSON.parse(readFileSync(routesFile, "utf-8")) : undefined;
+  const spoken = (routes ?? []).some((r) => r.includes("omni")) && Boolean(pkg.shots?.some((x) => x.dialogue?.length));
+  const narrated = stage === "render" && !spoken && !FAKE ? await narrate(pkg, videoId).catch((e) => { console.error("narration", (e as Error).message); return false; }) : false;
+  const silent = stage === "render" && !spoken && !narrated && !existsSync(path.join(jobDir(videoId), "ses-eklendi"));
+  if (silent) {
+    const f = videoFile(videoId), tmp = f.replace(/\.mp4$/, ".tmp.mp4");
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-i", f, "-c:v", "copy", "-an", tmp]);
+    renameSync(tmp, f);
+  }
+  return { routes, silent };
+}
+
+// ---- narrator voice for FLUX videos -----------------------------------------------------------
+export const NARRATOR_MODEL = "fal-ai/minimax/speech-2.8-turbo";
+export async function narrate(pkg: PromptPackage, videoId: string): Promise<boolean> {
+  const voiceLed = sablon(pkg.input?.template?.id ?? "")?.anlatim === "seslendirme-diyalog";
+  const lines = (pkg.shots ?? []).map((sh) => ({ at: sh.start_s ?? 0, text: (sh.dialogue?.length ? sh.dialogue.map((d) => d.line).join(" ") : pkg.caption?.lines?.find((l) => l.shot === sh.n)?.text ?? "").trim() }))
+    .filter((l) => l.text);
+  if (!lines.length || (!voiceLed && !pkg.shots?.some((x) => x.dialogue?.length))) return false;
+  const dir = jobDir(videoId), files: { at: number; f: string }[] = [];
+  for (const [i, l] of lines.entries()) {
+    const r = await calis(NARRATOR_MODEL, { prompt: l.text, output_format: "url", voice_setting: { voice_id: "Deep_Voice_Man", speed: 1.05, vol: 1, pitch: 0 } });
+    const url = r.audio?.url ?? r.audio;
+    if (typeof url !== "string") throw new Error("narrator returned no audio");
+    const f = path.join(dir, `anlatici-${i + 1}.mp3`);
+    await indir(url, f);
+    files.push({ at: l.at + 0.3, f });
+  }
+  const video = videoFile(videoId), tmp = video.replace(/\.mp4$/, ".ses.mp4");
+  const hasAudio = execFileSync("ffprobe", ["-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", video]).toString().trim() !== "";
+  const delays = files.map((x, i) => `[${i + 1}:a]adelay=${Math.round(x.at * 1000)}|${Math.round(x.at * 1000)},volume=1.6[n${i}]`).join(";");
+  const mix = `${hasAudio ? "[0:a]volume=0.35[bg];" : ""}${delays};${hasAudio ? "[bg]" : ""}${files.map((_, i) => `[n${i}]`).join("")}amix=inputs=${files.length + (hasAudio ? 1 : 0)}:duration=longest:normalize=0,apad[a]`;
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", video, ...files.flatMap((x) => ["-i", x.f]), "-filter_complex", mix, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-shortest", tmp]);
+  renameSync(tmp, video);
+  return true;
 }
 
 // ---- mascot suggestion (one small LLM call, ~$0.001) ------------------------------------------

@@ -1,5 +1,6 @@
 // Trend Studio: the brand-facing product (accounts, brand setup, dashboard, posting queue).
 // Storage is one JSON file under veri/ (gitignored). No fal calls happen in this file.
+import { libraryIds, libraryVideos } from "./library";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -14,7 +15,7 @@ export type Role = "admin" | "brand";
 export type User = { id: string; email: string; role: Role; brandId: string | null; hash: string; salt: string };
 // image: the mascot picture (made with fal for this animal, or uploaded for "own"); desc is kept for old data, no longer shown or used.
 export type Mascot = { kind: "animal" | "own" | "none"; animal: string; desc: string;
-  image?: { source: "generated" | "uploaded"; animal?: string; at: string };
+  image?: { source: "generated" | "uploaded"; animal?: string; at: string; id?: string; sheet?: boolean };
   // Mascot card (admin/API only for now): what the mascot means, not only how it looks.
   card?: { superpower?: string; personality?: string; catchphrase?: string } };
 export type Brand = {
@@ -22,6 +23,8 @@ export type Brand = {
   cats: string[]; never: string; fallback: boolean; ctops: string[]; fmts: string[]; autoFmt: boolean;
   mascot: Mascot; styles: Record<string, boolean>; pmode: "safe" | "medium" | "danger";
   perDay: number; days: string[]; setupDone: boolean; createdAt: string;
+  heard?: string; // where the brand heard about ContentHub (last setup question)
+  field?: string; // what the brand works in, asked on the first setup step
   // Autopilot: on posting days the studio finds ideas, writes scripts and makes videos on its own, then queues them by pmode.
   autopilot?: boolean; // old brand switch, no longer used: autopilot is always on once setup is done
   adminPaused?: boolean; // only admins pause/resume a brand's autopilot
@@ -37,6 +40,7 @@ export type QueueItem = {
 export type SocialAccount = {
   id: string; brandId: string; userId: string; platform: "instagram" | "tiktok"; platformUserId: string; username: string; accountType: string;
   picture?: string; tokenEnc: string | null; scopes: string[]; tokenExpiresAt: string | null; tokenIssuedAt: string | null;
+  instagramBusiness?: { businessId: string; configId: string };
   refreshEnc?: string | null; refreshExpiresAt?: string | null; // TikTok: rotating refresh token
   likes?: number | null; views7d?: number | null; reach7d?: number | null; profileViews7d?: number | null;
   status: "connected" | "reconnect_required" | "disconnected"; autoPublish: boolean; test?: boolean;
@@ -61,8 +65,13 @@ export type Idea = {
 export type Video = {
   id: string; brandId: string; ideaId: string; title: string; status: "making" | "review" | "ready" | "failed" | "approved";
   // stage: what the running/last job does. "storyboard" = character sheets + one still per shot for the OK, "render" = the video.
-  stage?: "storyboard" | "render"; step: string; error?: string; estUsd: number; storyboardUsd?: number; renderUsd?: number;
+  stage?: "storyboard" | "render" | "characters"; step: string; error?: string; estUsd: number; storyboardUsd?: number; renderUsd?: number;
   hasStoryboard?: boolean; routes?: string[]; file?: string; auto?: boolean; postText: string; satire: boolean; account: string; createdAt: string;
+  // Made from the prompt bar: outside the schedule, approve posts it now (danger posts it without the OK).
+  stepAt?: string;               // when the current step started (the board estimates the time left from it)
+  library?: string;
+  silent?: boolean;              // no dialogue: no sound in the file; sound is added on the platform when posting              // a finished video from before, shown in the board's library (its template name)
+  prompt?: { text: string; mode: "safe" | "medium" | "danger"; template: string; needsText: boolean; logo: boolean; why: string; planUsd: number | null; planModel: string };
 };
 type Db = { users: User[]; brands: Brand[]; queue: QueueItem[]; ideas: Idea[]; videos: Video[]; sessions: Record<string, { userId: string; at: string }>;
   social: SocialAccount[]; publishJobs: PublishJob[] };
@@ -83,8 +92,8 @@ export const CATEGORIES = [
 ] as const;
 
 const GROUPS: Record<string, string> = {
-  "hayvan hikayesi": "Animal stories", "yeni konsept": "New concepts", "karakter dramı": "Character drama", "hamam böceği": "Cockroach",
-  "absürt": "Absurd", "oyun reklamı": "Game-ad parody", "insanlı": "With people",
+  "hayvan hikayesi": "Animal Story", "yeni konsept": "Drama", "karakter dramı": "Drama", "hamam böceği": "Cockroach",
+  "absürt": "Absurd", "oyun reklamı": "Game Ads", "insanlı": "With people",
 };
 // English names for Cenker's 20 templates (backend/lib/sablonlar.ts stays the source of truth).
 const EN: Record<string, [string, string]> = {
@@ -166,6 +175,17 @@ export async function db(): Promise<Db> {
     cache = seed(); await save();
   }
   cache!.ideas ??= []; cache!.videos ??= []; cache!.social ??= []; cache!.publishJobs ??= [];
+  for (const x of [...cache!.videos, ...cache!.queue]) x.account = BRAND_ACCOUNT;
+  // Finished videos from before this rule: no Omni clip means no spoken dialogue, so they count as silent.
+  for (const x of cache!.videos) if (!x.library && x.status !== "making" && x.silent === undefined && x.routes?.length) x.silent = !x.routes.some((r) => r.includes("omni"));
+  // Videos taken out of the library leave the board (their files stay in ciktilar/).
+  const keep = libraryIds();
+  cache!.videos = cache!.videos.filter((x) => !x.library || keep.has(x.id));
+  const b0 = cache!.brands[0];
+  if (b0) for (const lv of libraryVideos(b0.id, BRAND_ACCOUNT)) {
+    const old = cache!.videos.find((x) => x.id === lv.id);
+    if (old) Object.assign(old, { title: lv.title, library: lv.library, silent: lv.silent, estUsd: lv.estUsd }); else cache!.videos.push(lv);
+  }
   return cache!;
 }
 // Saves run one after another (jobs save while requests do), each through a temp file.
@@ -211,6 +231,8 @@ export async function sessionUser(token: string | null) {
 export const publicUser = (u: User) => ({ email: u.email, role: u.role, brandId: u.brandId });
 
 // ---- brand setup --------------------------------------------------------------------------
+export const FIELDS = ["Investor", "Developer", "Generative media", "Finance", "Marketing", "E-commerce"];
+export const HEARD = ["Hackathon", "fal", "e2vc", "FERASET", "X", "LinkedIn", "Instagram", "TikTok", "YouTube", "A friend", "Other"];
 const str = (v: unknown, max = 200) => (typeof v === "string" ? v.slice(0, max) : "");
 const list = (v: unknown, allowed?: readonly string[]) =>
   Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === "string" && (!allowed || allowed.includes(x))))] : [];
@@ -238,6 +260,8 @@ export function cleanBrand(old: Brand, p: Record<string, unknown>): Brand {
     perDay: Math.min(MAX_PER_DAY, Math.max(1, Math.round(Number(p.perDay) || old.perDay))),
     autopilot: old.autopilot, adminPaused: old.adminPaused, // brands can't change these
     days: list(p.days, DAYS),
+    heard: HEARD.includes(p.heard as string) ? (p.heard as string) : old.heard,
+    field: FIELDS.includes(p.field as string) ? (p.field as string) : old.field,
     setupDone: old.setupDone || Boolean(p.setupDone),
   };
 }
@@ -250,13 +274,20 @@ export const ALL_TOPICS = "All";
 const pretty = (s: string) => s && s !== "unclassified" ? s[0].toUpperCase() + s.slice(1).replace(/[-_]/g, " ") : "Trending";
 export async function topicsFor(b: Brand) {
   const all = b.cats.includes(ALL_TOPICS);
-  // Fresh pilot output wins; otherwise fall back to the snapshot shipped in backend/studio-seed.
+  // A complete live snapshot is promoted as one file; fall back to the original pilot/seed.
   const fresh = process.env.STUDIO_TOPICS_DIR ? resolve(BACKEND_ROOT, process.env.STUDIO_TOPICS_DIR) : resolve(TRENDS_DIR, "topic-brain-pilot");
   const dir = existsSync(resolve(fresh, "scored-topics.ndjson")) ? fresh : resolve(BACKEND_ROOT, "studio-seed");
   let rows: Scored[] = [], generatedAt: string | null = null;
   try {
-    rows = (await readFile(resolve(dir, "scored-topics.ndjson"), "utf8")).split("\n").filter(Boolean).map((l) => JSON.parse(l));
-    generatedAt = JSON.parse(await readFile(resolve(dir, "momentum-summary.json"), "utf8")).generatedAt ?? null;
+    const live = process.env.STUDIO_TOPICS_DIR ? null : resolve(TRENDS_DIR, "contenthub-live.json");
+    if (live && existsSync(live)) {
+      const snapshot = JSON.parse(await readFile(live, "utf8"));
+      if (!Array.isArray(snapshot.rows)) throw new Error("Invalid live topic snapshot");
+      rows = snapshot.rows; generatedAt = snapshot.generatedAt ?? null;
+    } else {
+      rows = (await readFile(resolve(dir, "scored-topics.ndjson"), "utf8")).split("\n").filter(Boolean).map((l) => JSON.parse(l));
+      generatedAt = JSON.parse(await readFile(resolve(dir, "momentum-summary.json"), "utf8")).generatedAt ?? null;
+    }
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     return { available: false, generatedAt, topics: [] };
@@ -282,9 +313,12 @@ export async function topicsFor(b: Brand) {
 }
 
 // Our own niche accounts (placeholder handles until the real accounts exist).
-export const ACCOUNTS: Record<string, string> = { "Big Tech": "@bigtech.daily", Football: "@footy.loop", "Turkish series": "@dizi.loop",
+// Every post goes out from the brand's own account for now (Cenker, 2026-11-29).
+export const BRAND_ACCOUNT = "@contenthub";
+const OLD_ACCOUNTS: Record<string, string> = { "Big Tech": "@bigtech.daily", Football: "@footy.loop", "Turkish series": "@dizi.loop",
   "US TV": "@tv.tea", Music: "@drop.daily", Celebrity: "@celeb.loop", Gaming: "@gg.daily", Memes: "@meme.loop",
   "US politics": "@satire.desk", "Money & crypto": "@money.loop", Classic: "@story.loop" };
+export const ACCOUNTS: Record<string, string> = Object.fromEntries(Object.keys(OLD_ACCOUNTS).map((k) => [k, BRAND_ACCOUNT]));
 
 // Next free posting slot for a brand, from its days and videos-per-day.
 export const MAX_PER_DAY = 10;

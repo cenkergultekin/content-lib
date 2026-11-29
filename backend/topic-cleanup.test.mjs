@@ -64,3 +64,18 @@ test("US politics is not skipped by rule; only Turkish domestic politics in TR i
   assert.equal(ruleGuardrail(us), null);
   assert.equal(ruleGuardrail(tr)?.reason, "tr-domestic-politics");
 });
+
+
+test("matching news classifies trends without adding viral evidence", () => {
+  const data = [topic("t:game", "Epic Games"), topic("t:n1", "Epic Games launches new title"), topic("t:n2", "Epic Games shares new game"),
+    obs("trend", "google-trending-now", "TR", null), obs("news1", "google-news-query", "TR", null), obs("news2", "google-news-query", "TR", null),
+    rel("trend", "observed_topic", "t:game"), rel("news1", "headline_candidate", "t:n1"), rel("news2", "headline_candidate", "t:n2"),
+    rel("t:n1", "category_candidate", "category:games"), rel("t:n2", "category_candidate", "category:games")];
+  const result = topicEvidence(data).find((t) => t.id === "t:game");
+  assert.equal(result.ruleCategory, "games"); assert.equal(result.viralObservations, 1); assert.deepEqual(result.viralSources, ["google-trending-now"]);
+});
+test("a single matching headline cannot classify a trend", () => {
+  const data = [topic("t:game", "Epic Games"), topic("t:n1", "Epic Games launches title"), obs("trend", "google-trending-now", "TR", null), obs("news1", "google-news-query", "TR", null),
+    rel("trend", "observed_topic", "t:game"), rel("news1", "headline_candidate", "t:n1"), rel("t:n1", "category_candidate", "category:games")];
+  assert.equal(topicEvidence(data).find((t) => t.id === "t:game").ruleCategory, null);
+});

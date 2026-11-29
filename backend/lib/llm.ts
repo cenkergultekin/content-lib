@@ -56,7 +56,8 @@ export async function yazDetay(
     headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model,
-      reasoning: { effort: secenek.effort || LLM.effort },
+      // effort "off" sends no reasoning block (long code outputs, cheap routing calls).
+      reasoning: secenek.effort === "off" ? { enabled: false } : { effort: secenek.effort || LLM.effort },
       max_tokens: secenek.maxTokens ?? 8000,
       messages: [
         { role: "system", content: system },

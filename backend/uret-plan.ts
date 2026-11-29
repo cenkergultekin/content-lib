@@ -13,14 +13,15 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { BACKEND_ROOT } from "./config.mjs";
 import { clipPrompt, type PromptPackage, type Shot } from "./lib/prompt-agent";
-import { FLUX_VIDEO, OMNI_VIDEO, ModelUnavailable, calis, fluxGirdisi, indir, refUri, klipGirdisi, kullanim } from "./lib/klip";
+import { FLUX_VIDEO, OMNI_VIDEO, ModelUnavailable, calis, gorselCalis, fluxGirdisi, indir, refUri, klipGirdisi, kullanim } from "./lib/klip";
 import { karakterKareleri, karakterOnGirdisi, karakterPartileri, karakterSheetGirdisi, seedreamEdit } from "./lib/karakter";
+import { yazDetay } from "./lib/llm";
 import { altyaziBas, kesmeler, klipleriBirlestir, muzikEkle, muzikKaristir, sbSon, sure, type Satir } from "./lib/kurgu";
 import { resolveTopicSound } from "./lib/topic-sound";
 
 const { values: a, positionals } = parseArgs({
   allowPositionals: true,
-  options: { karakter: { type: "string", multiple: true }, ses: { type: "string" }, "sb-son": { type: "boolean" }, "dry-run": { type: "boolean" }, storyboard: { type: "boolean" }, "maliyet-atla": { type: "boolean" }, onaylandi: { type: "boolean" }, "yalniz-karakter": { type: "boolean" } },
+  options: { karakter: { type: "string", multiple: true }, "karakter-sheet": { type: "string", multiple: true }, ses: { type: "string" }, "sb-son": { type: "boolean" }, "dry-run": { type: "boolean" }, storyboard: { type: "boolean" }, "maliyet-atla": { type: "boolean" }, onaylandi: { type: "boolean" }, "yalniz-karakter": { type: "boolean" } },
 });
 const paketYolu = positionals[0];
 if (!paketYolu) throw new Error("kullanım: npx tsx uret-plan.ts <paket.json> [--karakter Ad=dosya] [--sb-son] [--dry-run] [--yalniz-karakter]");
@@ -34,6 +35,7 @@ const toplamSure = klipler.reduce((toplam, klip) => toplam + klip.seconds, 0);
 const K = path.join(BACKEND_ROOT, "ciktilar", "uretim", path.basename(paketYolu, ".json"));
 mkdirSync(K, { recursive: true });
 const verilen = Object.fromEntries((a.karakter ?? []).map((x) => x.split("=") as [string, string]));
+const verilenSheet = Object.fromEntries((a["karakter-sheet"] ?? []).map((x) => x.split("=") as [string, string]));
 const IMG = p.route.image_endpoint || "bytedance/seedream/v5.5/text-to-image";
 const fluxAna = p.route.video_endpoint === FLUX_VIDEO;
 const kareninYolu = (shot: Shot) => path.join(K, `storyboard-${shot.n}.png`);
@@ -73,13 +75,29 @@ const refDosya = await karakterPartileri(p.characters, async (ch, i) => {
   const sheet = path.join(K, `karakter-${i + 1}-sheet.png`);
   if (!existsSync(on)) {
     const girdi = karakterOnGirdisi(IMG, ch.sheet_prompt || ch.look, videoKareleri);
-    const r = await calis(girdi.endpoint, girdi.input);
+    // İçerik filtresi viral referans karelerini reddederse aynı karakter yalnız tarifle bir kez daha denenir.
+    const r = await gorselCalis(girdi.endpoint, girdi.input).catch(async (e) => {
+      if (!/content_policy_violation/.test((e as Error).message)) throw e;
+      console.log(`karakter ${i + 1}: içerik filtresi, referanssız yeniden deneniyor`);
+      const yalin = karakterOnGirdisi(IMG, ch.sheet_prompt || ch.look, []);
+      return gorselCalis(yalin.endpoint, yalin.input).catch(async (e2) => {
+        if (!/content_policy_violation/.test((e2 as Error).message)) throw e2;
+        // Filtre tarifi bilinen bir karaktere benzetiyor (ör. takım elbiseli tilki): Haiku türü ya da kıyafeti değiştirip yeniden tarif eder.
+        const yeni = (await yazDetay("Rewrite this cartoon character description so it cannot be mistaken for any famous film, animation or game character. Change the species or the outfit, whichever makes it most original, keep the name, personality and story role, same length. Reply with the description only.",
+          ch.look, { model: "anthropic/claude-haiku-5.5", effort: "off", maxTokens: 400 })).metin.trim();
+        console.log(`karakter ${i + 1}: yeniden tarif: ${yeni.slice(0, 160)}`);
+        ch.look = yeni; ch.sheet_prompt = yeni;
+        writeFileSync(path.join(K, `karakter-${i + 1}-tarif.txt`), yeni);
+        const son = karakterOnGirdisi(IMG, yeni, []);
+        return gorselCalis(son.endpoint, son.input);
+      });
+    });
     if (!r.images?.[0]?.url) throw new Error(`ön karakter görseli dönmedi: ${ch.name}`);
     renameSync(await indir(r.images[0].url, `${on}.${randomUUID()}.part`), on);
   }
   const girdi = !existsSync(sheet) && karakterSheetGirdisi(IMG, ch.look, refUri(on));
   if (girdi) {
-    const r = await calis(girdi.endpoint, girdi.input);
+    const r = await gorselCalis(girdi.endpoint, girdi.input);
     if (!r.images?.[0]?.url) throw new Error(`karakter sheet'i dönmedi: ${ch.name}`);
     renameSync(await indir(r.images[0].url, `${sheet}.${randomUUID()}.part`), sheet);
   }
@@ -92,10 +110,36 @@ if (a["yalniz-karakter"]) process.exit(0);
 // 2) Storyboard (isteğe bağlı, varsayılan kapalı): yalnız kullanıcı onayı için, video modeline gönderilmez.
 // Konu "satire_only" (orta risk) ise storyboard otomatik çıkar ve onay gelene kadar video üretilmez.
 const orta = p.safety?.tier === "satire_only";
+
+// Sahneye özel ek referans (ör. laptop ekranındaki arayüz): paket.ek_referans = [{ shots: [2, 3], file: "...png", label: "the laptop screen" }].
+// Karakter referanslarından sonra eklenir; prompta "Image N is <label>" yazılır.
+type EkRef = { shots: number[]; file: string; label: string };
+const ekRefler = ((p as unknown as { ek_referans?: EkRef[] }).ek_referans ?? []).filter((e) => existsSync(e.file));
+function ekRef(shot: Shot, ilk: number) {
+  const ekler = ekRefler.filter((e) => e.shots.includes(shot.n));
+  return { uri: ekler.map((e) => refUri(e.file)), not: ekler.map((e, i) => ` Image ${ilk + i + 1} is ${e.label}; show it exactly as in that image.`).join("") };
+}
+// İçerik filtresi bir kare ya da klip metnini reddederse: Haiku metni yeniden tarif edilen karakterlerle ve filtreyi
+// tetikleyebilecek kısımlar (ünlü karaktere benzeyen kostüm, şiddet, korku) çıkarılmış haliyle yeniden yazar; bir kez daha denenir.
+const filtre = (e: unknown) => /content_policy_violation/.test(e instanceof Error ? e.message : String(e));
+async function guvenliMetin(metin: string) {
+  const tarifler = p.characters.map((ch, i) => {
+    const f = path.join(K, `karakter-${i + 1}-tarif.txt`);
+    return `${ch.name}: ${existsSync(f) ? readFileSync(f, "utf-8") : ch.look}`;
+  }).join("\n");
+  const r = await yazDetay(`A content filter rejected this image or video prompt. Rewrite it so it passes: keep the scene, action and camera, describe each character only with the descriptions below, remove anything that could resemble a famous film, cartoon or game character, and soften violence, injury or fear. Same length. Reply with the prompt only.
+Characters:
+${tarifler}`,
+    metin, { model: "anthropic/claude-haiku-5.5", effort: "off", maxTokens: 900 });
+  console.log(`filtre: metin yeniden yazıldı`);
+  return r.metin.trim() || metin;
+}
+let karelerHazir = 0;
 async function storyboard() {
   const edit = seedreamEdit(IMG) ?? IMG.replace(/text-to-image$/, "edit");
   const refler = refDosya.map((on, i) => {
-    const sheet = path.join(K, `karakter-${i + 1}-sheet.png`);
+    const provided = verilenSheet[p.characters[i].name];
+    const sheet = provided && existsSync(provided) ? provided : path.join(K, `karakter-${i + 1}-sheet.png`);
     return refUri(existsSync(sheet) ? sheet : on);
   });
   const serit = path.join(K, "storyboard.jpg");
@@ -103,11 +147,18 @@ async function storyboard() {
   const kareler = await karakterPartileri(p.shots, async (s) => {
     const hedef = kareninYolu(s);
     if (existsSync(hedef)) return hedef;
-    const prompt = `${s.image_prompt} Vertical 9:16. Each reference is one character turnaround, not multiple characters. Render a single full-frame story still, never a grid or repeated copies. Preserve material, face and outfit from the references.`;
-    const girdi = refler.length ? { image_urls: refler } : {};
-    const r = await calis(refler.length ? edit : IMG, { prompt, ...girdi, image_size: "portrait_16_9" });
+    const ek = ekRef(s, refler.length);
+    const prompt = `${s.image_prompt} Vertical 9:16. Each character reference is one character turnaround, not multiple characters. Render a single full-frame story still, never a grid or repeated copies. Preserve material, face and outfit from the references.${ek.not}`;
+    const tum = [...refler, ...ek.uri];
+    const girdi = tum.length ? { image_urls: tum } : {};
+    const uc = refler.length ? edit : IMG;
+    const r = await gorselCalis(uc, { prompt, ...girdi, image_size: "portrait_16_9" }).catch(async (e) => {
+      if (!filtre(e)) throw e;
+      return gorselCalis(uc, { prompt: await guvenliMetin(prompt), ...girdi, image_size: "portrait_16_9" });
+    });
     if (!r.images?.[0]?.url) throw new Error(`Storyboard karesi dönmedi: ${s.n}`);
     renameSync(await indir(r.images[0].url, `${hedef}.${randomUUID()}.part`), hedef);
+    console.log(`kare hazır ${++karelerHazir}/${p.shots.length}`);
     return hedef;
   });
   const geciciSerit = path.join(K, `storyboard-${randomUUID()}.jpg`);
@@ -159,8 +210,21 @@ async function konusmaAltyazisi(video: string, replikler: string[]): Promise<Sat
   const sahneOf = (t: number) => araliklar ? [...araliklar].find(([, [a, b]]) => t >= a && t < b) : undefined;
   if (araliklar) kelimeler = kelimeler.filter((k) => { const s = sahneOf(k.timestamp[0]); return s && p.shots.find((x) => x.n === s[0])?.dialogue?.length; });
   const plan = replikler.join(" ").split(/\s+/).filter(Boolean);
-  const yakin = plan.length === kelimeler.length;
-  const metin = kelimeler.map((k, i) => yakin ? (i === kelimeler.length - 1 ? plan.slice(i).join(" ") : plan[i] ?? "") : k.text.trim());
+  // Duyulan kelimeler plandaki repliğe sırayla eşlenir; modelin fazladan söylediği ya da tekrarladığı kelime altyazı olmaz.
+  // Eşleşme planın yarısını tutmazsa (model bambaşka konuştuysa) duyulan metin yazılır.
+  const sade = (t: string) => t.toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i").replace(/[^\p{L}\p{N}]/gu, "");
+  const ayni = (a: string, b: string) => sade(a) === sade(b);
+  let j = 0;
+  const eslesen = kelimeler.map((k, i) => {
+    const ileri = plan.slice(j, j + 3).findIndex((w) => ayni(w, k.text));
+    if (ileri >= 0) { j += ileri + 1; return plan[j - 1]; }
+    // Model kelimeyi farklı telaffuz ettiyse ("poor" → "pur"): sonraki duyulan kelime planın bir sonrakini tutuyorsa ya da replik sonuysa bu, planın sıradaki kelimesidir.
+    const sonraki = kelimeler[i + 1];
+    if (j < plan.length && (sonraki ? ayni(plan[j + 1] ?? "", sonraki.text) : j === plan.length - 1)) return plan[j++];
+    return "";
+  });
+  const yakin = j >= plan.length * 0.5;
+  const metin = yakin ? eslesen : kelimeler.map((k) => k.text.trim());
   const satirlar: Satir[] = [];
   let bas = 0, son = 0, parca: string[] = [];
   const kapat = () => { if (parca.length) satirlar.push([bas, son + 0.2, parca.join(" ")]); parca = []; };
@@ -191,10 +255,19 @@ let sbHazir: Promise<void> | undefined;
 async function sahneUret(endpoint: string, shot: Shot) {
   if (endpoint === FLUX_VIDEO) {
     await (sbHazir ??= storyboard());
-    return render(endpoint, fluxGirdisi(fluxPrompt(shot), refUri(kareninYolu(shot)), SAHNE_SN));
+    const metin = fluxPrompt(shot), kare = refUri(kareninYolu(shot));
+    return render(endpoint, fluxGirdisi(metin, kare, SAHNE_SN)).catch(async (e) => {
+      if (!filtre(e)) throw e;
+      return render(endpoint, fluxGirdisi(await guvenliMetin(metin), kare, SAHNE_SN));
+    });
   }
   const tek = { ...shot, start_s: 0, end_s: SAHNE_SN, duration_s: SAHNE_SN };
-  return render(endpoint, klipGirdisi(endpoint, clipPrompt({ shots: [tek], characters: p.characters }, p.input.template), refler, SAHNE_SN));
+  const ek = ekRef(shot, refler.length);
+  const metin = clipPrompt({ shots: [tek], characters: p.characters }, p.input.template) + ek.not;
+  return render(endpoint, klipGirdisi(endpoint, metin, [...refler, ...ek.uri], SAHNE_SN)).catch(async (e) => {
+    if (!filtre(e)) throw e;
+    return render(endpoint, klipGirdisi(endpoint, await guvenliMetin(metin), [...refler, ...ek.uri], SAHNE_SN));
+  });
 }
 if (cekimBazli) {
   const primary = p.route.video_endpoint;
@@ -323,18 +396,8 @@ if (konuSesi || sablonSesi) {
   }
   renameSync(sesli, geciciSonuc);
 }
-// Konuşmasız videolarda (Omni dışı) model sesi yerine hikâyeye uyan enstrümantal müzik.
-else if (p.sound?.mode === "template-trend-sound" && p.sound.track_hint) {
-  const muzik = path.join(K, "muzik.mp3");
-  if (!existsSync(muzik)) {
-    const r = await calis("fal-ai/elevenlabs/music", { prompt: `${p.sound.track_hint} Instrumental, no vocals.`, music_length_ms: Math.max(3000, Math.ceil(sure(geciciSonuc) * 1000)), force_instrumental: true });
-    if (!r.audio?.url) throw new Error("Müzik dosyası dönmedi.");
-    renameSync(await indir(r.audio.url, `${muzik}.${randomUUID()}.part`), muzik);
-  }
-  const muzikli = path.join(K, `sonuc-muzik-${randomUUID()}.mp4`);
-  muzikEkle(geciciSonuc, muzik, muzikli);
-  renameSync(muzikli, geciciSonuc);
-}
+// Müzik üretilmez (Cenker, 2026-11-28: harcama). Ses eklendiyse Studio videoyu sessize almaz.
+if (existsSync(path.join(K, "konu-sesi.json")) || (a.ses && existsSync(a.ses) && !p.shots.some((s) => (s.dialogue ?? []).length > 0))) writeFileSync(path.join(K, "ses-eklendi"), "1");
 renameSync(geciciSonuc, sonuc);
 
 if (a["maliyet-atla"]) process.exit(0);

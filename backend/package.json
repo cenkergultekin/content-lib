@@ -13,6 +13,7 @@
     "test:trends": "node --test trends.test.mjs topic-cleanup.test.mjs topic-momentum.test.mjs",
     "trends:topic-momentum": "node topic-momentum.mjs",
     "trends:topic-cleanup": "node topic-cleanup.mjs",
+    "havuz:feed": "node havuz/feed_topla.mjs",
     "uret": "node uret.mjs",
     "prompt-agent": "tsx prompt-agent.ts",
     "test:prompt-agent": "tsx --test prompt-agent.test.ts",

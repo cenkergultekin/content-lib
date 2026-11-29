@@ -37,7 +37,7 @@ test("exact Omni lines keep their speaker and move to the correct clip time", as
   const plan = result.package!;
   assert.ok(plan.clips);
   assert.doesNotMatch(plan.clips[0].prompt, /Ofis anahtarını/);
-  assert.match(plan.clips[1].prompt, /Shot 3, 8 to 12 seconds.*Jensen says exactly "Ofis anahtarını yine mi yediniz\?"/);
+  assert.match(plan.clips[1].prompt, /Shot 3: .*says: "Ofis anahtarını yine mi yediniz\?"/);
   // Omni'de söylenen replik altyazı olur.
   assert.deepEqual(plan.caption?.lines, [{ shot: 7, text: "Ofis anahtarını yine mi yediniz?" }]);
   assert.equal(plan.sound.mute_model_audio, false);

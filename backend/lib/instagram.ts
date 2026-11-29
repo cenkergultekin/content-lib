@@ -10,6 +10,7 @@ export const IG = {
   appId: () => env("INSTAGRAM_APP_ID"),
   secret: () => env("INSTAGRAM_APP_SECRET"),
   redirect: () => env("INSTAGRAM_REDIRECT_URI"),
+  configId: () => env("INSTAGRAM_CONFIG_ID"),
   version: () => env("INSTAGRAM_API_VERSION") || "v27.0",
   frontend: () => (env("FRONTEND_URL") || "http://127.0.0.1:3240").replace(/\/$/, ""),
   // Where Meta downloads the MP4 from: a public HTTPS origin that reaches this backend (directly or through the frontend proxy).
@@ -19,7 +20,9 @@ export const REQUIRED_SCOPES = ["instagram_business_basic", "instagram_business_
 // Views and reach need the insights permission (asked by default; INSTAGRAM_INSIGHTS=0 leaves it out). It is part of App Review.
 export const INSIGHTS_SCOPE = "instagram_business_manage_insights";
 export const scopes = () => [...REQUIRED_SCOPES, ...(env("INSTAGRAM_INSIGHTS") === "0" ? [] : [INSIGHTS_SCOPE])];
-export const configured = () => FAKE_IG || Boolean(IG.appId() && IG.secret() && IG.redirect());
+export const usesUnifiedLogin = () => !FAKE_IG && Boolean(IG.configId());
+export const configured = () => FAKE_IG || Boolean(IG.appId() && IG.secret() &&
+  (usesUnifiedLogin() ? IG.redirect().startsWith("https://") && env("STUDIO_SECRET") : IG.redirect()));
 export const DAILY_LIMIT = Number(env("INSTAGRAM_DAILY_LIMIT")) || 25; // Meta allows 50 published posts per 24 h
 
 // ---- secrets ------------------------------------------------------------------------------------
@@ -52,11 +55,11 @@ export function mediaOk(videoId: string, exp: string | null, sig: string | null)
 }
 
 // ---- OAuth state (one use, 10 minutes) --------------------------------------------------------------
-const states = new Map<string, { userId: string; brandId: string; platform: "instagram" | "tiktok"; exp: number }>();
-export function newState(userId: string, brandId: string, platform: "instagram" | "tiktok" = "instagram") {
+const states = new Map<string, { userId: string; brandId: string; platform: "instagram" | "tiktok"; returnHome: boolean; exp: number }>();
+export function newState(userId: string, brandId: string, platform: "instagram" | "tiktok" = "instagram", returnHome = false) {
   const s = randomBytes(24).toString("base64url");
   for (const [k, v] of states) if (v.exp < Date.now()) states.delete(k);
-  states.set(s, { userId, brandId, platform, exp: Date.now() + 10 * 60_000 });
+  states.set(s, { userId, brandId, platform, returnHome, exp: Date.now() + 10 * 60_000 });
   return s;
 }
 export function takeState(s: string | null) {
@@ -65,7 +68,13 @@ export function takeState(s: string | null) {
   return v && v.exp > Date.now() ? v : null;
 }
 export function authorizeUrl(state: string) {
-  if (FAKE_IG) return `${IG.frontend()}/api/integrations/instagram/callback?code=fake-code&state=${encodeURIComponent(state)}`;
+  if (FAKE_IG) return `/api/integrations/instagram/callback?code=fake-code&state=${encodeURIComponent(state)}`;
+  if (usesUnifiedLogin()) {
+    const url = new URL("https://www.facebook.com/dialog/oauth");
+    url.search = new URLSearchParams({ client_id: IG.appId(), config_id: IG.configId(),
+      redirect_uri: IG.redirect(), response_type: "code", prompt: "login", state }).toString();
+    return url.toString();
+  }
   const u = new URL("https://www.instagram.com/oauth/authorize");
   u.search = new URLSearchParams({ client_id: IG.appId(), redirect_uri: IG.redirect(), response_type: "code", scope: scopes().join(","), state, enable_fb_login: "false" }).toString();
   return u.toString();
@@ -86,8 +95,42 @@ async function call(url: string, init: RequestInit = {}) {
   }
   return j;
 }
-const graph = (path: string) => `https://graph.instagram.com/${IG.version()}/${path}`;
+const graph = (path: string, unified = false) =>
+  `https://graph.${unified ? "facebook" : "instagram"}.com/${IG.version()}/${path}`;
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+export async function connectUnified(code: string) {
+  const exchange = new URL(graph("oauth/access_token", true));
+  exchange.search = new URLSearchParams({ client_id: IG.appId(), client_secret: IG.secret(),
+    redirect_uri: IG.redirect(), code }).toString();
+  // Keep provider errors away from logs, since the exchange request contains credentials.
+  const response = await call(exchange.toString()).catch(() => { throw new Error("Meta code exchange failed."); });
+  const token = response.access_token;
+  if (typeof token !== "string" || !token) throw new Error("Meta did not return a token.");
+
+  const headers = bearer(token);
+  const info = await call(graph("me?fields=client_business_id", true), { headers });
+  const businessId = String(info.client_business_id ?? "");
+  if (!/^\d+$/.test(businessId)) throw new Error("Meta did not return a business portfolio.");
+
+  const accounts = new Map<string, string>();
+  let after: string | undefined;
+  do {
+    const query = new URLSearchParams({ fields: "id,username" });
+    if (after) query.set("after", after);
+    const page = await call(graph(`me/assigned_instagram_accounts?${query}`, true), { headers });
+    for (const account of page.data ?? []) {
+      if (typeof account.id === "string" && /^\d+$/.test(account.id) && typeof account.username === "string") {
+        accounts.set(account.id, account.username);
+      }
+    }
+    const next = page.paging?.cursors?.after;
+    if (!page.paging?.next || !next || next === after) break;
+    after = next;
+  } while (after);
+  const expiresIn = Number(response.expires_in);
+  return { token, businessId, configId: IG.configId(), accounts, expiresIn };
+}
 
 export async function exchangeCode(code: string) {
   if (FAKE_IG) return { token: "fake-short", userId: "17841400000000001", permissions: scopes() };
@@ -120,34 +163,34 @@ export async function me(token: string) {
   return { userId: String(d.user_id ?? d.id), username: String(d.username ?? ""), accountType: String(d.account_type ?? ""), picture: String(d.profile_picture_url ?? ""), ...counts };
 }
 // Followers and post count (basic permission). Asked separately so a missing field never breaks the connect step.
-export async function accountCounts(token: string): Promise<{ followers: number | null; mediaCount: number | null }> {
+export async function accountCounts(token: string, unifiedAccountId?: string): Promise<{ followers: number | null; mediaCount: number | null }> {
   if (FAKE_IG) return { followers: null, mediaCount: null };
-  const j = await call(graph("me") + "?fields=followers_count,media_count", { headers: bearer(token) });
+  const j = await call(graph(unifiedAccountId ?? "me", Boolean(unifiedAccountId)) + "?fields=followers_count,media_count", { headers: bearer(token) });
   const d = Array.isArray(j.data) ? j.data[0] : j;
   return { followers: d.followers_count ?? null, mediaCount: d.media_count ?? null };
 }
 
 // Reels: container -> poll status_code -> media_publish -> permalink.
 const fakeContainers = new Map<string, number>();
-export async function createReel(igUserId: string, token: string, videoUrl: string, caption: string) {
+export async function createReel(igUserId: string, token: string, videoUrl: string, caption: string, unified = false) {
   if (FAKE_IG) { const id = "fake-container-" + randomBytes(4).toString("hex"); fakeContainers.set(id, Date.now()); return id; }
   const body = new URLSearchParams({ media_type: "REELS", video_url: videoUrl, caption });
-  const j = await call(graph(`${igUserId}/media`), { method: "POST", headers: bearer(token), body });
+  const j = await call(graph(`${igUserId}/media`, unified), { method: "POST", headers: bearer(token), body });
   return String(j.id);
 }
-export async function containerStatus(containerId: string, token: string): Promise<string> {
+export async function containerStatus(containerId: string, token: string, unified = false): Promise<string> {
   if (FAKE_IG) return Date.now() - (fakeContainers.get(containerId) ?? 0) > 4000 ? "FINISHED" : "IN_PROGRESS";
-  const j = await call(graph(containerId) + "?fields=status_code", { headers: bearer(token) });
+  const j = await call(graph(containerId, unified) + "?fields=status_code", { headers: bearer(token) });
   return String(j.status_code ?? "");
 }
-export async function publishReel(igUserId: string, token: string, containerId: string) {
+export async function publishReel(igUserId: string, token: string, containerId: string, unified = false) {
   if (FAKE_IG) return "fake-media-" + randomBytes(4).toString("hex");
-  const j = await call(graph(`${igUserId}/media_publish`), { method: "POST", headers: bearer(token), body: new URLSearchParams({ creation_id: containerId }) });
+  const j = await call(graph(`${igUserId}/media_publish`, unified), { method: "POST", headers: bearer(token), body: new URLSearchParams({ creation_id: containerId }) });
   return String(j.id);
 }
-export async function permalink(mediaId: string, token: string) {
+export async function permalink(mediaId: string, token: string, unified = false) {
   if (FAKE_IG) return `https://www.instagram.com/reel/${mediaId}/`;
-  const j = await call(graph(mediaId) + "?fields=id,permalink", { headers: bearer(token) });
+  const j = await call(graph(mediaId, unified) + "?fields=id,permalink", { headers: bearer(token) });
   return String(j.permalink ?? "");
 }
 // Account totals for the last 7 days (views, reach, profile views); only with the insights permission.

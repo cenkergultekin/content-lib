@@ -1,17 +1,21 @@
+import { refreshContenthubTrends } from "../../lib/studio-trends";
 // /api/studio/* : Trend Studio (brand product) API. Auth is a session cookie.
 import { createReadStream, existsSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import nodePath from "node:path";
 import { Readable } from "node:stream";
-import { ACCOUNTS, ANIMALS, CATEGORIES, CLASSIC_TOPICS, cleanBrand, db, formats, login, logout, newId, nextSlot, publicUser, save,
-  sessionUser, signup, suggestIdeas, topicsFor, type Brand, type Idea, type User, type Video } from "../../lib/studio";
-import { MASCOT_USD, createMascot, mascotImage, saveUpload } from "../../lib/mascot";
-import { FAKE, STUDIO_MODEL, cleanBrief, formatOptions, mascotName, runStage, stageCost, storyboardFile, suggestMascots, videoFile,
+import { ACCOUNTS, ANIMALS, CATEGORIES, CLASSIC_TOPICS, DB_PATH, cleanBrand, db, formats, login, logout, newId, nextSlot, publicUser, save,
+  sessionUser, signup, suggestIdeas, BRAND_ACCOUNT, topicsFor, type Brand, type Idea, type QueueItem, type User, type Video } from "../../lib/studio";
+import { MASCOT_USD, approveMascot, createMascot, mascotImage, mascotSheet, saveUpload, sheetForExisting } from "../../lib/mascot";
+import { FAKE, STUDIO_MODEL, characterFiles, cleanBrief, formatOptions, mascotName, runStage, stageCost, storyboardFile, suggestMascots, videoFile,
   writeEstimate, writeScript, type Stage } from "../../lib/studio-make";
 import type { BrandStyle, PromptPackage } from "../../lib/prompt-agent";
 import { anahtar } from "../../lib/env";
 import { altyaziVar } from "../../lib/kurgu";
-import { refreshCounts } from "../social/route";
+import { canAccessSocialAccount, publishNow, refreshCounts } from "../social/route";
+import { PLAN_MODEL, planDirection, planPrompt } from "../../lib/prompt-plan";
+import { templateTopics } from "../../lib/template-topics";
 import { INSIGHTS_SCOPE, reelInsights, unseal, FAKE_IG } from "../../lib/instagram";
 import { FAKE_TT, ttVideos } from "../../lib/tiktok";
 import { TRENDS_DIR } from "../../config.mjs";
@@ -82,7 +86,7 @@ export async function studio(request: Request, path: string): Promise<Response> 
   if (route === "GET /stats") {
     const brand = brandOf(u, new URL(request.url).searchParams.get("id"));
     if (!brand) return json({ error: "No brand." }, 404);
-    const accounts = d.social.filter((a) => a.brandId === brand.id && a.status !== "disconnected");
+    const accounts = d.social.filter((a) => a.brandId === brand.id && a.status !== "disconnected" && canAccessSocialAccount(u, a));
     for (const a of accounts) await refreshCounts(a);
     const jobs = d.publishJobs.filter((j) => j.brandId === brand.id && j.status === "published");
     const canSee = (a: (typeof accounts)[number]) => a.status === "connected" && (a.platform === "tiktok" ? a.scopes.includes("video.list") : a.scopes.includes(INSIGHTS_SCOPE));
@@ -143,7 +147,7 @@ export async function studio(request: Request, path: string): Promise<Response> 
     const b = brandOf(u, new URL(request.url).searchParams.get("brand"));
     if (!b) return json({ error: "No brand." }, 404);
     if (request.method === "POST") {
-      if (process.env.STUDIO_AUTOPILOT === "off" || b.adminPaused) return json({ error: "Automatic videos are paused right now." }, 400);
+      if (autopilotDisabled() || b.adminPaused) return json({ error: "Automatic videos are paused right now." }, 400);
       if (!b.setupDone) return json({ error: "Finish setup first." }, 400);
       void autopilotBrand(b, true);
     }
@@ -163,28 +167,39 @@ export async function studio(request: Request, path: string): Promise<Response> 
     return json({ balance: c.current_balance ?? null, currency: c.currency ?? "USD" });
   }
 
-  // Mascot picture: make one with fal (paid, one image per click), upload one, or read it.
-  if (route === "POST /mascot/create" || route === "POST /mascot/upload" || route === "GET /mascot/image") {
+  // Both paths create and store a canonical reference and its turnaround sheet.
+  if (["POST /mascot/create", "POST /mascot/upload", "POST /mascot/sheet", "POST /mascot/approve", "GET /mascot/image", "GET /mascot/sheet"].includes(route)) {
     const b = brandOf(u, new URL(request.url).searchParams.get("brand"));
     if (!b) return json({ error: "No brand." }, 404);
     if (request.method === "GET") {
-      const f = mascotImage(b);
+      const f = route === "GET /mascot/sheet" ? mascotSheet(b) : mascotImage(b);
       if (!f) return json({ error: "No mascot picture yet." }, 404);
       return new Response(new Uint8Array(await readFile(f)), { headers: { "content-type": "image/png", "cache-control": "private, no-cache" } });
     }
+    if (MASCOT_BUSY.has(b.id)) return json({ error: "Your mascot is already being prepared." }, 409);
+    const req = await body(request);
+    const animal = String(req.animal ?? (b.mascot.kind === "animal" ? b.mascot.animal : ""));
+    if (route === "POST /mascot/create" && !ANIMALS.includes(animal)) return json({ error: "Pick an animal first." }, 400);
+    MASCOT_BUSY.add(b.id);
+    const previousMascot = b.mascot;
+    const original = JSON.stringify(previousMascot);
     try {
-      if (route === "POST /mascot/create") {
-        if (b.mascot.kind !== "animal") return json({ error: "Pick an animal first." }, 400);
-        if (MASCOT_BUSY.has(b.id)) return json({ error: "Your mascot is already being made." }, 409);
-        MASCOT_BUSY.add(b.id);
-        try { b.mascot.image = await createMascot(b); } finally { MASCOT_BUSY.delete(b.id); }
-      } else {
-        b.mascot.image = saveUpload(b, String((await body(request)).image ?? ""));
-        b.mascot.kind = "own";
-      }
+      const candidate = route === "POST /mascot/create" ? { ...b, mascot: { ...b.mascot, kind: "animal" as const, animal } } : b;
+      const image = route === "POST /mascot/create" ? await createMascot(candidate) : route === "POST /mascot/approve" ? await approveMascot(b) : route === "POST /mascot/sheet" ? await sheetForExisting(b) : await saveUpload(b, String(req.image ?? ""));
+      if (JSON.stringify(b.mascot) !== original) return json({ error: "Mascot changed while preparing. Try again." }, 409);
+      b.mascot = { ...b.mascot, kind: route === "POST /mascot/create" ? "animal" : route === "POST /mascot/upload" ? "own" : b.mascot.kind, animal: candidate.mascot.animal, image };
       await save();
-      return json({ brand: b, ...(u.role === "admin" ? { usd: route === "POST /mascot/create" ? MASCOT_USD : 0 } : {}) });
+      // save() logs I/O failures; verify durable metadata before reporting success.
+      try {
+        const stored = JSON.parse(await readFile(DB_PATH, "utf8"));
+        if (stored.brands?.find((item: { id: string }) => item.id === b.id)?.mascot?.image?.id !== image.id) throw new Error("not saved");
+      } catch {
+        if (b.mascot.image?.id === image.id) b.mascot = previousMascot;
+        return json({ error: "Could not save the character. Please try again." }, 500);
+      }
+      return json({ brand: b, ...(u.role === "admin" ? { usd: route === "POST /mascot/create" ? MASCOT_USD / 2 : route === "POST /mascot/upload" ? 0 : MASCOT_USD / 2 } : {}) });
     } catch (e) { return json({ error: (e as Error).message.slice(0, 200) }, 502); }
+    finally { MASCOT_BUSY.delete(b.id); }
   }
   if (route === "POST /mascot/suggest") {
     const text = String((await body(request)).text ?? "").slice(0, 300);
@@ -261,28 +276,73 @@ export async function studio(request: Request, path: string): Promise<Response> 
     return json({ video: v });
   }
 
+  // ---- prompt bar: free text -> template, font and logo decision, parody scenario -> video (outside the schedule) ----
+  if (route === "POST /prompt") {
+    const b = brandOf(u);
+    if (!b) return json({ error: "No brand." }, 404);
+    const req = await body(request);
+    const text = String(req.text ?? "").trim().slice(0, 600);
+    if (text.length < 8) return json({ error: "Describe the video in a sentence." }, 400);
+    const mode = (["safe", "medium", "danger"] as unknown[]).includes(req.mode) ? req.mode as "safe" | "medium" | "danger" : "safe";
+    // The tile shows up at once; planning, script and video run in the background.
+    const idea: Idea = { id: newId("idea"), brandId: b.id, formatId: "hibrit-yaratik", style: "prop", status: "suggested", createdAt: new Date().toISOString(),
+      topic: { label: text.slice(0, 80), about: text, kind: "story", tier: "allow", markets: b.markets, source: "prompt", category: b.cats[0] ?? "Tech", stage: "prompt", score: 0, classic: false } };
+    d.ideas.unshift(idea);
+    const v: Video = { id: newId("vid"), brandId: b.id, ideaId: idea.id, title: text.length > 48 ? text.slice(0, 46) + "…" : text, status: "making", stage: "render", step: "planning", stepAt: new Date().toISOString(),
+      estUsd: 0, postText: "", satire: false, account: BRAND_ACCOUNT, createdAt: new Date().toISOString(),
+      prompt: { text, mode, template: "", needsText: false, logo: false, why: "", planUsd: null, planModel: PLAN_MODEL } };
+    d.videos.unshift(v); await save();
+    ACTIVE.add(v.id);
+    void (async () => {
+      try {
+        const plan = await planPrompt(text, b.name);
+        idea.formatId = plan.template; idea.topic.label = plan.title;
+        Object.assign(v, { title: plan.title, step: "writing", stepAt: new Date().toISOString(), prompt: { ...v.prompt!, template: plan.template, needsText: plan.needsText, logo: plan.logo, why: plan.why, planUsd: plan.usd } });
+        await save();
+        await writeIdea(idea, b, cleanBrief({ direction: planDirection(plan, text, b.name), audio: "auto" }));
+        const pkg = idea.pkg as PromptPackage | undefined;
+        if (idea.status !== "written" || !pkg) throw new Error(idea.error || "The story could not be written.");
+        Object.assign(v, { title: pkg.idea?.title || v.title, postText: pkg.post_text ?? "", estUsd: stageCost(pkg, "render", false), renderUsd: stageCost(pkg, "render", false), step: "characters", stepAt: new Date().toISOString() });
+        startStage(v, pkg, "render", async () => { if (v.status === "ready" && mode === "danger") await postPromptVideo(v); });
+      } catch (e) {
+        console.error("prompt video", v.id, (e as Error).message);
+        ACTIVE.delete(v.id); Object.assign(v, { status: "failed", error: readableError((e as Error).message) }); await save();
+      }
+    })();
+    return json({ video: v });
+  }
+
   // ---- videos ------------------------------------------------------------------------------
   if (route === "GET /videos") {
     const list = d.videos.filter((v) => u.role === "admin" || v.brandId === u.brandId);
     for (const v of list) if (v.status === "making" && !ACTIVE.has(v.id)) recover(v);
     return json({ videos: list.map((v) => ({ ...v, file: undefined, hasFile: Boolean(v.file && existsSync(v.file)),
-      hasStoryboard: existsSync(storyboardFile(v.id)),
+      hasStoryboard: existsSync(storyboardFile(v.id)), characters: v.stage === "characters" || v.prompt ? characterFiles(v.id).length : 0,
       brand: d.brands.find((b) => b.id === v.brandId)?.name ?? "" })) });
   }
-  const vidAct = route.match(/^(GET|POST) \/videos\/(vid_[a-f0-9]+)\/(file|storyboard|render|approve|discard)$/);
+  const chM = route.match(/^GET \/videos\/(vid_[a-f0-9]+)\/character\/([1-4])$/);
+  if (chM) {
+    const v = d.videos.find((x) => x.id === chM[1] && (u.role === "admin" || x.brandId === u.brandId));
+    const f = v ? characterFiles(v.id)[Number(chM[2]) - 1] : undefined;
+    if (!f) return json({ error: "No picture." }, 404);
+    return new Response(new Uint8Array(await readFile(f)), { headers: { "content-type": "image/png", "cache-control": "private, no-store" } });
+  }
+  const vidAct = route.match(/^(GET|POST) \/videos\/(vid_[a-f0-9]+)\/(file|storyboard|render|approve|discard|retry)$/);
   if (vidAct) {
     const v = d.videos.find((x) => x.id === vidAct[2] && (u.role === "admin" || x.brandId === u.brandId));
     if (!v) return json({ error: "Not found." }, 404);
     if (vidAct[3] === "file" && vidAct[1] === "GET") {
       if (!v.file || !existsSync(v.file)) return json({ error: "No file." }, 404);
-      const size = statSync(v.file).size;
+      // Videos without dialogue are served without sound; the sound is added on the platform when posting.
+      const file = v.silent ? mutedCopy(v.file) : v.file;
+      const size = statSync(file).size;
       const range = request.headers.get("range")?.match(/bytes=(\d*)-(\d*)/);
       if (range) {
         const start = range[1] ? Number(range[1]) : 0, end = range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
-        return new Response(Readable.toWeb(createReadStream(v.file, { start, end })) as ReadableStream, { status: 206, headers: {
+        return new Response(Readable.toWeb(createReadStream(file, { start, end })) as ReadableStream, { status: 206, headers: {
           "content-type": "video/mp4", "content-range": `bytes ${start}-${end}/${size}`, "accept-ranges": "bytes", "content-length": String(end - start + 1) } });
       }
-      return new Response(new Uint8Array(await readFile(v.file)), { headers: { "content-type": "video/mp4", "accept-ranges": "bytes", "content-length": String(size) } });
+      return new Response(new Uint8Array(await readFile(file)), { headers: { "content-type": "video/mp4", "accept-ranges": "bytes", "content-length": String(size) } });
     }
     if (vidAct[3] === "storyboard" && vidAct[1] === "GET") {
       const f = storyboardFile(v.id);
@@ -295,20 +355,35 @@ export async function studio(request: Request, path: string): Promise<Response> 
       if (!(await body(request)).confirm) return json({ error: "Confirm the cost first." }, 400);
       const pkg = d.ideas.find((i) => i.id === v.ideaId)?.pkg as PromptPackage | undefined;
       if (!pkg) return json({ error: "The script for this video is gone." }, 404);
-      v.status = "making"; v.stage = "render"; v.step = "queued"; v.error = undefined; v.estUsd = (v.storyboardUsd ?? 0) + (v.renderUsd ?? 0);
+      v.status = "making"; v.stage = "render"; v.step = "characters"; v.stepAt = new Date().toISOString(); v.error = undefined; v.estUsd = (v.storyboardUsd ?? 0) + (v.renderUsd ?? 0);
       await save();
       startStage(v, pkg, "render");
+      return json({ video: v });
+    }
+    // A failed prompt video picks up from its last stage; finished character pictures are reused.
+    if (vidAct[3] === "retry") {
+      if (v.status !== "failed" || ACTIVE.has(v.id)) return json({ error: "Only a failed video can be retried." }, 409);
+      const pkg = d.ideas.find((i) => i.id === v.ideaId)?.pkg as PromptPackage | undefined;
+      if (!pkg) return json({ error: "The script for this video is gone." }, 404);
+      const stage: Stage = v.stage === "characters" ? "characters" : "render";
+      if (!(d.ideas.find((i) => i.id === v.ideaId)?.status === "written")) return json({ error: "Write it again from the prompt bar." }, 409);
+      Object.assign(v, { status: "making", step: "characters", stepAt: new Date().toISOString(), error: undefined }); await save();
+      startStage(v, pkg, stage, stage === "render" && v.prompt?.mode === "danger" ? async () => { if (v.status === "ready") await postPromptVideo(v); } : undefined);
       return json({ video: v });
     }
     if (vidAct[3] === "discard") {
       if (ACTIVE.has(v.id)) return json({ error: "Wait until this step finishes." }, 409); d.videos = d.videos.filter((x) => x !== v); await save(); return json({ ok: true }); }
     if (v.status !== "ready") return json({ error: "Only finished videos can be approved." }, 409);
+    if (v.prompt) { const r = await postPromptVideo(v); return json({ ok: true, posted: r.posted, prompt: true, when: "now" }); }
     const r = await queueVideo(v);
     return json({ ok: true, ...r });
   }
 
+  if (route === "GET /template-topics") return json({ topics: templateTopics() });
+
   // ---- admin: all trending topics ------------------------------------------------------------
   if (route === "GET /trends") {
+    refreshContenthubTrends();
     if (u.role !== "admin") {
       const b = brandOf(u);
       if (!b) return json({ error: "No brand." }, 404);
@@ -326,7 +401,7 @@ export async function studio(request: Request, path: string): Promise<Response> 
     return json({ brands: d.brands.map((b) => ({ id: b.id, name: b.name, cats: b.cats, pmode: b.pmode, perWeek: b.perDay * b.days.length, mascot: mascotName(b),
       videos: d.videos.filter((v) => v.brandId === b.id).length,
       setupDone: b.setupDone, paused: Boolean(b.adminPaused), waiting: d.queue.filter((q) => q.brandId === b.id && q.status === "wait").length })),
-      serverOff: process.env.STUDIO_AUTOPILOT === "off" });
+      serverOff: autopilotDisabled() });
   }
   const pauseM = route.match(/^POST \/brands\/(brand_[a-f0-9]+)\/pause$/);
   if (pauseM) {
@@ -357,18 +432,31 @@ const MASCOT_BUSY = new Set<string>();
 function startStage(v: Video, pkg: PromptPackage, stage: Stage, after?: () => void | Promise<void>) {
   ACTIVE.add(v.id);
   db().then((d) => { const b = d.brands.find((x) => x.id === v.brandId);
-    return runStage(pkg, v.id, stage, (step) => { v.step = step; void save(); }, b ? { name: mascotName(b), file: mascotImage(b) } : null); })
+    return runStage(pkg, v.id, stage, (step) => { if (step !== v.step) { v.step = step; v.stepAt = new Date().toISOString(); } void save(); }, b ? { name: mascotName(b), file: mascotImage(b), sheet: mascotSheet(b) } : null); })
     .then((r) => {
       if (stage === "storyboard") { v.status = "review"; v.hasStoryboard = true; v.step = "review"; }
-      else { v.status = "ready"; v.file = videoFile(v.id); v.routes = r.routes; v.step = "done"; }
+      else if (stage === "characters") { v.status = "review"; v.step = "characters"; }
+      else { v.status = "ready"; v.file = videoFile(v.id); v.routes = r.routes; v.step = "done"; v.silent = Boolean(r.silent); }
     })
-    .catch((e) => { console.error("studio video", v.id, (e as Error).message); v.status = "failed"; v.error = (e as Error).message.slice(0, 300); })
+    .catch((e) => { console.error("studio video", v.id, (e as Error).message); v.status = "failed"; v.error = readableError((e as Error).message); })
     .finally(async () => { ACTIVE.delete(v.id); await save(); await after?.(); });
+}
+function mutedCopy(file: string) {
+  const out = file.replace(/\.mp4$/, ".sessiz.mp4");
+  if (!existsSync(out)) execFileSync("ffmpeg", ["-v", "error", "-y", "-i", file, "-c:v", "copy", "-an", out]);
+  return out;
+}
+// One plain sentence for the board; the full message stays in the server log and uretim.log.
+function readableError(m: string) {
+  if (/content_policy_violation|content checker/i.test(m)) return "fal's content filter rejected a picture. Try again, or remove it and rephrase.";
+  if (/HTTP (429|502|503|504)|kullanılamıyor/i.test(m)) return "The model is busy right now. Try again in a minute.";
+  return m.replace(/\{[\s\S]*$/, "").slice(0, 160);
 }
 // A job that was running when the server restarted: keep what finished, otherwise mark it failed.
 function recover(v: Video) {
   if (v.stage === "render" && existsSync(videoFile(v.id))) { v.status = "ready"; v.file = videoFile(v.id); }
   else if (v.stage === "storyboard" && existsSync(storyboardFile(v.id))) v.status = "review";
+  else if (v.stage === "characters" && characterFiles(v.id).length) v.status = "review";
   else { v.status = "failed"; v.error = "The server restarted while this was being made. Remove it and try again."; }
   void save();
 }
@@ -407,10 +495,25 @@ async function queueVideo(v: Video) {
   return { needsOk, when };
 }
 
+// Prompt videos skip the schedule: approving one posts it now.
+async function postPromptVideo(v: Video) {
+  const d = await db();
+  const q: QueueItem = { id: newId("post"), brandId: v.brandId, title: v.title, account: v.account, when: "Now", at: new Date().toISOString(), videoId: v.id,
+    status: "sched", caption: v.postText, edited: false, sample: false, posting: true };
+  // Instagram publishing is shelved for now (Cenker, 2026-11-29): without a connection the video is approved and waits in the queue.
+  const r = await publishNow(d, v.brandId, v.id, v.postText, q.id);
+  const waiting = "error" in r;
+  if (waiting) Object.assign(q, { posting: false, when: "Approved" });
+  d.queue.unshift(q); v.status = "approved"; await save();
+  return { ok: true as const, posted: !waiting };
+}
+
 // ---- autopilot -------------------------------------------------------------------------------------
 // On each of the brand's posting days it makes perDay videos, one at a time: best fresh idea -> script (with web check for
 // news) -> video straight away -> posting queue by mode. Always on for brands that finished setup (Sude, 2026-11-28);
 // only an admin can pause a brand. STUDIO_AUTOPILOT=off stops it for the whole server. A day never gets more than perDay attempts plus 2 retries.
+// Automatic generation is disabled until Cenker approves it.
+function autopilotDisabled(): boolean { return true; }
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const AUTO_BUSY = new Set<string>();
 const today = () => new Date().toDateString();
@@ -420,12 +523,12 @@ function autopilotState(b: Brand) {
   const mine = (d?.videos ?? []).filter((v) => v.brandId === b.id && v.auto && new Date(v.createdAt).toDateString() === today());
   const made = mine.filter((v) => v.status !== "failed").length;
   return { on: b.setupDone, postingDay: b.days.includes(todayName()), target: b.perDay, made, failed: mine.length - made,
-    working: AUTO_BUSY.has(b.id), paused: process.env.STUDIO_AUTOPILOT === "off", adminPaused: Boolean(b.adminPaused) };
+    working: AUTO_BUSY.has(b.id), paused: autopilotDisabled(), adminPaused: Boolean(b.adminPaused) };
 }
 let dbRef: Awaited<ReturnType<typeof db>> | null = null;
 const cache = () => dbRef;
 async function autopilotBrand(b: Brand, now = false) {
-  if (AUTO_BUSY.has(b.id) || process.env.STUDIO_AUTOPILOT === "off") return;
+  if (AUTO_BUSY.has(b.id) || autopilotDisabled()) return;
   const d = (dbRef = await db());
   if (b.adminPaused || !b.setupDone || (!now && !b.days.includes(todayName()))) return;
   const st = autopilotState(b);
@@ -452,7 +555,7 @@ async function autopilotTick() {
   const d = (dbRef = await db());
   for (const b of d.brands) if (b.setupDone && !b.adminPaused) await autopilotBrand(b).catch(() => {});
 }
-if (process.env.STUDIO_AUTOPILOT !== "off") {
+if (!autopilotDisabled()) {
   setTimeout(() => void autopilotTick(), 30_000);
   setInterval(() => void autopilotTick(), Number(process.env.STUDIO_AUTOPILOT_EVERY_MS) || 10 * 60_000).unref();
 }

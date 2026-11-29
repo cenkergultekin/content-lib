@@ -1,10 +1,10 @@
 "use client";
 // Client helpers for ContentHub: API calls, shared types, small pure helpers.
-export type Mascot = { kind: "animal" | "own" | "none"; animal: string; desc: string; image?: { source: "generated" | "uploaded"; animal?: string; at: string } };
+export type Mascot = { kind: "animal" | "own" | "none"; animal: string; desc: string; image?: { source: "generated" | "uploaded"; animal?: string; at: string; id?: string; sheet?: boolean } };
 export type Brand = {
   id: string; name: string; logo: string; colors: string[]; tones: string[]; markets: string[]; cats: string[]; never: string;
   fallback: boolean; ctops: string[]; fmts: string[]; autoFmt: boolean; mascot: Mascot; styles: Record<string, boolean>;
-  pmode: "safe" | "medium" | "danger"; perDay: number; days: string[]; setupDone: boolean; autopilot?: boolean;
+  pmode: "safe" | "medium" | "danger"; perDay: number; days: string[]; setupDone: boolean; autopilot?: boolean; heard?: string; field?: string;
 };
 export type Me = { user: { email: string; role: "admin" | "brand"; brandId: string | null }; brand: Brand | null };
 export type Options = {
@@ -31,8 +31,9 @@ export type Stats = {
   queue: { wait: number; sched: number; live: number } };
 export const num = (n: number | null | undefined) => n == null ? "–" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? Math.round(n / 1e3) + "K" : n.toLocaleString("en-US");
 export type Video = { id: string; brandId: string; brand?: string; ideaId: string; title: string; status: "making" | "review" | "ready" | "failed" | "approved";
-  stage?: "storyboard" | "render"; step: string; error?: string; estUsd: number; storyboardUsd?: number; renderUsd?: number; routes?: string[];
-  hasFile: boolean; hasStoryboard: boolean; auto?: boolean; postText: string; satire: boolean; account: string; createdAt: string };
+  stage?: "storyboard" | "render" | "characters"; characters?: number; step: string; stepAt?: string; library?: string; silent?: boolean; error?: string; estUsd: number; storyboardUsd?: number; renderUsd?: number; routes?: string[];
+  hasFile: boolean; hasStoryboard: boolean; auto?: boolean; postText: string; satire: boolean; account: string; createdAt: string;
+  prompt?: { text: string; mode: string; template: string; needsText: boolean; logo: boolean; why: string } };
 export type FormatOptions = { seconds: number; maxParts: number; omni: boolean; multipart: boolean; omniAvailable: boolean; fluxAvailable: boolean; defaultModel: string; analyses: number };
 export type Brief = { direction: string; audio: "auto" | "dialogue" | "captions" | "silent"; model: "template" | "omni" | "flux"; parts: number; lines: { speaker: string; line: string }[]; research: boolean };
 export type Estimate = { llmUsd: number | null; scriptUsd?: number | null; researchUsd?: number; model: string };
@@ -54,7 +55,8 @@ export async function api<T = any>(path: string, body?: unknown): Promise<T> {
   const r = await fetch("/api/studio" + path, body === undefined ? { cache: "no-store" } :
     { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const data = await r.json().catch(() => ({}));
-  if (r.status === 401 && !path.startsWith("/login")) { location.href = "/studio"; throw new Error("Please sign in."); }
+  // On the sign-in page itself a 401 is expected; sending it back to /studio would reload it forever.
+  if (r.status === 401 && !path.startsWith("/login")) { if (location.pathname !== "/studio") location.href = "/studio"; throw new Error("Please sign in."); }
   if (!r.ok) throw new Error(data.error || data.hata || "Something went wrong (" + r.status + ").");
   return data as T;
 }

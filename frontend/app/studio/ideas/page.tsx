@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { STYLE_NAMES, api, modelName, usd, type Brief, type Estimate, type FormatOptions, type Idea, type Me } from "../lib";
+import { STYLE_NAMES, api, modelName, usd, type Brief, type Estimate, type FormatOptions, type Idea, type Me, type Topic } from "../lib";
 import { Modal, Shell, Stage, useToast } from "../ui";
 
 type WriteAsk = { idea: Idea; brief: Brief; options: FormatOptions | null; estimate: Estimate | null; testMode: boolean; linesText: string };
@@ -10,7 +10,7 @@ const NEW_BRIEF = (i: Idea): Brief => ({ direction: "", audio: "auto", model: "t
 const AUDIO: [Brief["audio"], string][] = [["auto", "Let the format decide"], ["captions", "On-screen text"], ["dialogue", "Characters talk"], ["silent", "Sound only"]];
 
 export default function Ideas() {
-  return <Shell title="Ideas" sub="Each idea is one rising topic in one of your formats. We turn the best ones into videos for you on your posting days. You can also pick one yourself.">{(me) => <IdeaList me={me} />}</Shell>;
+  return <Shell title="Ideas">{(me) => <IdeaList me={me} />}</Shell>;
 }
 
 function parseLines(text: string) {
@@ -21,12 +21,18 @@ function parseLines(text: string) {
 
 function IdeaList({ me }: { me: Me }) {
   const [ideas, setIdeas] = useState<Idea[] | null>(null);
+  const [topics, setTopics] = useState<{ available: boolean; generatedAt: string | null; topics: Topic[] } | null>(null);
   const [busy, setBusy] = useState("");
   const [write, setWrite] = useState<WriteAsk | null>(null);
   const [make, setMake] = useState<MakeAsk | null>(null);
   const [toast, say] = useToast();
   const load = useCallback(() => api<{ ideas: Idea[] }>("/ideas").then((r) => setIdeas(r.ideas)), []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+    const loadTopics = () => api<{ available: boolean; generatedAt: string | null; topics: Topic[] }>("/trends").then(setTopics).catch(() => {});
+    loadTopics(); const first = setTimeout(loadTopics, 15000), timer = setInterval(loadTopics, 60000);
+    return () => { clearTimeout(first); clearInterval(timer); };
+  }, [load]);
   useEffect(() => { if (!ideas?.some((i) => i.status === "writing")) return; const t = setInterval(load, 4000); return () => clearInterval(t); }, [ideas, load]);
   const isAdmin = me.user.role === "admin";
 
@@ -69,10 +75,13 @@ function IdeaList({ me }: { me: Me }) {
   return <>
     <div className="row" style={{ marginBottom: 16, flexWrap: "wrap" }}>
       {!isAdmin && <button className="btn heat" onClick={find} disabled={busy === "find"}>{busy === "find" ? <><span className="spin" /> Looking…</> : "Find new ideas"}</button>}
-      <span className="note">Uses today&apos;s trend data and your topics and formats.</span>
     </div>
-    {!ideas.length ? <div className="empty">No ideas yet.{!isAdmin && " Press \"Find new ideas\"."}</div> :
-      <div className="pairs">{ideas.map((i) => <IdeaCard key={i.id} i={i} isAdmin={isAdmin} busy={busy === i.id}
+    <section className="ideas-preview">
+      {topics?.topics.length ? <><div className="ideas-preview-head"><h2>Recent topics</h2>{topics.generatedAt && <span>Observed {new Date(topics.generatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</span>}</div>
+        <div className="ideas-topics">{topics.topics.slice(0, 6).map((t) => <div className="ideas-topic" key={t.id}><span>{t.category}</span><strong>{t.name}</strong><small>{t.why || t.about}</small></div>)}</div></>
+        : !ideas.length && <p className="ideas-empty">{topics && !topics.available ? "Trend data is unavailable." : "No matching trends yet."}</p>}
+    </section>
+    {ideas.length > 0 && <div className="pairs">{ideas.map((i) => <IdeaCard key={i.id} i={i} isAdmin={isAdmin} busy={busy === i.id}
         onWrite={() => askWrite(i)} onMake={() => setMake({ idea: i, storyboard: true })}
         onDismiss={async () => { await api(`/ideas/${i.id}/dismiss`, {}); load(); }} />)}</div>}
     {write && <WriteModal w={write} admin={isAdmin} change={change} onClose={() => setWrite(null)} onGo={() => runWrite(write)} />}
