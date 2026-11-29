@@ -162,7 +162,7 @@ function stepInfo(v: Video, now: number) {
 }
 function Progress({ v, now }: { v: Video; now: number }) {
   const p = stepInfo(v, now);
-  return <div className="prog"><div className="prog-bar"><i style={{ width: p.pct + "%" }} /></div><span>{p.left}</span></div>;
+  return <div className="vprog"><div className="vprog-bar"><i style={{ width: p.pct + "%" }} /></div><span>{p.left}</span></div>;
 }
 // One item from the board: watch it and act on it without leaving the page.
 function Review({ t, say, onClose, onDone }: { t: Tile; say: (m: string) => void; onClose: () => void; onDone: (msg: string, next?: boolean) => void }) {
