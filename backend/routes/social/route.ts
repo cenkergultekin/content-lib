@@ -19,7 +19,10 @@ type Platform = "instagram" | "tiktok";
 const NAME: Record<Platform, string> = { instagram: "Instagram", tiktok: "TikTok" };
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "cache-control": "no-store" } });
-const back = (q: string, p: Platform = "instagram") => new Response(null, { status: 302, headers: { location: `${ig.IG.frontend()}/studio/settings?net=${p}&${q}#social` } });
+const back = (q: string, p: Platform = "instagram") => {
+  const origin = process.env.FRONTEND_URL?.trim() ? ig.IG.frontend() : "";
+  return new Response(null, { status: 302, headers: { location: `${origin}/studio/settings?net=${p}&${q}#social` } });
+};
 const tokenOf = (r: Request) => r.headers.get("cookie")?.match(/ts_session=([a-f0-9]+)/)?.[1] ?? null;
 const now = () => new Date().toISOString();
 const demoUser = (u: User) => ["admin@trendstudio.app", "brand@fal.ai"].includes(u.email.toLowerCase());
