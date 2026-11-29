@@ -45,7 +45,8 @@ function BrandHome({ me }: { me: Me }) {
     <header className="home-greeting"><h1>Videos</h1>
     {st && <div className="accounts">
       {(["instagram", "tiktok"] as const).map((p) => { const a = acc.find((x) => x.platform === p);
-        return a ? <span key={p} className="acct" title={`${net(p)}${followers != null && acc.length === 1 ? `, ${num(followers)} followers` : ""}`}><SocialIcon platform={p} />@{a.username}</span>
+        return p === "tiktok" && !a ? <button key={p} type="button" disabled className="acct add acct-tiktok acct-soon" aria-label="TikTok coming soon"><SocialIcon platform={p} />Soon</button>
+          : a ? <span key={p} className="acct" title={`${net(p)}${followers != null && acc.length === 1 ? `, ${num(followers)} followers` : ""}`}><SocialIcon platform={p} />@{a.username}</span>
           : <Link key={p} href={`/studio/settings#connect-${p}`} className={`acct add acct-${p}`} aria-label={`Connect ${net(p)}`}><SocialIcon platform={p} />Connect</Link>; })}
     </div>}
     </header>

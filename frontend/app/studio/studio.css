@@ -958,3 +958,5 @@ html:has(.onb2){scrollbar-gutter:stable}
 .mode-menu button{width:100%;display:flex;align-items:center;justify-content:space-between;min-height:39px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:#3e342e;font:500 13px var(--ts-sans);text-align:left;cursor:pointer}
 .mode-menu button:hover,.mode-menu button:focus-visible{background:#f8f1eb}.mode-menu button[aria-pressed="true"]{color:#d64f1e}
 @media(max-width:760px){.app.warm .board .steer{bottom:8px}.steer input{width:0}}
+
+.acct.add.acct-soon:disabled{opacity:.55;cursor:not-allowed;box-shadow:none;transform:none}
