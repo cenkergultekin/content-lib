@@ -810,3 +810,9 @@ html:has(.onb2){scrollbar-gutter:stable}
 .demo-bar.surprise{width:240px;margin:18px auto 0;display:flex}
 .demo-bar.surprise .demo-bar-pixels{width:40%}
 @media(max-width:760px){.heard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.perday-blk .week-total{margin:10px 0 0;display:block}
+.demo-bar.surprise{width:190px;min-height:44px;padding:0 16px}
+.demo-bar.surprise .demo-bar-label{font-size:15px}
+.demo-bar.surprise .demo-bar-pixels{width:36%}
+.onb2 .obar{gap:32px}
+@media(min-width:761px){.onb2 .obar{left:272px}}

@@ -99,7 +99,7 @@ function Posting({ b, set }: { b: Brand; set: Set }) {
         <button type="button" aria-label="Fewer" disabled={b.perDay <= 1} onClick={() => set({ perDay: b.perDay - 1 })}>−</button>
         <output>{b.perDay}</output>
         <button type="button" aria-label="More" disabled={b.perDay >= MAX_PER_DAY} onClick={() => set({ perDay: b.perDay + 1 })}>+</button>
-        <span className="week-total"><b>{week}</b> a week</span>
-      </div></div>
+      </div>
+      <span className="week-total"><b>{week}</b> a week</span></div>
   </>;
 }
