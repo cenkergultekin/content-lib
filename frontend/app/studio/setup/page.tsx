@@ -40,7 +40,7 @@ export default function Setup() {
         return <button key={s[0]} className={state} disabled={!open} aria-current={i === step ? "step" : undefined} onClick={() => go(i)}>
           <i>{state === "done" && <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}</i>{s[1]}</button>;
       })}</nav>
-    <div className="obody">
+    <div className={"obody step-" + k}>
       <div className="steps-bar" aria-hidden="true">{STEPS.map((s, i) => <i key={s[0]} className={i < step ? "done" : i === step ? "cur" : ""} />)}</div>
       <h1>{title}</h1>
       <SetupStep k={k} b={b} set={set} opt={opt} />

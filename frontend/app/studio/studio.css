@@ -732,3 +732,12 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 .steps-bar i.done{background:linear-gradient(90deg,#f2622a,#c2410c);box-shadow:none}
 .steps-bar i.cur{background:#fffdfb}
 .onb2 .steps-bar{width:100%;max-width:420px;flex:none}
+
+/* Titles keep their descenders; the formats step gets a wider column and room to breathe. */
+.onb2 .obody h1{line-height:1.2;padding-bottom:.08em;overflow:visible}
+.onb2 .obody.step-formats{max-width:1080px}
+.step-formats .fmt-rows{gap:18px;margin-top:22px}
+.step-formats .fmt-row{grid-template-columns:132px minmax(0,1fr);gap:16px}
+.step-formats .fmt-row h3{padding-top:10px}
+.step-formats .pills:has(.pill.sm){gap:10px}
+.step-formats .pill.sm{min-height:40px;padding:8px 16px;font-size:14px}
