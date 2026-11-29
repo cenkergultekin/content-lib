@@ -1003,3 +1003,34 @@ html:has(.onb2){scrollbar-gutter:stable}
 .accounts .acct.acct-soon::after{content:"TikTok Soon"}
 .accounts .acct:is(:hover,:focus-visible)::after{max-width:110px;opacity:1;margin-left:8px}
 @media(prefers-reduced-motion:reduce){.accounts .acct,.accounts .acct::after{transition:none}}
+
+/* Video day groups and compact, legible titles. */
+.board-days{column-gap:clamp(64px,7vw,120px)}
+.tile strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.app.warm .board-filters{gap:8px;margin:20px 0 4px}
+.app.warm .board-day h2{margin-bottom:14px}
+/* Trends and idea previews share a simple, spacious list. */
+.trends-view,.ideas-preview{max-width:1040px}
+.trends-toolbar,.ideas-preview-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:12px 0 22px}
+.trends-date,.ideas-preview-head span{font-size:12px;color:var(--mute)}
+.trend-list{display:grid}
+.trend-row{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:20px 0;border-bottom:1px solid #ece2da}
+.trend-copy{min-width:0}.trend-copy h2{font:600 19px var(--ts-disp);letter-spacing:-.02em;overflow-wrap:anywhere}
+.trend-meta{display:flex;align-items:center;gap:9px;margin-top:7px;color:var(--mute);font-size:12px}
+.trend-copy p{margin:7px 0 0;color:var(--mute);font-size:13px;line-height:1.5}
+.trend-score{display:grid;justify-items:end;min-width:42px;color:var(--mute);font-size:11px}.trend-score strong{color:var(--ink);font:600 23px var(--ts-disp)}
+.trends-empty,.ideas-empty{padding:32px 0;color:var(--mute)}
+.ideas-preview-head h2{font:600 17px var(--ts-disp)}
+.ideas-topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.ideas-topic{min-width:0;min-height:150px;padding:18px 20px;border-radius:18px;background:#fffdfb;box-shadow:0 1px 2px #3a1d0a0d,0 15px 30px -24px #3a1d0a59;display:flex;flex-direction:column;gap:9px}
+.ideas-topic>span{font-size:12px;color:#bd5a34}.ideas-topic strong{font:600 19px var(--ts-disp);overflow-wrap:anywhere}.ideas-topic small{font-size:12px;line-height:1.45;color:var(--mute)}
+@media(max-width:760px){.board-days{column-gap:0}.tile strong{font-size:13px}.trend-row{padding:18px 0}.ideas-topics{grid-template-columns:1fr}}
+
+.steer-info{position:relative;flex:none}
+.steer-info-button{width:24px;height:24px;border:1px solid #d8cbc1;border-radius:50%;background:transparent;color:#8a7970;font:600 13px var(--ts-sans);cursor:help}
+.steer-info-button:hover,.steer-info-button:focus-visible{color:#c65328;border-color:#e28561;outline:none}
+.steer-tooltip{position:absolute;right:-72px;bottom:calc(100% + 14px);width:min(310px,80vw);padding:13px 15px;border:1px solid #eee3d9;border-radius:13px;background:#fffdfb;box-shadow:0 12px 32px #3a1d0a24;color:#51433b;font-size:12px;line-height:1.5;opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .18s,transform .18s,visibility .18s;pointer-events:none}
+.steer-tooltip.visible{opacity:1;visibility:visible;transform:translateY(0)}
+.mode-menu button span{display:flex;align-items:center;gap:7px}.mode-menu button small{color:#aa978a;font-size:10px;font-weight:500}
+.mode-menu{width:190px}
+@media(prefers-reduced-motion:reduce){.steer-tooltip{transition:none}}

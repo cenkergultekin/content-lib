@@ -37,6 +37,7 @@ export type QueueItem = {
 export type SocialAccount = {
   id: string; brandId: string; userId: string; platform: "instagram" | "tiktok"; platformUserId: string; username: string; accountType: string;
   picture?: string; tokenEnc: string | null; scopes: string[]; tokenExpiresAt: string | null; tokenIssuedAt: string | null;
+  instagramBusiness?: { businessId: string; configId: string };
   refreshEnc?: string | null; refreshExpiresAt?: string | null; // TikTok: rotating refresh token
   likes?: number | null; views7d?: number | null; reach7d?: number | null; profileViews7d?: number | null;
   status: "connected" | "reconnect_required" | "disconnected"; autoPublish: boolean; test?: boolean;

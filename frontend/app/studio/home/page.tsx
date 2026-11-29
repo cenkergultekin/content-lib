@@ -79,7 +79,7 @@ function BrandHome({ me }: { me: Me }) {
             {t.videoId ? <video muted loop playsInline preload="metadata" src={`/api/studio/videos/${t.videoId}/file`} /> : <i className="proof-art" aria-hidden="true" />}
             <span className={"tile-status ts-" + t.status}>{t.status === "making" && <span className="spin" />}{t.label}</span>
           </div>
-          <strong>{t.title}</strong>
+          <strong title={t.title}>{t.title}</strong>
         </button>)}</div>
     </section>)}</div> : <div className="board-empty"><p>{filter === "all" ? "New videos show up here as they are made." : "Nothing here right now."}</p>
       {filter === "all" && <Link className="btn" href="/studio/ideas">Pick an idea</Link>}</div>}
@@ -100,7 +100,7 @@ function BrandHome({ me }: { me: Me }) {
           <div className="mom">{t.views != null ? num(t.views) : "–"}<small>views</small></div></div>)}</div>
           : <p className="note" style={{ marginTop: 10 }}>No published posts yet.</p>}</div>
     </div>}
-    <Steer brand={b} onModeChange={(brand) => setD((current) => current ? { ...current, brand } : current)} />
+    <Steer />
     {sel && <Review t={sel} say={say} onClose={() => setOpen(null)}
       onDone={async (msg, next) => { say(msg); await load(); setOpen(next ? queueNext(sel.key) : null); }} />}
     {instagramError && <InstagramConnectionError result={instagramError} onClose={() => setInstagramError(null)} />}
@@ -119,7 +119,7 @@ function boardTiles(vids: Video[], queue: QueueItem[]): Tile[] {
     const day = at ? dayName(at) : q.when.replace(/\s+\d{1,2}:\d{2}$/, "");
     const time = at ? at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : q.when.match(/\d{1,2}:\d{2}$/)?.[0] ?? "";
     return { key: "q" + q.id, title: q.title, href: "/studio/queue", videoId: q.videoId, status: q.status,
-      label: q.status === "wait" ? "Needs OK" : q.status === "live" ? (time ? "Posted " + time : "Posted") : q.posting ? "Posting" : time || "Scheduled",
+      label: q.status === "wait" ? "To review" : q.status === "live" ? (time ? "Posted " + time : "Posted") : q.posting ? "Posting" : time || "Scheduled",
       day, sort: at ? at.getTime() : Date.now(), post: q };
   });
   // Upcoming days first (soonest on top), past days after them (most recent first).
@@ -190,37 +190,43 @@ function dayName(d: Date) {
   return diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : diff === -1 ? "Yesterday" : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 }
 
-// Changes to the posting mode use the same setting as the setup and settings screens.
-function Steer({ brand, onModeChange }: { brand: Brand; onModeChange: (brand: Brand) => void }) {
-  const [text, setText] = useState(""), [busy, setBusy] = useState(false), [saving, setSaving] = useState(false), [modeOpen, setModeOpen] = useState(false), [msg, setMsg] = useState("");
-  async function changeMode(next: Brand["pmode"]) {
-    setSaving(true); setMsg("");
-    try { const result = await api<{ brand: Brand }>("/brand", { ...brand, pmode: next }); onModeChange(result.brand); }
-    catch (e) { setMsg((e as Error).message); }
-    finally { setSaving(false); }
-  }
+// Prompt mode is independent from the scheduled publishing setting.
+function Steer() {
+  const [text, setText] = useState(""), [busy, setBusy] = useState(false), [modeOpen, setModeOpen] = useState(false), [msg, setMsg] = useState("");
+  const [mode, setMode] = useState<Brand["pmode"]>("safe"), [confirmDanger, setConfirmDanger] = useState(false), [showInfo, setShowInfo] = useState(false);
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (!text.trim()) { setMsg("Write what should change first."); return; }
     setBusy(true); setMsg("");
-    try { await api("/steer", { text }); setText(""); setMsg("Got it. The changes show up below for your OK."); }
+    try { await api("/steer", { text, mode }); setText(""); setMsg("Got it. The changes show up below for your OK."); }
     catch { setMsg("Steering isn't connected yet."); }
     finally { setBusy(false); }
   }
-  return <form className="steer" onSubmit={send}>
+  return <><form className="steer" onSubmit={send}>
 
     <input aria-label="Steer upcoming videos" placeholder="More cat stories this week, skip football" value={text} onChange={(e) => { setText(e.target.value); setMsg(""); }} />
+    <div className="steer-info" onMouseEnter={() => setShowInfo(true)} onMouseLeave={() => setShowInfo(false)}>
+      <button type="button" className="steer-info-button" aria-label="About prompt generation" aria-describedby="prompt-info" aria-expanded={showInfo} onFocus={() => setShowInfo(true)} onBlur={() => setShowInfo(false)} onClick={() => setShowInfo(true)}>i</button>
+      <div id="prompt-info" role="tooltip" className={"steer-tooltip" + (showInfo ? " visible" : "")}>Prompt videos are separate from your schedule. Safe videos will post after your approval; Dangerously will post automatically. Prompt generation is not connected yet.</div>
+    </div>
     <div className="steer-mode" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setModeOpen(false); }} onKeyDown={(e) => { if (e.key === "Escape") { setModeOpen(false); e.currentTarget.querySelector<HTMLButtonElement>(".mode-trigger")?.focus(); } }}>
-      <button type="button" className="mode-trigger" aria-label="Posting mode" aria-haspopup="true" aria-expanded={modeOpen} disabled={saving} onClick={() => setModeOpen(!modeOpen)}>
-        {({ safe: "Safe", medium: "Medium", danger: "Dangerously" } as const)[brand.pmode]}<svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      <button type="button" className="mode-trigger" aria-label="Posting mode" aria-haspopup="true" aria-expanded={modeOpen} onClick={() => setModeOpen(!modeOpen)}>
+        {({ safe: "Safe", medium: "Medium", danger: "Dangerously" } as const)[mode]}<svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
       {modeOpen && <div className="mode-menu" role="group" aria-label="Posting mode">
-        {([ ["safe", "Safe"], ["medium", "Medium"], ["danger", "Dangerously"] ] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={brand.pmode === value} onClick={() => { setModeOpen(false); if (value !== brand.pmode) changeMode(value); }}><span>{label}</span>{brand.pmode === value && <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m3.5 8 3 3 6-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>}</button>)}
+        {([ ["safe", "Safe"], ["medium", "Medium"], ["danger", "Dangerously"] ] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={mode === value} onClick={() => { setModeOpen(false); if (value === "danger" && mode !== "danger") setConfirmDanger(true); else setMode(value); }}><span>{label}{value === "safe" && <small>Recommended</small>}</span>{mode === value && <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m3.5 8 3 3 6-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>}</button>)}
       </div>}
     </div>
     <button className="btn heat" aria-label="Steer upcoming videos" disabled={busy}>{busy ? <span className="spin" /> : <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /></svg>}</button>
     {msg && <p className="steer-msg" role="status">{msg}</p>}
-  </form>;
+  </form>
+    {confirmDanger && <Modal label="Confirm Dangerously mode" onClose={() => setConfirmDanger(false)}>
+      <h2>Use Dangerously?</h2>
+      <p>Videos made in this mode will be posted automatically without your approval.</p>
+      <p className="note">Prompt generation is not connected yet.</p>
+      <div className="acts"><button type="button" className="btn ghost" onClick={() => setConfirmDanger(false)}>Cancel</button><button type="button" className="btn heat" onClick={() => { setMode("danger"); setConfirmDanger(false); }}>Use Dangerously</button></div>
+    </Modal>}
+  </>;
 }
 
 function Kpi({ k, l, sub }: { k: string; l: string; sub?: string }) {

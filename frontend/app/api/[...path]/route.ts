@@ -12,7 +12,6 @@ async function proxy(request: Request) {
     }
   }
 
-  const target = backendUrl(url.pathname + url.search);
   const instagramCallback = url.pathname === "/api/integrations/instagram/callback";
   const instagramConnect = url.pathname === "/api/integrations/instagram/connect";
   const instagramFailure = () => {
@@ -25,8 +24,9 @@ async function proxy(request: Request) {
     const value = request.headers.get(key);
     if (value) headers.set(key, value);
   }
-  if (origin) headers.set("origin", target.origin);
   try {
+    const target = backendUrl(url.pathname + url.search);
+    if (origin) headers.set("origin", target.origin);
     const options: RequestInit & { duplex: "half" } = { method: request.method, headers, body: request.body,
       cache: "no-store", redirect: "manual", duplex: "half", signal: request.signal };
     const upstream = await fetch(target, options);

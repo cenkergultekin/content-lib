@@ -11,7 +11,7 @@ import { FAKE, STUDIO_MODEL, cleanBrief, formatOptions, mascotName, runStage, st
 import type { BrandStyle, PromptPackage } from "../../lib/prompt-agent";
 import { anahtar } from "../../lib/env";
 import { altyaziVar } from "../../lib/kurgu";
-import { refreshCounts } from "../social/route";
+import { canAccessSocialAccount, refreshCounts } from "../social/route";
 import { INSIGHTS_SCOPE, reelInsights, unseal, FAKE_IG } from "../../lib/instagram";
 import { FAKE_TT, ttVideos } from "../../lib/tiktok";
 import { TRENDS_DIR } from "../../config.mjs";
@@ -82,7 +82,7 @@ export async function studio(request: Request, path: string): Promise<Response> 
   if (route === "GET /stats") {
     const brand = brandOf(u, new URL(request.url).searchParams.get("id"));
     if (!brand) return json({ error: "No brand." }, 404);
-    const accounts = d.social.filter((a) => a.brandId === brand.id && a.status !== "disconnected");
+    const accounts = d.social.filter((a) => a.brandId === brand.id && a.status !== "disconnected" && canAccessSocialAccount(u, a));
     for (const a of accounts) await refreshCounts(a);
     const jobs = d.publishJobs.filter((j) => j.brandId === brand.id && j.status === "published");
     const canSee = (a: (typeof accounts)[number]) => a.status === "connected" && (a.platform === "tiktok" ? a.scopes.includes("video.list") : a.scopes.includes(INSIGHTS_SCOPE));

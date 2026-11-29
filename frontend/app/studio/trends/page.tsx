@@ -1,19 +1,20 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, type Topic } from "../lib";
-import { Shell, TopicRow } from "../ui";
+import { Shell, Stage } from "../ui";
 
 type T = { available: boolean; generatedAt: string | null; topics: Topic[]; byStage: Record<string, number> | null; mine?: boolean };
 export default function Trends() {
-  const [t, setT] = useState<T | null>(null), [cat, setCat] = useState("All");
-  useEffect(() => { api<T>("/trends").then(setT); }, []);
-  return <Shell title="Trends">{() => !t ? <span className="spin dark" /> : !t.available ?
-    <div className="empty">No trend data on this computer yet. Run <code>npm run trends:topic-pilot</code>, then cleanup and momentum.</div> : <>
-      <div className="row" style={{ flexWrap: "wrap", marginBottom: 14 }}>
-        <div className="niches">{["All", ...new Set(t.topics.map((x) => x.category))].map((c) => <button key={c} className={"chip" + (cat === c ? " on" : "")} onClick={() => setCat(c)}>{c}</button>)}</div>
-        {t.generatedAt && <span className="note" style={{ marginLeft: "auto" }}>Data from {new Date(t.generatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</span>}
-      </div>
-      {t.byStage && <div className="kpis">{["emerging", "rising", "peaking", "declining"].map((s) => <div key={s} className="step"><div className="k">{t.byStage![s] ?? 0}</div><div className="l">{s} topics (all markets)</div></div>)}</div>}
-      <div className="card"><div className="list">{t.topics.filter((x) => cat === "All" || x.category === cat).map((x) => <TopicRow key={x.id} t={x} />)}</div></div>
-    </>}</Shell>;
+  const [t, setT] = useState<T | null>(null), [cat, setCat] = useState("All"), [error, setError] = useState("");
+  useEffect(() => { api<T>("/trends").then(setT).catch((e) => setError((e as Error).message)); }, []);
+  const topics = t?.topics.filter((x) => cat === "All" || x.category === cat) ?? [];
+  return <Shell title="Trends">{() => error ? <p className="err">{error}</p> : !t ? <span className="spin dark" /> : !t.available ?
+    <div className="trends-empty">Trend data is unavailable.</div> : <div className="trends-view">
+      <div className="trends-toolbar"><div className="niches">{["All", ...new Set(t.topics.map((x) => x.category))].map((c) => <button key={c} className={"chip" + (cat === c ? " on" : "")} aria-pressed={cat === c} onClick={() => setCat(c)}>{c}</button>)}</div>
+        {t.generatedAt && <span className="trends-date">Observed {new Date(t.generatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</span>}</div>
+      {topics.length ? <div className="trend-list">{topics.map((x) => <article key={x.id} className="trend-row">
+        <div className="trend-copy"><h2>{x.name}</h2><div className="trend-meta"><Stage s={x.stage} /><span>{x.category}</span>{x.markets.length > 0 && <span>{x.markets.join(", ")}</span>}</div>{x.why && <p>{x.why}</p>}</div>
+        <div className="trend-score"><strong>{x.score}</strong><span>heat</span></div>
+      </article>)}</div> : <div className="trends-empty">No matching trends yet.</div>}
+    </div>}</Shell>;
 }
