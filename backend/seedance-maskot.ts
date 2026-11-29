@@ -28,7 +28,7 @@ Shot 1: aerial push-in over a neon coastal city at sunset, palm trees, heat haze
 Shot 2: a dim interview room, Flash sits under a hanging lamp in an orange jumpsuit, an officer's voice off-screen asks "Do you know why you're here?", Flash shrugs: "Bad luck, I guess."
 Shot 3: fast montage: Flash driving a pink convertible down a neon highway at night, flamingos on a beach, a speedboat jumping a wave, a crowded beach party.
 Shot 4: Flash in sunglasses walks toward camera on a boardwalk as fireworks burst over the marina.
-Shot 5: black screen, a bold title in a pink-to-orange sunset gradient: "fal VI".
+Shot 5: black screen, a bold title in a pink-to-orange sunset gradient with exactly five letters: the lowercase word "fal", a wide space, then the Roman numeral "VI". Nothing else, no other letters.
 Retro synth pop soundtrack, ambient city sound.`,
 };
 

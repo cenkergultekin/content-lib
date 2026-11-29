@@ -18,9 +18,14 @@ const extra = ["vid_bccc9bf37f77", "vid_8e424b13dc60", "vid_7e92b20531c3", "vid_
     silent: Boolean(v.silent), usd: +((v.estUsd ?? 0) + 0.05).toFixed(2), sourceVideoId: id }] : [];
 });
 
+// Seedance 2.0 mascot videos (seedance-maskot.ts); usd from tokens: w*h*24fps*s/1024 at $0.014 per 1000.
+const seedance = [{ dir: "2026-11-29-05-55-dance-480p", title: "Flash dances", template: "Dance", usd: 1.41 }].map((s) => ({
+  src: path.join(BACKEND_ROOT, "ciktilar", "seedance", s.dir, "video.mp4"), title: s.title, template: s.template, silent: false, usd: s.usd, sourceVideoId: undefined as string | undefined }));
+
 const rows = [
   ...LIBRARY_ITEMS.map(([dir, title, template, silent]) => ({ src: itemFile(dir), title, template, silent: Boolean(silent), usd: itemUsd(dir), sourceVideoId: undefined as string | undefined })),
   ...extra,
+  ...seedance,
 ].filter((r) => existsSync(r.src));
 const out = rows.map((r, i) => {
   const name = `${String(i + 1).padStart(2, "0")}-${r.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.mp4`;
