@@ -58,10 +58,16 @@ Reply with the Python code only, in one \`\`\`python block.`;
 type Call = { metin: string; model: string; kullanim: { prompt_tokens?: number; completion_tokens?: number; cost?: number } };
 let spent = 0;
 async function ask(user: string, step: string): Promise<string> {
-  const r: Call = await yazDetay(SYSTEM, user, { model, effort: model.includes("haiku") ? "off" : "low", maxTokens: model.includes("haiku") ? 14000 : 32000 });
+  const opts = (m: string) => ({ model: m, effort: m.includes("haiku") ? "off" : "low", maxTokens: m.includes("haiku") ? 14000 : 32000 });
+  // Opus falls back to Sonnet on any error (Cenker, 2026-11-29).
+  const r: Call = await yazDetay(SYSTEM, user, opts(model)).catch((e) => {
+    if (!model.includes("opus")) throw e;
+    console.log("opus failed, falling back to sonnet:", (e as Error).message.slice(0, 120));
+    return yazDetay(SYSTEM, user, opts(MODELS.sonnet));
+  });
   const usd = r.kullanim.cost ?? 0;
   spent += usd;
-  appendFileSync(COST_LOG, JSON.stringify({ at: new Date().toISOString(), idea, model, step, in: r.kullanim.prompt_tokens, out: r.kullanim.completion_tokens, usd }) + "\n");
+  appendFileSync(COST_LOG, JSON.stringify({ at: new Date().toISOString(), idea, model: r.model, step, in: r.kullanim.prompt_tokens, out: r.kullanim.completion_tokens, usd }) + "\n");
   console.log(`${step}: ${model} ${r.kullanim.prompt_tokens}+${r.kullanim.completion_tokens} tok $${usd.toFixed(4)}`);
   const m = r.metin.match(/```python\s*([\s\S]*?)(```|$)/);
   if (!r.metin.trim()) throw new Error("The model returned no code.");
