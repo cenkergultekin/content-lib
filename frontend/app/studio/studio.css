@@ -459,7 +459,6 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 .entry-demo .btn{width:100%}
 .entry-admin{font-size:13px;color:var(--mute);font-weight:500}
 @media(prefers-reduced-motion:reduce){.reel-col{animation:none}}
-@media(max-width:860px){.entry{grid-template-columns:1fr}.studio .reel-copy .tsmark{display:flex}.reel-wall{position:relative;height:44vh}.reel-cols{grid-template-columns:repeat(3,minmax(0,1fr))}.reel-copy h1{font-size:32px}.reel-copy p{display:none}}
 
 /* Right side: light thermal haze (one warm hue) drifting slowly around the form. */
 .entry-side{position:relative;overflow:hidden;display:grid;background:#fbf8f4;min-height:100vh}
@@ -492,7 +491,6 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 .entry-side .btn.ghost:hover{background:#fff}
 .entry-side .entry-swap{text-align:center;color:#7a6e66}
 .entry-side .entry-demo{justify-items:center;border-top-color:#2a211c14}
-@media(max-width:860px){.entry-side{min-height:auto}.studio .entry-side .entry-form{max-width:none;padding:32px 24px 40px}.ga{width:120%;left:-10%}.gb{width:90%}}
 
 /* No heading: the fields sit on their own rhythm; the video wall ends on a slant that follows the tilted columns. */
 .entry{background:#fbf8f4}
@@ -502,9 +500,6 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 .entry-side .entry-demo{margin-top:10px;padding-top:20px}
 @media(min-width:861px){
   .reel-wall{z-index:1;margin-right:-4.6vw;clip-path:polygon(0 0,calc(100% - 4.6vw) 0,100% 100%,0 100%)}
-}
-@media(max-width:860px){
-  .reel-wall{clip-path:polygon(0 0,100% 0,100% calc(100% - 26px),0 100%)}
 }
 .reel-copy{justify-content:flex-end}
 .entry-mark{display:flex;align-items:center;gap:12px;font-size:30px;letter-spacing:-.03em;margin-bottom:14px}
@@ -535,6 +530,36 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 .demo-bar-label svg{width:20px;height:20px;color:#9ff3ff}
 .demo-bar{justify-content:center}
 .demo-bar-label{gap:0}
+
+@media(max-width:860px){
+  .entry{min-height:100svh;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+  .reel-wall{
+    position:relative;
+    height:clamp(136px,26svh,232px);
+    clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),0 100%);
+  }
+  .reel-cols{gap:8px}
+  .reel-copy{
+    padding:18px clamp(20px,5vw,40px) 28px;
+    background:linear-gradient(180deg,#1211101a 12%,#121110cc 78%,#121110 100%);
+  }
+  .reel-copy h1{font-size:clamp(24px,4vw,34px);max-width:18ch}
+  .reel-copy p{display:none}
+  .entry-side{min-height:0;align-content:start}
+  .entry-side .entry-form{
+    max-width:480px;
+    gap:14px;
+    margin:0 auto;
+    padding:clamp(20px,4svh,36px) clamp(20px,5vw,32px) max(24px,env(safe-area-inset-bottom));
+  }
+  .studio .entry-mark{font-size:clamp(26px,4vw,34px);gap:10px;margin-bottom:8px}
+  .entry-mark img{width:36px;height:36px}
+  .entry-side .ofield{gap:5px}
+  .entry-side .ofield input,.entry-side .btn.heat,.entry-side .demo-bar{min-height:48px}
+  .entry-side .entry-form .btn.heat,.entry-side .entry-demo{margin-top:0}
+  .entry-side .entry-demo{padding-top:0}
+  .entry-side .ga{inset:-18% -28% 38% -10%;opacity:.82}
+}
 
 /* Setup steps in the sign-in language: warm white, orange airbrush, fields and buttons with depth. */
 .onb{background:#fbf8f4;position:relative;isolation:isolate}
