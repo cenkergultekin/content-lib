@@ -7,7 +7,7 @@ import { Readable } from "node:stream";
 import { ACCOUNTS, ANIMALS, CATEGORIES, CLASSIC_TOPICS, DB_PATH, cleanBrand, db, formats, login, logout, newId, nextSlot, publicUser, save,
   sessionUser, signup, suggestIdeas, topicsFor, type Brand, type Idea, type QueueItem, type User, type Video } from "../../lib/studio";
 import { MASCOT_USD, approveMascot, createMascot, mascotImage, mascotSheet, saveUpload, sheetForExisting } from "../../lib/mascot";
-import { FAKE, STUDIO_MODEL, cleanBrief, formatOptions, mascotName, runStage, stageCost, storyboardFile, suggestMascots, videoFile,
+import { FAKE, STUDIO_MODEL, characterFiles, cleanBrief, formatOptions, mascotName, runStage, stageCost, storyboardFile, suggestMascots, videoFile,
   writeEstimate, writeScript, type Stage } from "../../lib/studio-make";
 import type { BrandStyle, PromptPackage } from "../../lib/prompt-agent";
 import { anahtar } from "../../lib/env";
@@ -299,7 +299,9 @@ export async function studio(request: Request, path: string): Promise<Response> 
       const pkg = idea.pkg as PromptPackage | undefined;
       if (idea.status !== "written" || !pkg) { ACTIVE.delete(v.id); v.status = "failed"; v.error = idea.error || "The script could not be written."; await save(); return; }
       Object.assign(v, { title: pkg.idea?.title || v.title, postText: pkg.post_text ?? "", estUsd: stageCost(pkg, "render", false), renderUsd: stageCost(pkg, "render", false), step: "queued" });
-      startStage(v, pkg, "render", async () => { if (v.status === "ready" && mode === "danger") await postPromptVideo(v); });
+      // Safe: characters first, the brand approves them, then the clip. Medium and Dangerously go straight to the video.
+      if (mode === "safe") { v.stage = "characters"; startStage(v, pkg, "characters"); }
+      else startStage(v, pkg, "render", async () => { if (v.status === "ready" && mode === "danger") await postPromptVideo(v); });
     })();
     return json({ video: v, plan });
   }
@@ -309,8 +311,15 @@ export async function studio(request: Request, path: string): Promise<Response> 
     const list = d.videos.filter((v) => u.role === "admin" || v.brandId === u.brandId);
     for (const v of list) if (v.status === "making" && !ACTIVE.has(v.id)) recover(v);
     return json({ videos: list.map((v) => ({ ...v, file: undefined, hasFile: Boolean(v.file && existsSync(v.file)),
-      hasStoryboard: existsSync(storyboardFile(v.id)),
+      hasStoryboard: existsSync(storyboardFile(v.id)), characters: v.stage === "characters" || v.prompt ? characterFiles(v.id).length : 0,
       brand: d.brands.find((b) => b.id === v.brandId)?.name ?? "" })) });
+  }
+  const chM = route.match(/^GET \/videos\/(vid_[a-f0-9]+)\/character\/([1-4])$/);
+  if (chM) {
+    const v = d.videos.find((x) => x.id === chM[1] && (u.role === "admin" || x.brandId === u.brandId));
+    const f = v ? characterFiles(v.id)[Number(chM[2]) - 1] : undefined;
+    if (!f) return json({ error: "No picture." }, 404);
+    return new Response(new Uint8Array(await readFile(f)), { headers: { "content-type": "image/png", "cache-control": "private, no-store" } });
   }
   const vidAct = route.match(/^(GET|POST) \/videos\/(vid_[a-f0-9]+)\/(file|storyboard|render|approve|discard)$/);
   if (vidAct) {
@@ -395,6 +404,7 @@ function startStage(v: Video, pkg: PromptPackage, stage: Stage, after?: () => vo
     return runStage(pkg, v.id, stage, (step) => { v.step = step; void save(); }, b ? { name: mascotName(b), file: mascotImage(b), sheet: mascotSheet(b) } : null); })
     .then((r) => {
       if (stage === "storyboard") { v.status = "review"; v.hasStoryboard = true; v.step = "review"; }
+      else if (stage === "characters") { v.status = "review"; v.step = "characters"; }
       else { v.status = "ready"; v.file = videoFile(v.id); v.routes = r.routes; v.step = "done"; }
     })
     .catch((e) => { console.error("studio video", v.id, (e as Error).message); v.status = "failed"; v.error = (e as Error).message.slice(0, 300); })
@@ -404,6 +414,7 @@ function startStage(v: Video, pkg: PromptPackage, stage: Stage, after?: () => vo
 function recover(v: Video) {
   if (v.stage === "render" && existsSync(videoFile(v.id))) { v.status = "ready"; v.file = videoFile(v.id); }
   else if (v.stage === "storyboard" && existsSync(storyboardFile(v.id))) v.status = "review";
+  else if (v.stage === "characters" && characterFiles(v.id).length) v.status = "review";
   else { v.status = "failed"; v.error = "The server restarted while this was being made. Remove it and try again."; }
   void save();
 }

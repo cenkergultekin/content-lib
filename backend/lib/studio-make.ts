@@ -142,7 +142,9 @@ export async function writeScript(topic: Topic, formatId: string, b: Brand, styl
 // Stage "storyboard": character sheets + one still per shot, for a person to OK (no video model call).
 // Stage "render": the clip call(s) on the package's route (Omni falls back to FLUX on any error), then captions.
 // Satire-only topics always get a storyboard first; uret-plan refuses to render them without the OK.
-export type Stage = "storyboard" | "render";
+export type Stage = "storyboard" | "render" | "characters";
+// Character pictures made in the characters stage, for the brand to approve before the paid clip.
+export const characterFiles = (videoId: string) => [1, 2, 3, 4].map((n) => path.join(jobDir(videoId), `karakter-${n}-on.png`)).filter((f) => existsSync(f));
 export const jobDir = (videoId: string) => path.join(BACKEND_ROOT, "ciktilar", "uretim", `studio-${videoId}`);
 export const storyboardFile = (videoId: string) => path.join(jobDir(videoId), "storyboard.jpg");
 export const videoFile = (videoId: string) => path.join(jobDir(videoId), "sonuc.mp4");
@@ -173,13 +175,13 @@ export async function runStage(pkg: PromptPackage, videoId: string, stage: Stage
   writeFileSync(file, JSON.stringify(pkg, null, 2));
   if (FAKE) return fakeStage(pkg, videoId, stage, onStep);
   if (pkg.status !== "ok" || !pkg.clip?.prompt) throw new Error("This script can't be made into a video.");
-  onStep(stage === "storyboard" ? "storyboard" : "clip");
+  onStep(stage === "render" ? "clip" : stage);
   const tsx = createRequire(import.meta.url).resolve("tsx/cli");
   const log = path.join(jobDir(videoId), "uretim.log");
   mkdirSync(jobDir(videoId), { recursive: true });
   await new Promise<void>((done, fail) => {
     const child = spawn(process.execPath, [tsx, path.join(BACKEND_ROOT, "uret-plan.ts"), file, "--maliyet-atla",
-      stage === "storyboard" ? "--storyboard" : "--onaylandi", ...mascotArgs(pkg, mascot)], { cwd: BACKEND_ROOT, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+      stage === "storyboard" ? "--storyboard" : stage === "characters" ? "--yalniz-karakter" : "--onaylandi", ...mascotArgs(pkg, mascot)], { cwd: BACKEND_ROOT, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     let out = "";
     const keep = (c: Buffer) => {
       out += c.toString();
@@ -194,10 +196,11 @@ export async function runStage(pkg: PromptPackage, videoId: string, stage: Stage
       appendFileSync(log, `--- ${stage} ${new Date().toISOString()} (exit ${code})\n${out}\n`);
       if (code === 0) return done();
       const last = out.split("\n").map((l) => l.trim()).filter((l) => /error|hata|reddedildi|tamamlayamadı|failed/i.test(l)).pop();
-      fail(new Error(`fal could not finish the ${stage === "storyboard" ? "storyboard" : "video"}${last ? ": " + last.slice(0, 260) : "."}`));
+      fail(new Error(`fal could not finish the ${stage === "render" ? "video" : stage}${last ? ": " + last.slice(0, 260) : "."}`));
     });
   });
   if (stage === "storyboard" && !existsSync(storyboardFile(videoId))) throw new Error("No storyboard was written.");
+  if (stage === "characters" && !characterFiles(videoId).length) throw new Error("No character pictures were written.");
   if (stage === "render" && !existsSync(videoFile(videoId))) throw new Error("No video file was written.");
   const routesFile = path.join(jobDir(videoId), "klip-rotalari.json");
   return { routes: stage === "render" && existsSync(routesFile) ? JSON.parse(readFileSync(routesFile, "utf-8")) : undefined };

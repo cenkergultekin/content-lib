@@ -112,7 +112,7 @@ function BrandHome({ me }: { me: Me }) {
 function boardTiles(vids: Video[], queue: QueueItem[]): Tile[] {
   const making: Tile[] = vids.filter((v) => v.status !== "approved").map((v) => ({
     key: "v" + v.id, title: v.title, href: "/studio/videos", videoId: v.hasFile ? v.id : undefined, status: v.status as Tile["status"],
-    label: v.status === "making" ? "Making" : v.status === "review" ? "Storyboard" : v.status === "ready" ? "Ready" : "Failed",
+    label: v.status === "making" ? (v.stage === "characters" ? "Characters" : v.step === "writing" ? "Writing" : "Making") : v.status === "review" ? (v.stage === "characters" ? "Approve characters" : "Storyboard") : v.status === "ready" ? "Ready" : "Failed",
     day: "In production", sort: -Date.parse(v.createdAt), video: v }));
   const posts: Tile[] = queue.map((q) => {
     const at = q.at ? new Date(q.at) : whenDate(q.when);
@@ -142,8 +142,10 @@ function Review({ t, say, onClose, onDone }: { t: Tile; say: (m: string) => void
     <button type="button" className="review-close" aria-label="Close" onClick={onClose}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
     <div className="review-media">
       {t.videoId ? <video key={t.videoId} src={`/api/studio/videos/${t.videoId}/file`} controls autoPlay muted playsInline loop />
+        : v?.status === "review" && v.stage === "characters" && v.characters ? <div className="review-chars">{Array.from({ length: v.characters }, (_, i) =>
+          <img key={i} src={`/api/studio/videos/${v.id}/character/${i + 1}`} alt={`Character ${i + 1}`} />)}</div>
         : v?.hasStoryboard ? <img src={`/api/studio/videos/${v.id}/storyboard`} alt="Storyboard" />
-        : v?.status === "making" ? <div className="review-wait"><span className="spin" />Making the video</div> : <i className="proof-art" aria-hidden="true" />}
+        : v?.status === "making" ? <div className="review-wait"><span className="spin" />{v.step === "writing" ? "Writing the script" : v.stage === "characters" ? "Drawing the characters" : "Making the video"}</div> : <i className="proof-art" aria-hidden="true" />}
     </div>
     <div className="review-body">
       <span className={"tile-status ts-" + t.status}>{t.label}</span>
@@ -166,7 +168,11 @@ function Review({ t, say, onClose, onDone }: { t: Tile; say: (m: string) => void
             return r.posted ? "Posting now" : r.needsOk ? `In the queue for ${r.when}` : `Scheduled for ${r.when}`; }, true)}>{v.prompt ? "Approve and post" : "Approve"}</button>
           <button className="btn ghost" disabled={busy} onClick={() => run(async () => { await api(`/videos/${v.id}/discard`, {}); return "Discarded"; }, true)}>Discard</button>
         </>}
-        {v?.status === "review" && <Link className="btn heat" href="/studio/videos">Check the storyboard</Link>}
+        {v?.status === "review" && v.stage === "characters" && <>
+          <button className="btn heat" disabled={busy} onClick={() => run(async () => { await api(`/videos/${v.id}/render`, { confirm: true }); return "Making the video"; })}>Approve characters</button>
+          <button className="btn ghost" disabled={busy} onClick={() => run(async () => { await api(`/videos/${v.id}/discard`, {}); return "Discarded"; })}>Discard</button>
+        </>}
+        {v?.status === "review" && v.stage !== "characters" && <Link className="btn heat" href="/studio/videos">Check the storyboard</Link>}
         {v?.status === "failed" && <button className="btn ghost" disabled={busy} onClick={() => run(async () => { await api(`/videos/${v.id}/discard`, {}); return "Removed"; })}>Remove</button>}
         {q?.permalink && <a className="btn ghost" href={q.permalink} target="_blank" rel="noreferrer">See the post</a>}
       </div>

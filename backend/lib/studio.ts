@@ -62,7 +62,7 @@ export type Idea = {
 export type Video = {
   id: string; brandId: string; ideaId: string; title: string; status: "making" | "review" | "ready" | "failed" | "approved";
   // stage: what the running/last job does. "storyboard" = character sheets + one still per shot for the OK, "render" = the video.
-  stage?: "storyboard" | "render"; step: string; error?: string; estUsd: number; storyboardUsd?: number; renderUsd?: number;
+  stage?: "storyboard" | "render" | "characters"; step: string; error?: string; estUsd: number; storyboardUsd?: number; renderUsd?: number;
   hasStoryboard?: boolean; routes?: string[]; file?: string; auto?: boolean; postText: string; satire: boolean; account: string; createdAt: string;
   // Made from the prompt bar: outside the schedule, approve posts it now (danger posts it without the OK).
   prompt?: { text: string; mode: "safe" | "medium" | "danger"; template: string; needsText: boolean; logo: boolean; why: string; planUsd: number | null; planModel: string };
