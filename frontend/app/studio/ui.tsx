@@ -49,11 +49,12 @@ export function StudioFrame({ children }: { children: React.ReactNode }) {
     if (me?.user.role === "brand" && me.brand && !me.brand.setupDone && path !== "/studio/setup") router.replace("/studio/setup");
   }, [me, path, router]);
   if (standalone) return <>{children}</>;
-  if (!me) return <div className="empty" style={{ margin: 40 }}><span className="spin dark" /> Loading…</div>;
+  if (!me) return <div className="app-loading" role="status" aria-label="Loading"><span className="spin dark" /></div>;
   const nav = me.user.role === "admin" ? ADMIN_NAV : BRAND_NAV;
   return <StudioContext.Provider value={me}>
     {test && <div className="testbar">Test mode: no AI or fal calls, scripts and videos are placeholders. Nothing is spent.</div>}
-    <div className="app">
+    <div className={me.user.role === "brand" ? "app warm" : "app"}>
+      {me.user.role === "brand" && <div className="aura app-aura" aria-hidden="true"><i className="glow ga" /><i className="aura-grain" /></div>}
       <nav className={me.user.role === "brand" ? "rail brand-rail" : "rail"} aria-label="Screens">
         <div className="tsmark"><img src="/contenthub-icon.svg" alt="ContentHub" /><span>ContentHub</span></div>
         {nav.map(([href, label]) => {
@@ -64,7 +65,7 @@ export function StudioFrame({ children }: { children: React.ReactNode }) {
         })}
         <div className="who">
           {me.user.role === "brand"
-            ? <span className="avatar" title={`${me.brand?.name ?? "Brand"}, ${me.user.email}`}>{(me.brand?.name ?? "B").slice(0, 1).toUpperCase()}</span>
+            ? <span className="avatar" title={`${me.brand?.name ?? "Brand"}, ${me.user.email}`}>{me.brand?.logo ? <img src={me.brand.logo} alt="" /> : (me.brand?.name ?? "B").slice(0, 1).toUpperCase()}</span>
             : <><span><b>Admin</b></span><span>{me.user.email}</span></>}
           <button aria-label="Sign out" title="Sign out" onClick={async () => { await api("/logout", {}); location.href = "/studio"; }}>
             {me.user.role === "brand"

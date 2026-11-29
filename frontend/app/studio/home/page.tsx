@@ -37,11 +37,10 @@ function BrandHome({ me }: { me: Me }) {
   const max = Math.max(1, ...(st?.days ?? []).map((x) => (st?.insights ? x.views ?? 0 : x.posts)));
   return <div className="brand-dashboard board">
     <header className="home-greeting"><h1>Videos</h1>
-    {st && <div className="connect-platforms">
-      {(["instagram", "tiktok"] as const).filter(p => !acc.some(a => a.platform === p)).map(p =>
-        <Link key={p} href={`/studio/settings#connect-${p}`} aria-label={p === "instagram" ? "Connect Instagram" : "Connect TikTok"} className={`platform-button platform-${p}`}>
-          <SocialIcon platform={p} />Connect
-        </Link>)}
+    {st && <div className="accounts">
+      {(["instagram", "tiktok"] as const).map((p) => { const a = acc.find((x) => x.platform === p);
+        return a ? <span key={p} className="acct" title={`${net(p)}${followers != null && acc.length === 1 ? `, ${num(followers)} followers` : ""}`}><SocialIcon platform={p} />@{a.username}</span>
+          : <Link key={p} href={`/studio/settings#connect-${p}`} className="acct add" aria-label={`Connect ${net(p)}`}><SocialIcon platform={p} />Connect</Link>; })}
     </div>}
     </header>
     {st?.reconnect.length ? <p className="err" style={{ marginBottom: 14 }}>@{st.reconnect.join(", @")} needs to be reconnected. <Link href="/studio/settings#social">Reconnect</Link></p> : null}
@@ -49,11 +48,11 @@ function BrandHome({ me }: { me: Me }) {
     {b.pmode === "safe" && <Steer />}
     <div className="board-filters" role="group" aria-label="Show">
       {FILTERS.map(([k, l]) => <button key={k} className={"chip" + (filter === k ? " on" : "")} aria-pressed={filter === k} onClick={() => setFilter(k)}>
-        {l}{k !== "all" && count(k) > 0 ? <span>{count(k)}</span> : null}</button>)}
-      <span className="board-plan">{b.perDay} a day, {MODES.find((m) => m[0] === b.pmode)?.[1]} mode</span>
+        {l}{k !== "all" && count(k) > 0 ? <span className={k === "review" ? "hot" : ""}>{count(k)}</span> : null}</button>)}
+      <Link className="board-plan" href="/studio/settings">{b.perDay} a day, {MODES.find((m) => m[0] === b.pmode)?.[1]} mode</Link>
     </div>
     {shown.length ? days.map((day) => <section key={day} className="board-day">
-      <h2>{day}</h2>
+      <h2>{day}<span>{shown.filter((t) => t.day === day).length}</span></h2>
       <div className="board-grid">{shown.filter((t) => t.day === day).map((t) =>
         <Link key={t.key} href={t.href} className="tile" aria-label={`${t.title}, ${t.label}`}>
           <div className="tile-frame">
@@ -133,7 +132,7 @@ function Steer() {
   return <form className="steer" onSubmit={send}>
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /></svg>
     <input aria-label="Steer upcoming videos" placeholder="More cat stories this week, skip football" value={text} onChange={(e) => { setText(e.target.value); setMsg(""); }} />
-    <button className="btn" disabled={busy}>{busy ? <span className="spin" /> : "Steer"}</button>
+    <button className="btn heat" disabled={busy}>{busy ? <span className="spin" /> : "Steer"}</button>
     {msg && <p className="steer-msg" role="status">{msg}</p>}
   </form>;
 }

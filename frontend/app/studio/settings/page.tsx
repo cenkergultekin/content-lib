@@ -21,7 +21,7 @@ export default function Settings() {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => api("/brand", next).then(() => say("Saved")).catch((e) => say((e as Error).message)), 600);
   };
-  return <Shell title="Settings" sub="Everything you chose at sign-up. Changes save as you go.">{() => !b || !opt ? <span className="spin dark" /> : <>
+  return <Shell title="Settings">{() => !b || !opt ? <span className="spin dark" /> : <>
     <SocialAccounts say={say} />
     {STEPS.map(([k, name]) => <div key={k} id={k === "inside" ? "mascot" : undefined} className="card setsec"><h2 style={{ marginBottom: 12 }}>{name}</h2><Section k={k} b={b} set={set} opt={opt} /></div>)}
     {toast}
