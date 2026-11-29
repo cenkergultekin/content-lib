@@ -535,7 +535,8 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
   .entry{min-height:100svh;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
   .reel-wall{
     position:relative;
-    height:clamp(136px,26svh,232px);
+    z-index:1;
+    height:clamp(136px,calc(100svh - 420px),360px);
     clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),0 100%);
   }
   .reel-cols{gap:8px}
@@ -545,7 +546,7 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
   }
   .reel-copy h1{font-size:clamp(24px,4vw,34px);max-width:18ch}
   .reel-copy p{display:none}
-  .entry-side{min-height:0;align-content:start}
+  .entry-side{min-height:0;align-content:center;margin-top:-14px}
   .entry-side .entry-form{
     max-width:480px;
     gap:14px;
