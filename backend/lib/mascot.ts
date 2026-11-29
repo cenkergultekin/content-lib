@@ -4,7 +4,7 @@ import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { BACKEND_ROOT } from "../config.mjs";
-import { calis, indir, refUri } from "./klip";
+import { calis, indir, karakterCalis, refUri } from "./klip";
 import { karakterSheetGirdisi } from "./karakter";
 import type { Brand } from "./studio";
 
@@ -37,7 +37,7 @@ async function buildSheet(front: string, sheet: string) {
   if (FAKE) { copyFileSync(front, sheet); return; }
   const input = karakterSheetGirdisi(MASCOT_MODEL, "Preserve the supplied character's identity, proportions, colors, material and accessories.", refUri(front));
   if (!input) throw new Error("Character sheet model is unavailable.");
-  const result = await calis(input.endpoint, { ...input.input, output_format: "png" });
+  const result = await karakterCalis(input.endpoint, { ...input.input, output_format: "png" });
   if (!result.images?.[0]?.url) throw new Error("The character sheet model returned no picture.");
   await indir(result.images[0].url, sheet);
 }
@@ -46,7 +46,7 @@ export async function createMascot(b: Brand): Promise<Asset> {
   const id = randomUUID(), front = assetFile(b.id, id, "front"), sheet = assetFile(b.id, id, "sheet");
   if (FAKE) execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=orange:s=96x128", "-frames:v", "1", front]);
   else {
-    const result = await calis(MASCOT_MODEL, { prompt: mascotPrompt(b), image_size: "portrait_4_3", num_images: 1, output_format: "png" });
+    const result = await karakterCalis(MASCOT_MODEL, { prompt: mascotPrompt(b), image_size: "portrait_4_3", num_images: 1, output_format: "png" });
     if (!result.images?.[0]?.url) throw new Error("The image model returned no picture.");
     await indir(result.images[0].url, front);
   }

@@ -90,3 +90,15 @@ export async function gorselCalis(ep: string, input: { prompt: string; image_url
       image_size: input.image_size ?? "portrait_4_3", quality: "medium", output_format: "png" });
   }
 }
+
+// Character pictures (front and turnaround sheet): GPT Image 2.6 Sunburst first (faster and cheaper, Cenker 2026-11-29), Seedream 5.5 if it fails.
+export async function karakterCalis(seedreamEp: string, input: { prompt: string; image_urls?: string[]; image_size?: string; [k: string]: unknown }): Promise<any> {
+  const ep = input.image_urls?.length ? GORSEL_YEDEK.edit : GORSEL_YEDEK.t2i;
+  try {
+    return await calis(ep, { prompt: input.prompt, ...(input.image_urls?.length ? { image_urls: input.image_urls } : {}),
+      image_size: input.image_size ?? "portrait_4_3", quality: "medium", output_format: "png" });
+  } catch (e) {
+    console.log(`karakter: ${ep} → ${seedreamEp} (${(e as Error).message.slice(0, 120)})`);
+    return calis(seedreamEp, input);
+  }
+}

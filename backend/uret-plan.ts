@@ -13,7 +13,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { BACKEND_ROOT } from "./config.mjs";
 import { clipPrompt, type PromptPackage, type Shot } from "./lib/prompt-agent";
-import { FLUX_VIDEO, OMNI_VIDEO, ModelUnavailable, calis, gorselCalis, fluxGirdisi, indir, refUri, klipGirdisi, kullanim } from "./lib/klip";
+import { FLUX_VIDEO, OMNI_VIDEO, ModelUnavailable, calis, gorselCalis, karakterCalis, fluxGirdisi, indir, refUri, klipGirdisi, kullanim } from "./lib/klip";
 import { karakterKareleri, karakterOnGirdisi, karakterPartileri, karakterSheetGirdisi, seedreamEdit } from "./lib/karakter";
 import { yazDetay } from "./lib/llm";
 import { altyaziBas, kesmeler, klipleriBirlestir, muzikEkle, muzikKaristir, sbSon, sure, type Satir } from "./lib/kurgu";
@@ -76,11 +76,11 @@ const refDosya = await karakterPartileri(p.characters, async (ch, i) => {
   if (!existsSync(on)) {
     const girdi = karakterOnGirdisi(IMG, ch.sheet_prompt || ch.look, videoKareleri);
     // İçerik filtresi viral referans karelerini reddederse aynı karakter yalnız tarifle bir kez daha denenir.
-    const r = await gorselCalis(girdi.endpoint, girdi.input).catch(async (e) => {
+    const r = await karakterCalis(girdi.endpoint, girdi.input).catch(async (e) => {
       if (!/content_policy_violation/.test((e as Error).message)) throw e;
       console.log(`karakter ${i + 1}: içerik filtresi, referanssız yeniden deneniyor`);
       const yalin = karakterOnGirdisi(IMG, ch.sheet_prompt || ch.look, []);
-      return gorselCalis(yalin.endpoint, yalin.input).catch(async (e2) => {
+      return karakterCalis(yalin.endpoint, yalin.input).catch(async (e2) => {
         if (!/content_policy_violation/.test((e2 as Error).message)) throw e2;
         // Filtre tarifi bilinen bir karaktere benzetiyor (ör. takım elbiseli tilki): Haiku türü ya da kıyafeti değiştirip yeniden tarif eder.
         const yeni = (await yazDetay("Rewrite this cartoon character description so it cannot be mistaken for any famous film, animation or game character. Change the species or the outfit, whichever makes it most original, keep the name, personality and story role, same length. Reply with the description only.",
@@ -89,7 +89,7 @@ const refDosya = await karakterPartileri(p.characters, async (ch, i) => {
         ch.look = yeni; ch.sheet_prompt = yeni;
         writeFileSync(path.join(K, `karakter-${i + 1}-tarif.txt`), yeni);
         const son = karakterOnGirdisi(IMG, yeni, []);
-        return gorselCalis(son.endpoint, son.input);
+        return karakterCalis(son.endpoint, son.input);
       });
     });
     if (!r.images?.[0]?.url) throw new Error(`ön karakter görseli dönmedi: ${ch.name}`);
@@ -97,7 +97,7 @@ const refDosya = await karakterPartileri(p.characters, async (ch, i) => {
   }
   const girdi = !existsSync(sheet) && karakterSheetGirdisi(IMG, ch.look, refUri(on));
   if (girdi) {
-    const r = await gorselCalis(girdi.endpoint, girdi.input);
+    const r = await karakterCalis(girdi.endpoint, girdi.input);
     if (!r.images?.[0]?.url) throw new Error(`karakter sheet'i dönmedi: ${ch.name}`);
     renameSync(await indir(r.images[0].url, `${sheet}.${randomUUID()}.part`), sheet);
   }
