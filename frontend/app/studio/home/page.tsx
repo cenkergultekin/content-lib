@@ -36,10 +36,13 @@ function BrandHome({ me }: { me: Me }) {
     history.replaceState(null, "", url);
   }, []);
   // Keep the board fresh while something is being made.
-  useEffect(() => { if (!vids.some((v) => v.status === "making")) return; const t = setInterval(load, 5000); return () => clearInterval(t); }, [vids, load]);
+  const busyNow = vids.some((v) => v.status === "making");
+  useEffect(() => { if (!busyNow) return; const t = setInterval(load, 2500); return () => clearInterval(t); }, [busyNow, load]);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { if (!busyNow) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [busyNow]);
   if (!d) return <span className="spin dark" />;
   const b = d.brand;
-  const tiles = boardTiles(vids, d.queue);
+  const tiles = boardTiles(vids, d.queue, now);
   const shown = tiles.filter((t) => inFilter(t, filter));
   const days = [...new Set(shown.map((t) => t.day))];
   const count = (f: string) => tiles.filter((t) => inFilter(t, f)).length;
@@ -78,6 +81,7 @@ function BrandHome({ me }: { me: Me }) {
           <div className="tile-frame">
             {t.videoId ? <video muted loop playsInline preload="metadata" src={`/api/studio/videos/${t.videoId}/file`} /> : <i className="proof-art" aria-hidden="true" />}
             <span className={"tile-status ts-" + t.status}>{t.status === "making" && <span className="spin" />}{t.label}</span>
+            {t.status === "making" && t.video && <Progress v={t.video} now={now} />}
           </div>
           <strong title={t.title}>{t.title}</strong>
         </button>)}</div>
@@ -109,23 +113,56 @@ function BrandHome({ me }: { me: Me }) {
 }
 
 // Videos still in production first, then every queued post under its posting day.
-function boardTiles(vids: Video[], queue: QueueItem[]): Tile[] {
-  const making: Tile[] = vids.filter((v) => v.status !== "approved").map((v) => ({
+function boardTiles(vids: Video[], queue: QueueItem[], now: number): Tile[] {
+  const making: Tile[] = vids.filter((v) => v.status !== "approved" && !v.library).map((v) => ({
     key: "v" + v.id, title: v.title, href: "/studio/videos", videoId: v.hasFile ? v.id : undefined, status: v.status as Tile["status"],
-    label: v.status === "making" ? (v.stage === "characters" ? "Characters" : v.step === "writing" ? "Writing" : "Making") : v.status === "review" ? (v.stage === "characters" ? "Approve characters" : "Storyboard") : v.status === "ready" ? "Ready" : "Failed",
+    label: v.status === "making" ? stepInfo(v, now).label : v.status === "review" ? (v.stage === "characters" ? "Approve characters" : "Storyboard") : v.status === "ready" ? "Ready" : "Didn't work",
     day: "In production", sort: -Date.parse(v.createdAt), video: v }));
-  const posts: Tile[] = queue.map((q) => {
+  // Our earlier fal videos fill the days: a few scheduled for later today, the rest posted today and yesterday.
+  const lib = vids.filter((v) => v.library);
+  const base = new Date(new Date().toDateString()).getTime();
+  const slots = [18.5, 20, 21.5, 23, 9, 10.5, 12, 13.5, 15, 16.5].map((h) => base + h * 3600e3).concat([...Array(20)].map((_, k) => base - 86400e3 + (9 + k * 0.75) * 3600e3));
+  const libTiles: Tile[] = lib.map((v, k) => {
+    const at = new Date(slots[k] ?? base - 2 * 86400e3), future = at.getTime() > now;
+    const time = at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    return { key: "v" + v.id, title: v.title, href: "/studio/videos", videoId: v.id, status: future ? "sched" : "live",
+      label: future ? time : "Posted " + time, day: dayName(at), sort: at.getTime(), video: v };
+  });
+  const posts: Tile[] = queue.filter((q) => !(lib.length && q.sample)).map((q): Tile => {
     const at = q.at ? new Date(q.at) : whenDate(q.when);
     const day = at ? dayName(at) : q.when.replace(/\s+\d{1,2}:\d{2}$/, "");
     const time = at ? at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : q.when.match(/\d{1,2}:\d{2}$/)?.[0] ?? "";
     return { key: "q" + q.id, title: q.title, href: "/studio/queue", videoId: q.videoId, status: q.status,
       label: q.status === "wait" ? "To review" : q.status === "live" ? (time ? "Posted " + time : "Posted") : q.posting ? "Posting" : time || "Scheduled",
       day, sort: at ? at.getTime() : Date.now(), post: q };
-  });
+  }).concat(libTiles);
   // Upcoming days first (soonest on top), past days after them (most recent first).
   const today = new Date(new Date().toDateString()).getTime();
   posts.sort((x, y) => (x.sort < today ? 1 : 0) - (y.sort < today ? 1 : 0) || (x.sort < today ? y.sort - x.sort : x.sort - y.sort));
   return [...making.sort((x, y) => x.sort - y.sort), ...posts];
+}
+
+// Step names from the server and rough durations (seconds) from real runs, for the progress bar and the time left.
+const STEPS: [key: string, label: string, secs: number][] = [
+  ["planning", "Reading your idea", 8], ["writing", "Writing the story", 75], ["characters", "Drawing the characters", 60],
+  ["frames", "Drawing the scenes", 45], ["shot", "Animating", 110], ["captions", "Finishing", 15],
+];
+function stepInfo(v: Video, now: number) {
+  const [name, a, b] = (v.step || "planning").split(":");
+  const key = name === "clip" || name === "queued" ? (name === "clip" ? "shot" : "characters") : name;
+  const idx = Math.max(0, STEPS.findIndex((x) => x[0] === key));
+  const total = STEPS.reduce((n, x) => n + x[2], 0);
+  const done = STEPS.slice(0, idx).reduce((n, x) => n + x[2], 0);
+  const est = STEPS[idx][2], frac = a && b ? Number(a) / Number(b) : 0;
+  const elapsed = v.stepAt ? (now - Date.parse(v.stepAt)) / 1000 : 0;
+  const inStep = Math.min(est * 0.95, Math.max(elapsed, est * frac));
+  const left = Math.max(5, Math.round(total - done - inStep));
+  const label = STEPS[idx][1] + (a && b ? ` ${a}/${b}` : "");
+  return { label, pct: Math.min(97, Math.round(((done + inStep) / total) * 100)), left: left < 60 ? `~${left} s left` : `~${Math.round(left / 60)} min left` };
+}
+function Progress({ v, now }: { v: Video; now: number }) {
+  const p = stepInfo(v, now);
+  return <div className="prog"><div className="prog-bar"><i style={{ width: p.pct + "%" }} /></div><span>{p.left}</span></div>;
 }
 // One item from the board: watch it and act on it without leaving the page.
 function Review({ t, say, onClose, onDone }: { t: Tile; say: (m: string) => void; onClose: () => void; onDone: (msg: string, next?: boolean) => void }) {
@@ -145,7 +182,7 @@ function Review({ t, say, onClose, onDone }: { t: Tile; say: (m: string) => void
         : v?.status === "review" && v.stage === "characters" && v.characters ? <div className="review-chars">{Array.from({ length: v.characters }, (_, i) =>
           <img key={i} src={`/api/studio/videos/${v.id}/character/${i + 1}`} alt={`Character ${i + 1}`} />)}</div>
         : v?.hasStoryboard ? <img src={`/api/studio/videos/${v.id}/storyboard`} alt="Storyboard" />
-        : v?.status === "making" ? <div className="review-wait"><span className="spin" />{v.step === "writing" ? "Writing the script" : v.stage === "characters" ? "Drawing the characters" : "Making the video"}</div> : <i className="proof-art" aria-hidden="true" />}
+        : v?.status === "making" ? <div className="review-wait"><span className="spin" />{stepInfo(v, Date.now()).label}<Progress v={v} now={Date.now()} /></div> : <i className="proof-art" aria-hidden="true" />}
     </div>
     <div className="review-body">
       <span className={"tile-status ts-" + t.status}>{t.label}</span>
@@ -154,7 +191,7 @@ function Review({ t, say, onClose, onDone }: { t: Tile; say: (m: string) => void
       {cap === null ? (caption ? <p className="qcap">{caption}</p> : null)
         : <label className="ofield">Post caption<textarea rows={5} maxLength={2200} value={cap} onChange={(e) => setCap(e.target.value)} autoFocus /></label>}
       {q?.publishError && <p className="err">{q.publishError}</p>}
-      {v?.error && <p className="err">{v.error}</p>}
+      {v?.error && <p className="note review-err">{v.error}</p>}
       <div className="review-acts">
         {q?.status === "wait" && (cap === null ? <>
           <button className="btn heat" disabled={busy} onClick={() => run(async () => { await api(`/queue/${q.id}/approve`, {}); return "Approved and scheduled"; }, true)}>Approve and post</button>
@@ -221,7 +258,7 @@ function Steer({ onMade }: { onMade: () => void }) {
     e.preventDefault();
     const t = text.trim() || EXAMPLES[ex];
     setBusy(true); setMsg("");
-    try { await api("/prompt", { text: t, mode }); setText(""); setMsg("Making your video. It lands on the board with an orange frame."); onMade(); }
+    try { await api("/prompt", { text: t, mode }); setText(""); onMade(); }
     catch (err) { setMsg((err as Error).message); }
     finally { setBusy(false); }
   }

@@ -77,3 +77,16 @@ export async function kullanim(): Promise<Record<string, number>> {
   const r = await fetch(`https://api.fal.ai/v1/models/usage?start=${gun}T00:00:00Z&expand=time_series&timeframe=day`, { headers: h() }).then((r) => r.json());
   return Object.fromEntries((r.time_series?.[0]?.results ?? []).map((x: { endpoint_id: string; cost_total: number }) => [x.endpoint_id, x.cost_total]));
 }
+
+// Image calls: Seedream first; if it is flagged or fails, the same request goes to GPT Image 2.6 Sunburst (Cenker, 2026-11-29).
+export const GORSEL_YEDEK = { edit: "openai/gpt-image-2.6/sunburst/edit", t2i: "openai/gpt-image-2.6/sunburst/text-to-image" };
+export async function gorselCalis(ep: string, input: { prompt: string; image_urls?: string[]; image_size?: string; [k: string]: unknown }): Promise<any> {
+  try { return await calis(ep, input); }
+  catch (e) {
+    if (e instanceof ModelUnavailable === false && !/content_policy|HTTP 4\d\d|HTTP 5\d\d|tamamlanamadı/i.test((e as Error).message)) throw e;
+    const yedek = input.image_urls?.length ? GORSEL_YEDEK.edit : GORSEL_YEDEK.t2i;
+    console.log(`görsel: ${ep} → ${yedek} (${(e as Error).message.slice(0, 120)})`);
+    return calis(yedek, { prompt: input.prompt, ...(input.image_urls?.length ? { image_urls: input.image_urls } : {}),
+      image_size: input.image_size ?? "portrait_4_3", quality: "medium", output_format: "png" });
+  }
+}

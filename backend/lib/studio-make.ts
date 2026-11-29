@@ -175,7 +175,7 @@ export async function runStage(pkg: PromptPackage, videoId: string, stage: Stage
   writeFileSync(file, JSON.stringify(pkg, null, 2));
   if (FAKE) return fakeStage(pkg, videoId, stage, onStep);
   if (pkg.status !== "ok" || !pkg.clip?.prompt) throw new Error("This script can't be made into a video.");
-  onStep(stage === "render" ? "clip" : stage);
+  onStep(stage === "render" ? "characters" : stage);
   const tsx = createRequire(import.meta.url).resolve("tsx/cli");
   const log = path.join(jobDir(videoId), "uretim.log");
   mkdirSync(jobDir(videoId), { recursive: true });
@@ -185,7 +185,9 @@ export async function runStage(pkg: PromptPackage, videoId: string, stage: Stage
     let out = "";
     const keep = (c: Buffer) => {
       out += c.toString();
-      if (/karakter \d+:/.test(c.toString()) && stage === "render") onStep("clip");
+      if (/karakter \d+:/.test(c.toString()) && stage === "render") onStep("characters");
+      const kare = [...c.toString().matchAll(/kare hazır (\d+)\/(\d+)/g)].pop();
+      if (kare && stage === "render") onStep(`frames:${kare[1]}:${kare[2]}`);
       // Scene-based models (Omni, FLUX): one line per finished shot.
       const shot = [...c.toString().matchAll(/çekim hazır (\d+)\/(\d+)/g)].pop();
       if (shot && stage === "render") onStep(Number(shot[1]) >= Number(shot[2]) ? "captions" : `shot:${shot[1]}:${shot[2]}`);

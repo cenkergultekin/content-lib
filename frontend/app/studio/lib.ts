@@ -31,7 +31,7 @@ export type Stats = {
   queue: { wait: number; sched: number; live: number } };
 export const num = (n: number | null | undefined) => n == null ? "–" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? Math.round(n / 1e3) + "K" : n.toLocaleString("en-US");
 export type Video = { id: string; brandId: string; brand?: string; ideaId: string; title: string; status: "making" | "review" | "ready" | "failed" | "approved";
-  stage?: "storyboard" | "render" | "characters"; characters?: number; step: string; error?: string; estUsd: number; storyboardUsd?: number; renderUsd?: number; routes?: string[];
+  stage?: "storyboard" | "render" | "characters"; characters?: number; step: string; stepAt?: string; library?: string; error?: string; estUsd: number; storyboardUsd?: number; renderUsd?: number; routes?: string[];
   hasFile: boolean; hasStoryboard: boolean; auto?: boolean; postText: string; satire: boolean; account: string; createdAt: string;
   prompt?: { text: string; mode: string; template: string; needsText: boolean; logo: boolean; why: string } };
 export type FormatOptions = { seconds: number; maxParts: number; omni: boolean; multipart: boolean; omniAvailable: boolean; fluxAvailable: boolean; defaultModel: string; analyses: number };

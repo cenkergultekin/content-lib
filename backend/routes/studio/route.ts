@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import nodePath from "node:path";
 import { Readable } from "node:stream";
 import { ACCOUNTS, ANIMALS, CATEGORIES, CLASSIC_TOPICS, DB_PATH, cleanBrand, db, formats, login, logout, newId, nextSlot, publicUser, save,
-  sessionUser, signup, suggestIdeas, topicsFor, type Brand, type Idea, type QueueItem, type User, type Video } from "../../lib/studio";
+  sessionUser, signup, suggestIdeas, BRAND_ACCOUNT, topicsFor, type Brand, type Idea, type QueueItem, type User, type Video } from "../../lib/studio";
 import { MASCOT_USD, approveMascot, createMascot, mascotImage, mascotSheet, saveUpload, sheetForExisting } from "../../lib/mascot";
 import { FAKE, STUDIO_MODEL, characterFiles, cleanBrief, formatOptions, mascotName, runStage, stageCost, storyboardFile, suggestMascots, videoFile,
   writeEstimate, writeScript, type Stage } from "../../lib/studio-make";
@@ -280,30 +280,35 @@ export async function studio(request: Request, path: string): Promise<Response> 
     const b = brandOf(u);
     if (!b) return json({ error: "No brand." }, 404);
     const req = await body(request);
-    const text = String(req.text ?? "").trim().slice(0, 400);
+    const text = String(req.text ?? "").trim().slice(0, 600);
     if (text.length < 8) return json({ error: "Describe the video in a sentence." }, 400);
     const mode = (["safe", "medium", "danger"] as unknown[]).includes(req.mode) ? req.mode as "safe" | "medium" | "danger" : "safe";
-    if (d.videos.some((v) => v.brandId === b.id && v.prompt && v.status === "making")) return json({ error: "A prompt video is already being made." }, 409);
-    let plan;
-    try { plan = await planPrompt(text, b.name); } catch (e) { return json({ error: "Could not read the request: " + (e as Error).message.slice(0, 120) }, 502); }
-    const idea: Idea = { id: newId("idea"), brandId: b.id, formatId: plan.template, style: "prop", status: "suggested", createdAt: new Date().toISOString(),
-      topic: { label: plan.title, about: text, kind: "story", tier: "allow", markets: b.markets, source: "prompt", category: b.cats[0] ?? "Tech", stage: "prompt", score: 0, classic: false } };
+    // The tile shows up at once; planning, script and video run in the background.
+    const idea: Idea = { id: newId("idea"), brandId: b.id, formatId: "hibrit-yaratik", style: "prop", status: "suggested", createdAt: new Date().toISOString(),
+      topic: { label: text.slice(0, 80), about: text, kind: "story", tier: "allow", markets: b.markets, source: "prompt", category: b.cats[0] ?? "Tech", stage: "prompt", score: 0, classic: false } };
     d.ideas.unshift(idea);
-    const v: Video = { id: newId("vid"), brandId: b.id, ideaId: idea.id, title: plan.title, status: "making", stage: "render", step: "writing",
-      estUsd: 0, postText: "", satire: false, account: ACCOUNTS[idea.topic.category] ?? "@trendstudio", createdAt: new Date().toISOString(),
-      prompt: { text, mode, template: plan.template, needsText: plan.needsText, logo: plan.logo, why: plan.why, planUsd: plan.usd, planModel: PLAN_MODEL } };
+    const v: Video = { id: newId("vid"), brandId: b.id, ideaId: idea.id, title: text.length > 48 ? text.slice(0, 46) + "…" : text, status: "making", stage: "render", step: "planning", stepAt: new Date().toISOString(),
+      estUsd: 0, postText: "", satire: false, account: BRAND_ACCOUNT, createdAt: new Date().toISOString(),
+      prompt: { text, mode, template: "", needsText: false, logo: false, why: "", planUsd: null, planModel: PLAN_MODEL } };
     d.videos.unshift(v); await save();
     ACTIVE.add(v.id);
     void (async () => {
-      await writeIdea(idea, b, cleanBrief({ direction: planDirection(plan, text, b.name), audio: "auto" }));
-      const pkg = idea.pkg as PromptPackage | undefined;
-      if (idea.status !== "written" || !pkg) { ACTIVE.delete(v.id); v.status = "failed"; v.error = idea.error || "The script could not be written."; await save(); return; }
-      Object.assign(v, { title: pkg.idea?.title || v.title, postText: pkg.post_text ?? "", estUsd: stageCost(pkg, "render", false), renderUsd: stageCost(pkg, "render", false), step: "queued" });
-      // Safe: characters first, the brand approves them, then the clip. Medium and Dangerously go straight to the video.
-      if (mode === "safe") { v.stage = "characters"; startStage(v, pkg, "characters"); }
-      else startStage(v, pkg, "render", async () => { if (v.status === "ready" && mode === "danger") await postPromptVideo(v); });
+      try {
+        const plan = await planPrompt(text, b.name);
+        idea.formatId = plan.template; idea.topic.label = plan.title;
+        Object.assign(v, { title: plan.title, step: "writing", stepAt: new Date().toISOString(), prompt: { ...v.prompt!, template: plan.template, needsText: plan.needsText, logo: plan.logo, why: plan.why, planUsd: plan.usd } });
+        await save();
+        await writeIdea(idea, b, cleanBrief({ direction: planDirection(plan, text, b.name), audio: "auto" }));
+        const pkg = idea.pkg as PromptPackage | undefined;
+        if (idea.status !== "written" || !pkg) throw new Error(idea.error || "The story could not be written.");
+        Object.assign(v, { title: pkg.idea?.title || v.title, postText: pkg.post_text ?? "", estUsd: stageCost(pkg, "render", false), renderUsd: stageCost(pkg, "render", false), step: "characters", stepAt: new Date().toISOString() });
+        startStage(v, pkg, "render", async () => { if (v.status === "ready" && mode === "danger") await postPromptVideo(v); });
+      } catch (e) {
+        console.error("prompt video", v.id, (e as Error).message);
+        ACTIVE.delete(v.id); Object.assign(v, { status: "failed", error: readableError((e as Error).message) }); await save();
+      }
     })();
-    return json({ video: v, plan });
+    return json({ video: v });
   }
 
   // ---- videos ------------------------------------------------------------------------------
@@ -347,7 +352,7 @@ export async function studio(request: Request, path: string): Promise<Response> 
       if (!(await body(request)).confirm) return json({ error: "Confirm the cost first." }, 400);
       const pkg = d.ideas.find((i) => i.id === v.ideaId)?.pkg as PromptPackage | undefined;
       if (!pkg) return json({ error: "The script for this video is gone." }, 404);
-      v.status = "making"; v.stage = "render"; v.step = "queued"; v.error = undefined; v.estUsd = (v.storyboardUsd ?? 0) + (v.renderUsd ?? 0);
+      v.status = "making"; v.stage = "render"; v.step = "characters"; v.stepAt = new Date().toISOString(); v.error = undefined; v.estUsd = (v.storyboardUsd ?? 0) + (v.renderUsd ?? 0);
       await save();
       startStage(v, pkg, "render");
       return json({ video: v });
@@ -358,7 +363,8 @@ export async function studio(request: Request, path: string): Promise<Response> 
       const pkg = d.ideas.find((i) => i.id === v.ideaId)?.pkg as PromptPackage | undefined;
       if (!pkg) return json({ error: "The script for this video is gone." }, 404);
       const stage: Stage = v.stage === "characters" ? "characters" : "render";
-      Object.assign(v, { status: "making", step: "queued", error: undefined }); await save();
+      if (!(d.ideas.find((i) => i.id === v.ideaId)?.status === "written")) return json({ error: "Write it again from the prompt bar." }, 409);
+      Object.assign(v, { status: "making", step: "characters", stepAt: new Date().toISOString(), error: undefined }); await save();
       startStage(v, pkg, stage, stage === "render" && v.prompt?.mode === "danger" ? async () => { if (v.status === "ready") await postPromptVideo(v); } : undefined);
       return json({ video: v });
     }
@@ -411,7 +417,7 @@ const MASCOT_BUSY = new Set<string>();
 function startStage(v: Video, pkg: PromptPackage, stage: Stage, after?: () => void | Promise<void>) {
   ACTIVE.add(v.id);
   db().then((d) => { const b = d.brands.find((x) => x.id === v.brandId);
-    return runStage(pkg, v.id, stage, (step) => { v.step = step; void save(); }, b ? { name: mascotName(b), file: mascotImage(b), sheet: mascotSheet(b) } : null); })
+    return runStage(pkg, v.id, stage, (step) => { if (step !== v.step) { v.step = step; v.stepAt = new Date().toISOString(); } void save(); }, b ? { name: mascotName(b), file: mascotImage(b), sheet: mascotSheet(b) } : null); })
     .then((r) => {
       if (stage === "storyboard") { v.status = "review"; v.hasStoryboard = true; v.step = "review"; }
       else if (stage === "characters") { v.status = "review"; v.step = "characters"; }

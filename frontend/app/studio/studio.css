@@ -1117,3 +1117,13 @@ html:has(.onb2){scrollbar-gutter:stable}
 
 .review-chars{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;padding:10px;height:100%;align-content:center;background:#f3eee9}
 .review-chars img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:#e9e3dd}
+
+/* Live progress on tiles and in the review window. */
+.prog{position:absolute;left:8px;right:8px;bottom:8px;display:grid;gap:5px;padding:7px 8px;border-radius:10px;background:#fffdfbe8;backdrop-filter:blur(6px);box-shadow:0 1px 2px #0000001f}
+.prog span{font-size:11px;font-weight:600;color:#5b4a3f}
+.prog-bar{height:4px;border-radius:9px;background:#f1e5da;overflow:hidden}
+.prog-bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ff9a62,#f2622a);transition:width 1s linear}
+.review-wait{position:relative;display:grid;place-items:center;align-content:center;gap:12px;height:100%;font-weight:600}
+.review-wait .prog{position:static;width:min(240px,80%)}
+.review-chars{overflow-y:auto;max-height:100%;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+.review-err{color:#8a4a2d}

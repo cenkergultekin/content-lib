@@ -1,5 +1,6 @@
 // Trend Studio: the brand-facing product (accounts, brand setup, dashboard, posting queue).
 // Storage is one JSON file under veri/ (gitignored). No fal calls happen in this file.
+import { libraryVideos } from "./library";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -65,6 +66,8 @@ export type Video = {
   stage?: "storyboard" | "render" | "characters"; step: string; error?: string; estUsd: number; storyboardUsd?: number; renderUsd?: number;
   hasStoryboard?: boolean; routes?: string[]; file?: string; auto?: boolean; postText: string; satire: boolean; account: string; createdAt: string;
   // Made from the prompt bar: outside the schedule, approve posts it now (danger posts it without the OK).
+  stepAt?: string;               // when the current step started (the board estimates the time left from it)
+  library?: string;              // a finished video from before, shown in the board's library (its template name)
   prompt?: { text: string; mode: "safe" | "medium" | "danger"; template: string; needsText: boolean; logo: boolean; why: string; planUsd: number | null; planModel: string };
 };
 type Db = { users: User[]; brands: Brand[]; queue: QueueItem[]; ideas: Idea[]; videos: Video[]; sessions: Record<string, { userId: string; at: string }>;
@@ -169,6 +172,9 @@ export async function db(): Promise<Db> {
     cache = seed(); await save();
   }
   cache!.ideas ??= []; cache!.videos ??= []; cache!.social ??= []; cache!.publishJobs ??= [];
+  for (const x of [...cache!.videos, ...cache!.queue]) x.account = BRAND_ACCOUNT;
+  const b0 = cache!.brands[0];
+  if (b0) for (const lv of libraryVideos(b0.id, BRAND_ACCOUNT)) if (!cache!.videos.some((x) => x.id === lv.id)) cache!.videos.push(lv);
   return cache!;
 }
 // Saves run one after another (jobs save while requests do), each through a temp file.
@@ -296,9 +302,12 @@ export async function topicsFor(b: Brand) {
 }
 
 // Our own niche accounts (placeholder handles until the real accounts exist).
-export const ACCOUNTS: Record<string, string> = { "Big Tech": "@bigtech.daily", Football: "@footy.loop", "Turkish series": "@dizi.loop",
+// Every post goes out from the brand's own account for now (Cenker, 2026-11-29).
+export const BRAND_ACCOUNT = "@contenthub";
+const OLD_ACCOUNTS: Record<string, string> = { "Big Tech": "@bigtech.daily", Football: "@footy.loop", "Turkish series": "@dizi.loop",
   "US TV": "@tv.tea", Music: "@drop.daily", Celebrity: "@celeb.loop", Gaming: "@gg.daily", Memes: "@meme.loop",
   "US politics": "@satire.desk", "Money & crypto": "@money.loop", Classic: "@story.loop" };
+export const ACCOUNTS: Record<string, string> = Object.fromEntries(Object.keys(OLD_ACCOUNTS).map((k) => [k, BRAND_ACCOUNT]));
 
 // Next free posting slot for a brand, from its days and videos-per-day.
 export const MAX_PER_DAY = 10;
