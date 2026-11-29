@@ -7,7 +7,8 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { BACKEND_ROOT } from "../config.mjs";
 import { AGENT_EFFORT, AGENT_MODEL, writePrompts, sablondanTemplate, loadBrand, estimateLlmUsd, buildRequest, PlanValidationError,
-  type AudioMode, type Brand as AgentBrand, type BrandStyle, type Dialogue, type PromptPackage, type RunOptions, type Template, type Topic } from "./prompt-agent";
+  type AudioMode, type Brand as AgentBrand, type BrandStyle, type Dialogue, type MascotMode, type PromptPackage, type RunOptions, type Template, type Topic } from "./prompt-agent";
+import { sablonSesi } from "./sablon-ses";
 import { formatDna, researchStory, type StoryResearch } from "./ajan-baglam";
 import { analizler } from "./cozumle";
 import { FLUX_VIDEO, calis, indir } from "./klip";
@@ -31,7 +32,7 @@ const STYLE_MAP: Record<string, BrandStyle> = { prop: "prop", punch: "punchline"
 // The brand mascot only plays in drama and animal story templates (Cenker, 2026-11-29); elsewhere the template's own cast.
 export const MASCOT_GROUPS = ["hayvan hikayesi", "karakter dramı"];
 export const mascotFits = (formatId: string) => MASCOT_GROUPS.includes(sablon(formatId)?.grup ?? "");
-export function agentBrand(b: Brand, mascotAllowed = true): AgentBrand {
+export function agentBrand(b: Brand, mode: MascotMode | null = null, mascotAllowed = true): AgentBrand {
   let base: Partial<AgentBrand> = {};
   if (b.name.trim().toLowerCase() === "fal") try { base = loadBrand("fal"); } catch { /* optional */ }
   const mascotOn = mascotAllowed && b.styles.mascot && b.mascot.kind !== "none";
@@ -46,7 +47,9 @@ export function agentBrand(b: Brand, mascotAllowed = true): AgentBrand {
     styles: Object.entries(b.styles).filter(([, on]) => on).map(([k]) => STYLE_MAP[k]).filter((s) => s !== "mascot" || mascotOn),
     meta_facts: base.meta_facts ?? ["this video was made with AI in seconds"],
     avoid: [...(base.avoid ?? []), ...b.never.split(/[,\n]/).map((s) => s.trim()).filter(Boolean)],
-    mascot: mascotOn ? { enabled: true, name: mascotName(b), look_locked: look, style_flex: "keep_look", allowed_roles: ["star", "sidekick", "cameo"] } : null,
+    mascot: mascotOn ? { enabled: true, name: mascotName(b), look_locked: look, style_flex: "keep_look", allowed_roles: ["star", "sidekick", "cameo"],
+      personality: b.mascot.card?.personality || undefined, superpower: b.mascot.card?.superpower || undefined, catchphrase: b.mascot.card?.catchphrase || undefined,
+      mode, ...(mascotImage(b) ? { reference_images: { [mascotName(b)]: "the brand's mascot picture (ready-made character reference)" } } : {}) } : null,
     disclosure: base.disclosure ?? "Paid partnership label when posted",
   };
 }
@@ -63,7 +66,8 @@ export function templateFor(id: string) {
 }
 
 // Script options a person can set before writing (concepts from the content agent, lib/ajan.ts).
-export type ScriptBrief = { direction?: string; audio?: AudioMode; model?: "template" | "omni" | "flux"; parts?: number; lines?: Dialogue[]; research?: boolean };
+export type ScriptBrief = { direction?: string; audio?: AudioMode; model?: "template" | "omni" | "flux"; parts?: number; lines?: Dialogue[]; research?: boolean;
+  mascotMode?: MascotMode }; // forces the mascot style in star or commentator mode (mascot-plan v2)
 const AUDIO: AudioMode[] = ["auto", "dialogue", "captions", "silent"];
 export function cleanBrief(raw: unknown): ScriptBrief {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
@@ -76,6 +80,7 @@ export function cleanBrief(raw: unknown): ScriptBrief {
     model: r.model === "omni" || r.model === "flux" ? r.model : "template",
     parts: Number.isInteger(r.parts) && (r.parts as number) >= 1 ? (r.parts as number) : 1,
     lines, research: r.research === true,
+    mascotMode: r.mascotMode === "star" || r.mascotMode === "commentator" ? r.mascotMode : undefined,
   };
 }
 const routeFor = (m: ScriptBrief["model"]) => m === "omni" ? { klip: "omni-flash-1-2-reference" } : m === "flux" ? { klip: "flux-3-max-i2v" } : undefined;
@@ -101,7 +106,7 @@ export function writeEstimate(topic: Topic, formatId: string, b: Brand, style: B
   const t = templateFor(formatId);
   const c = coz(t.id, routeFor(brief.model) ?? {});
   const parts = Math.min(brief.parts ?? 1, t.max_parts ?? 1);
-  const req = buildRequest(topic, t, agentBrand(b), c, style, parts, { direction: brief.direction, audio: brief.audio, lines: brief.lines });
+  const req = buildRequest(topic, t, agentBrand(b, brief.mascotMode ?? null), c, brief.mascotMode ? "mascot" : style, parts, { direction: brief.direction, audio: brief.audio, lines: brief.lines });
   const llm = estimateLlmUsd(req.system, req.user, t.shots * parts).usd ?? 0;
   const research = wantsResearch(topic, brief) ? RESEARCH_USD : 0;
   return { llmUsd: +(llm + research).toFixed(4), scriptUsd: llm, researchUsd: research, model: STUDIO_MODEL };
@@ -124,13 +129,14 @@ export async function writeScript(topic: Topic, formatId: string, b: Brand, styl
     });
   }
   const opts: RunOptions = {
-    brandStyle: style, llm, parts: Math.min(brief.parts ?? 1, t.max_parts ?? 1), route: routeFor(brief.model), validateTimeline: true,
+    brandStyle: brief.mascotMode ? "mascot" : style, llm, parts: Math.min(brief.parts ?? 1, t.max_parts ?? 1), route: routeFor(brief.model), validateTimeline: true,
     brief: { direction: brief.direction, audio: brief.audio, lines: brief.lines, dna },
   };
   const subject = research ? { ...topic, research } : topic;
-  const result = await writePrompts(subject, t, agentBrand(b, allowMascot), opts).catch((error) => {
+  const ab = agentBrand(b, brief.mascotMode ?? null, allowMascot);
+  const result = await writePrompts(subject, t, ab, opts).catch((error) => {
     if (!(error instanceof PlanValidationError)) throw error;
-    return writePrompts(subject, t, agentBrand(b, allowMascot), { ...opts, brief: { ...opts.brief, repair: error.message } });
+    return writePrompts(subject, t, ab, { ...opts, brief: { ...opts.brief, repair: error.message } });
   });
   const pkg = result.package;
   if (!pkg) throw new Error("The script writer returned nothing.");
@@ -164,6 +170,11 @@ export function mascotArgs(pkg: PromptPackage, mascot: { name: string; file: str
   const ch = pkg.characters?.find((c) => c.name.toLowerCase() === mascot.name.toLowerCase() || c.name.toLowerCase().split(/\s+/)[0] === first);
   return ch && !ch.name.includes("=") ? ["--karakter", `${ch.name}=${mascot.file}`, ...(mascot.sheet ? ["--karakter-sheet", `${ch.name}=${mascot.sheet}`] : [])] : [];
 }
+// The template's own sound replaces generated music on videos without speech (uret-plan decides about speech).
+export function soundArgs(pkg: PromptPackage) {
+  const f = pkg.input?.template?.id ? sablonSesi(pkg.input.template.id) : null;
+  return f ? ["--ses", f] : [];
+}
 export async function runStage(pkg: PromptPackage, videoId: string, stage: Stage, onStep: (s: string) => void,
   mascot: { name: string; file: string | null; sheet?: string | null } | null = null): Promise<{ routes?: string[]; silent?: boolean }> {
   if (pkg.brand?.style === "mascot") {
@@ -181,7 +192,7 @@ export async function runStage(pkg: PromptPackage, videoId: string, stage: Stage
   mkdirSync(jobDir(videoId), { recursive: true });
   await new Promise<void>((done, fail) => {
     const child = spawn(process.execPath, [tsx, path.join(BACKEND_ROOT, "uret-plan.ts"), file, "--maliyet-atla",
-      stage === "storyboard" ? "--storyboard" : stage === "characters" ? "--yalniz-karakter" : "--onaylandi", ...mascotArgs(pkg, mascot)], { cwd: BACKEND_ROOT, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+      stage === "storyboard" ? "--storyboard" : stage === "characters" ? "--yalniz-karakter" : "--onaylandi", ...mascotArgs(pkg, mascot), ...(stage === "render" ? soundArgs(pkg) : [])], { cwd: BACKEND_ROOT, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     let out = "";
     const keep = (c: Buffer) => {
       out += c.toString();
@@ -211,7 +222,7 @@ export async function runStage(pkg: PromptPackage, videoId: string, stage: Stage
   const routes: string[] | undefined = stage === "render" && existsSync(routesFile) ? JSON.parse(readFileSync(routesFile, "utf-8")) : undefined;
   const spoken = (routes ?? []).some((r) => r.includes("omni")) && Boolean(pkg.shots?.some((x) => x.dialogue?.length));
   const narrated = stage === "render" && !spoken && !FAKE ? await narrate(pkg, videoId).catch((e) => { console.error("narration", (e as Error).message); return false; }) : false;
-  const silent = stage === "render" && !spoken && !narrated;
+  const silent = stage === "render" && !spoken && !narrated && !existsSync(path.join(jobDir(videoId), "ses-eklendi"));
   if (silent) {
     const f = videoFile(videoId), tmp = f.replace(/\.mp4$/, ".tmp.mp4");
     execFileSync("ffmpeg", ["-v", "error", "-y", "-i", f, "-c:v", "copy", "-an", tmp]);

@@ -16,11 +16,12 @@ import { clipPrompt, type PromptPackage, type Shot } from "./lib/prompt-agent";
 import { FLUX_VIDEO, OMNI_VIDEO, ModelUnavailable, calis, gorselCalis, fluxGirdisi, indir, refUri, klipGirdisi, kullanim } from "./lib/klip";
 import { karakterKareleri, karakterOnGirdisi, karakterPartileri, karakterSheetGirdisi, seedreamEdit } from "./lib/karakter";
 import { yazDetay } from "./lib/llm";
-import { altyaziBas, kesmeler, klipleriBirlestir, sbSon, sure, type Satir } from "./lib/kurgu";
+import { altyaziBas, kesmeler, klipleriBirlestir, muzikEkle, muzikKaristir, sbSon, sure, type Satir } from "./lib/kurgu";
+import { resolveTopicSound } from "./lib/topic-sound";
 
 const { values: a, positionals } = parseArgs({
   allowPositionals: true,
-  options: { karakter: { type: "string", multiple: true }, "karakter-sheet": { type: "string", multiple: true }, "sb-son": { type: "boolean" }, "dry-run": { type: "boolean" }, storyboard: { type: "boolean" }, "maliyet-atla": { type: "boolean" }, onaylandi: { type: "boolean" }, "yalniz-karakter": { type: "boolean" } },
+  options: { karakter: { type: "string", multiple: true }, "karakter-sheet": { type: "string", multiple: true }, ses: { type: "string" }, "sb-son": { type: "boolean" }, "dry-run": { type: "boolean" }, storyboard: { type: "boolean" }, "maliyet-atla": { type: "boolean" }, onaylandi: { type: "boolean" }, "yalniz-karakter": { type: "boolean" } },
 });
 const paketYolu = positionals[0];
 if (!paketYolu) throw new Error("kullanım: npx tsx uret-plan.ts <paket.json> [--karakter Ad=dosya] [--sb-son] [--dry-run] [--yalniz-karakter]");
@@ -349,6 +350,7 @@ const altyazi = p.caption?.lines?.length ? p.caption.lines : p.shots
   .filter((s) => fluxCekimleri.has(s.n) && s.dialogue?.length)
   .map((s) => ({ shot: s.n, text: s.dialogue!.map((line) => line.line).join(" / ") }));
 const sessiz = p.sound?.mute_model_audio || gercekRotalar.every((endpoint) => endpoint === FLUX_VIDEO);
+let konusma: Satir[] = [];
 if (altyazi.length) {
   // Plandaki çekim sınırı, 1,5 sn içindeki gerçek kesmeye oturur; altyazı bir sonraki sahneye taşmaz.
   const cuts = araliklar ? [] : kesmeler(ham);
@@ -368,11 +370,39 @@ if (altyazi.length) {
   const satirlar = !sessiz && gercekRotalar.some((e) => e !== FLUX_VIDEO)
     ? await konusmaAltyazisi(ham, altyazi.map((l) => l.text)).catch((e) => (console.log(`Konuşma zamanlaması alınamadı, plan zamanı kullanılıyor: ${e.message}`), plandan))
     : plandan;
+  if (!sessiz) konusma = satirlar.filter(([start, end]) => p.shots.some((shot) => {
+    if (!shot.dialogue?.length) return false;
+    const [first, last] = araliklar?.get(shot.n) ?? [kurguZamani(Number(shot.start_s)), kurguZamani(Number(shot.end_s))];
+    return start < last && end > first;
+  }));
   altyaziBas(ham, geciciSonuc, satirlar, sessiz);
 } else if (a["sb-son"]) sbSon(ham, geciciSonuc, 3, sessiz);
 else altyaziBas(ham, geciciSonuc, [], sessiz);
 writeFileSync(path.join(K, "klip-rotalari.json"), JSON.stringify(gercekRotalar));
-// Müzik üretilmez (Cenker, 2026-11-28: harcama); konuşmasız video sessiz çıkar, ses paylaşırken platformda eklenir.
+// A soundtrack backed by the topic's trend clips takes precedence over the template's example audio.
+// Sude's trend sound: the topic's trend clip, else the template's example audio. If it fails or finds nothing,
+// Cenker's rule applies: a video without dialogue stays silent (Cenker, 2026-11-29). Music is never generated.
+const konusmali = p.shots.some((s) => (s.dialogue ?? []).length > 0);
+let sesEklendi = false;
+try {
+  const konuSesi = await resolveTopicSound(p.input?.topic).catch(() => null);
+  const sablonSesi = a.ses && existsSync(a.ses) && !konusmali ? a.ses : null;
+  if (konuSesi || sablonSesi) {
+    const sesli = path.join(K, `sonuc-ses-${randomUUID()}.mp4`);
+    if (konuSesi) {
+      muzikKaristir(geciciSonuc, konuSesi.file, sesli, konusma);
+      const { id, title, artist } = konuSesi;
+      writeFileSync(path.join(K, "konu-sesi.json"), JSON.stringify({ id, title, artist }));
+      console.log(`konu sesi: ${title} · ${artist}`);
+    } else if (sablonSesi) {
+      muzikEkle(geciciSonuc, sablonSesi, sesli);
+      console.log(`şablon sesi: ${sablonSesi}`);
+    }
+    renameSync(sesli, geciciSonuc);
+    sesEklendi = true;
+  }
+} catch (e) { console.log(`trend sesi eklenemedi, sessiz kalıyor: ${(e as Error).message.slice(0, 160)}`); }
+if (sesEklendi) writeFileSync(path.join(K, "ses-eklendi"), "1");
 renameSync(geciciSonuc, sonuc);
 
 if (a["maliyet-atla"]) process.exit(0);

@@ -39,3 +39,79 @@ test("the brand's mascot picture is passed to production as the mascot character
   assert.deepEqual(mascotArgs(pkg, { name: "Foxy the fox", file: null }), []);
   assert.deepEqual(mascotArgs({ characters: [{ name: "Barista" }] } as never, { name: "Foxy the fox", file: "/m/brand.png" }), []);
 });
+
+test("mascot modes: star writes the falcon as the only character, commentator puts it in a booth; both are checked", async () => {
+  const { agentBrand } = await import("./lib/studio-make");
+  const { mascotModeText, check } = await import("./lib/prompt-agent");
+  const { coz } = await import("./lib/beyinler");
+  const b = { ...brand, styles: { mascot: true }, mascot: { kind: "animal", animal: "falcon", desc: "", card: { superpower: "speed, does things in a blink", personality: "cocky, deadpan", catchphrase: "Done." } } } as unknown as Brand;
+  const star = agentBrand(b, "star").mascot!, com = agentBrand(b, "commentator").mascot!;
+  assert.equal(star.mode, "star");
+  assert.match(mascotModeText(star, 3), /ONLY character.*superpower.*catchphrase/s);
+  assert.match(mascotModeText(com, 3), /commentator booth with a microphone/);
+  assert.match(mascotModeText(star, 3), /at least a third of the frame/);
+  assert.match(mascotModeText(star, 3), /Done\./);
+  const t = templateFor("ai-hayvan-hikaye");
+  const shot = (n: number, inShot: boolean) => ({ n, start_s: (n - 1) * 5, end_s: n * 5, duration_s: 5, image_prompt: inShot ? star.look_locked : "a gamer", video_prompt: "x", mascot_in_shot: inShot });
+  const pkg = { safety: { tier: "allow" }, brand: { style: "mascot" }, characters: [{ name: star.name }, { name: "Gamer" }], shots: [shot(1, true), shot(2, false), shot(3, true)] } as never;
+  const w = check(pkg, t, agentBrand(b, "star"), coz(t.id));
+  assert.ok(w.some((x) => /shot 2: star mode/.test(x)), w.join("|"));
+  assert.ok(w.some((x) => /star mode but other characters: Gamer/.test(x)), w.join("|"));
+});
+
+test("template sound: a template with a local example sound gets --ses, others keep their sound", async () => {
+  const { soundArgs } = await import("./lib/studio-make");
+  const { sesHaritasi } = await import("./lib/sablon-ses");
+  const { existsSync } = await import("node:fs");
+  for (const id of Object.keys(sesHaritasi())) {
+    const a = soundArgs({ input: { template: { id } } } as never);
+    if (a.length) { assert.equal(a[0], "--ses"); assert.ok(existsSync(a[1])); }
+  }
+  assert.deepEqual(soundArgs({ input: { template: { id: "trend-ceo" } } } as never), []);
+});
+
+test("topic sound prefers a soundtrack identified in relevant clips and ignores unrelated viral audio", async () => {
+  const { rankTopicSounds } = await import("./lib/topic-sound");
+  const track = (id: string, title: string, commercial = true, original = false) =>
+    ({ id, title, commercial, original, artist: "Artist", url: "", audio: "https://sf19.tiktokcdn-us.com/obj/test" });
+  const official = track("1", "Flower In A Hurricane [From GTAVI: Original Score]");
+  const generic = track("2", "Viral song");
+  const clip = (id: string, caption: string, creator: string, sound = generic) => ({ id, caption, creator, sound });
+  const clips = [
+    clip("01", "Funny #gtavi park #gta6", "a", official),
+    clip("02", "A strong drive #gta6", "b"),
+    clip("03", "A strange drive #gta6", "c"),
+    clip("04", "Hot take #gta60", "x", track("3", "Unrelated original score")),
+    clip("05", "A GTA 6 edit", "d", track("4", "Original sound - driver", true, true)),
+    clip("06", "A GTA 6 edit", "e", track("5", "From GTA 6: Soundtrack", false)),
+  ];
+  assert.deepEqual(rankTopicSounds({label: "GTA 6"}, clips).map(({ id }) => id), ["1", "2"]);
+  assert.deepEqual(rankTopicSounds({label: "Coffee prices"}, clips), []);
+  assert.deepEqual(rankTopicSounds({label: "GTA 6"}, [clips[1], { ...clips[1], creator: "reposted" }]), []);
+});
+
+test("Studio resolves a soundtrack from collected TikTok clips without fetching a cached track", async () => {
+  const { tiktokClips } = await import("./lib/trend-sources.mjs");
+  const { resolveTopicSound } = await import("./lib/topic-sound");
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const root = mkdtempSync(join(tmpdir(), "topic-sound-"));
+  try {
+    const soundDir = join(root, "audio");
+    mkdirSync(soundDir);
+    writeFileSync(join(soundDir, "tiktok-10.mp3"), "cached");
+    const clips = tiktokClips([{
+      aweme_id: "20", author: { unique_id: "a" }, video: {}, desc: " #gta6 ", music: {
+        id_str: "10", title: "Flower In A Hurricane [From GTAVI: Original Score]", author: "Justice",
+        is_commerce_music: true, play_url: { url_list: ["https://sf19.tiktokcdn-us.com/obj/test"] },
+      },
+    }], "proxy-feed-sample", "US");
+    assert.equal(clips[0]?.sound?.audio, "https://sf19.tiktokcdn-us.com/obj/test");
+    writeFileSync(join(root, "US.json"), JSON.stringify({history: {"tiktok-feed": [{items: clips}]}}));
+    assert.equal((await resolveTopicSound({label: "GTA 6"}, root, soundDir))?.id, "10");
+    assert.equal(await resolveTopicSound({label: "GTA 6", tier: "skip"}, root, soundDir), null);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

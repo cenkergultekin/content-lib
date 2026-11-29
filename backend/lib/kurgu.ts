@@ -1,6 +1,9 @@
 // Template kurgusu (ffmpeg, ücretsiz): altyazılı template'lerde altyazı, altyazısızlarda varyant olarak yavaş çekim siyah-beyaz son.
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 // Kalın font: CAPTION_FONT ile verilebilir; yoksa işletim sistemine göre ilk bulunan (Windows, macOS, Linux).
 const FONT = (() => {
@@ -66,8 +69,36 @@ function sar(metin: string, en = 26) {
 }
 
 // 1080x1920'ye ölçekler, satırları alt üçte bire basar; uzun satır alt alta kırılır.
+// drawtext yoksa (macOS): her altyazı tools/altyazi.swift ile şeffaf bir PNG'ye çizilir ve ffmpeg overlay ile basılır.
+// Araç bir kez derlenir (ciktilar/.arac/altyazi); swiftc de yoksa video altyazısız yazılır.
+const ARAC_KAYNAK = fileURLToPath(new URL("../tools/altyazi.swift", import.meta.url));
+const ARAC = path.join(path.dirname(ARAC_KAYNAK), "..", "ciktilar", ".arac", "altyazi");
+function pngAraci(): string | null {
+  if (existsSync(ARAC) && statSync(ARAC).mtimeMs >= statSync(ARAC_KAYNAK).mtimeMs) return ARAC;
+  try {
+    mkdirSync(path.dirname(ARAC), { recursive: true });
+    execFileSync("swiftc", ["-O", "-o", ARAC, ARAC_KAYNAK], { stdio: ["ignore", "ignore", "pipe"] });
+    return ARAC;
+  } catch { return null; }
+}
+function pngIleBas(girdi: string, cikti: string, satirlar: Satir[], sessiz: boolean, arac: string) {
+  const klasor = mkdtempSync(path.join(tmpdir(), "altyazi-"));
+  try {
+    const pngler = satirlar.map(([, , t], i) => {
+      const png = path.join(klasor, `${i}.png`);
+      execFileSync(arac, [png, "", ...sar(t)]);
+      return png;
+    });
+    const zincir = satirlar.map(([a, b], i) => `[${i === 0 ? "t" : `o${i - 1}`}][${i + 1}:v]overlay=0:0:enable='between(t,${a},${b})'${i === satirlar.length - 1 ? "" : `[o${i}]`}`);
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-i", girdi, ...pngler.flatMap((p) => ["-i", p]), "-filter_complex",
+      `[0:v]scale=1080:1920,setsar=1[t];${zincir.join(";")}`, "-c:v", "libx264", "-crf", "20", ...(sessiz ? ["-an"] : ["-map", "0:a?", "-c:a", "aac"]), cikti]);
+  } finally { rmSync(klasor, { recursive: true, force: true }); }
+}
+
 export function altyaziBas(girdi: string, cikti: string, satirlar: Satir[], sessiz = false) {
   if (satirlar.length && !CAPTION_FFMPEG) {
+    const arac = pngAraci();
+    if (arac) return pngIleBas(girdi, cikti, satirlar, sessiz, arac);
     console.warn("uyarı: ffmpeg'de drawtext yok, video altyazısız yazıldı (brew install ffmpeg-full)");
     satirlar = [];
   }
@@ -87,6 +118,24 @@ export function muzikEkle(video: string, muzik: string, cikti: string) {
   execFileSync("ffmpeg", ["-v", "error", "-y", "-i", video, "-i", muzik, "-filter_complex",
     `[1:a]atrim=0:${t},asetpts=PTS-STARTPTS,apad,atrim=0:${t},afade=t=in:d=0.15,afade=t=out:st=${Math.max(0, t - 1.2)}:d=1.2,volume=0.9[a]`,
     "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", cikti]);
+}
+
+// Konuya ait müzik, konuşma ve efektlerin altında ayrı bir katman olarak kalır.
+export function muzikKaristir(video: string, muzik: string, cikti: string, konusma: Satir[] = []) {
+  const probe = (args: string[]) => execFileSync("ffprobe", ["-v", "error", ...args, "-of", "csv=p=0", video], { encoding: "utf8" }).trim();
+  if (!probe(["-select_streams", "a:0", "-show_entries", "stream=index"])) return muzikEkle(video, muzik, cikti);
+  const t = Number(probe(["-select_streams", "v:0", "-show_entries", "stream=duration"])) || sure(video);
+  const replik = konusma
+    .filter(([start, end]) => Number.isFinite(start) && Number.isFinite(end) && end > start)
+    .map(([start, end]) => `between(t,${Math.max(0, start - 0.12)},${end + 0.18})`)
+    .join("+") || "0";
+  const zincir = [
+    `[0:a:0]volume='if(${replik},1,0.40)':eval=frame[orijinal]`,
+    `[1:a:0]aformat=sample_rates=48000:channel_layouts=stereo,atrim=duration=${t},asetpts=PTS-STARTPTS,apad=whole_dur=${t},afade=d=0.09,afade=t=out:st=${Math.max(0, t - 0.48)}:d=0.48,volume='if(${replik},0.23,0.72)':eval=frame[muzik]`,
+    "[orijinal][muzik]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95:level=0:latency=1[ses]",
+  ].join(";");
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", video, "-i", muzik, "-filter_complex", zincir,
+    "-map", "0:v:0", "-map", "[ses]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", String(t), "-movflags", "+faststart", cikti]);
 }
 
 // Son `sn` saniye yarı hızda ve siyah-beyaz; ses de yavaşlar ve kısılarak biter. Sonuç: video + sn saniye uzar.
