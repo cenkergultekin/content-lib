@@ -816,3 +816,5 @@ html:has(.onb2){scrollbar-gutter:stable}
 .demo-bar.surprise .demo-bar-pixels{width:36%}
 .onb2 .obar{gap:32px}
 @media(min-width:761px){.onb2 .obar{left:272px}}
+.perday-blk .week-total{margin-top:22px;font:600 18px var(--ts-sans);color:#5a4f48}
+.perday-blk .week-total b{font:700 30px var(--ts-disp),sans-serif;color:#e4521c;margin-right:4px;vertical-align:-3px}
