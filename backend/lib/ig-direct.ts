@@ -13,7 +13,10 @@ async function call(url: string, init: RequestInit = {}) {
   if (!r.ok || j.error) throw new Error(String(j.error?.message || `Instagram HTTP ${r.status}`).slice(0, 300));
   return j;
 }
-const g = (p: string) => `https://graph.instagram.com/${V()}/${p}`;
+// Instagram-login tokens use graph.instagram.com; unified (Facebook-login) tokens use graph.facebook.com.
+let host = "instagram";
+export const igHost = () => host;
+const g = (p: string) => `https://graph.${host}.com/${V()}/${p}`;
 const auth = (t: string) => ({ Authorization: `Bearer ${t}` });
 
 export async function falPublicUrl(file: string) {
@@ -22,8 +25,18 @@ export async function falPublicUrl(file: string) {
 }
 
 export async function igAccount(token: string) {
-  const j = await call(g("me") + "?fields=user_id,username,account_type", { headers: auth(token) });
-  return { id: String(j.user_id ?? j.id), username: String(j.username ?? "") };
+  try {
+    host = "instagram";
+    const j = await call(g("me") + "?fields=user_id,username,account_type", { headers: auth(token) });
+    return { id: String(j.user_id ?? j.id), username: String(j.username ?? "") };
+  } catch (first) {
+    host = "facebook";
+    const a = await call(g("me/assigned_instagram_accounts") + "?fields=id,username", { headers: auth(token) }).catch(() => null);
+    const acc = a?.data?.[0] ?? (await call(g("me/accounts") + "?fields=instagram_business_account{id,username}", { headers: auth(token) }).catch(() => null))
+      ?.data?.find((p: any) => p.instagram_business_account)?.instagram_business_account;
+    if (!acc?.id) { host = "instagram"; throw first; }
+    return { id: String(acc.id), username: String(acc.username ?? "") };
+  }
 }
 
 // container -> poll until FINISHED -> media_publish -> permalink

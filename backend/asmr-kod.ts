@@ -39,6 +39,14 @@ Hard rules:
   Cut faces are flat planes showing the real cross-section (rind layers, flesh gradient, seeds in their true pattern) lit differently from
   the skin. After each round the slices separate along the cut normal and tilt, so the gaps show depth and contact shadows on the table.
   A real table surface with a reflection or contact shadow, shallow depth of field blur on the background.
+- Slicing technique (required for cut videos, this is what makes it satisfying): render the whole object once per round into an RGBA
+  layer. A cut is a vertical plane at column x_k. After the knife passes cut k, every column right of it shifts right by gap*ease(t)
+  (gap grows to about 6 px for 10 cuts, 2 px for 100 cuts, then cuts above ~80 are drawn as a fine stripe pattern over the slab faces).
+  Do it with one numpy column remap: src_x = x - offset[x] where offset is a cumulative sum over the cut positions; pixels that land in a
+  gap show the cut face: the cross-section color at that height (rind ring outside, flesh gradient, seeds) lit flatter and slightly darker,
+  plus a thin dark contact line. Slices also tilt a little away from the center (small per-slab y shift) and cast gaps in the shadow.
+  At the end of each round hold the fully separated result for 0.6 s, then cut to a new whole object for the next round.
+- The object must be visible in every frame; never leave an empty frame between rounds.
 - Motion: ease in and out, a short anticipation before each cut or press, small camera shake on impact. Never static for more than 0.5 s.
 - Text: only the counter or a short label, font ImageFont.truetype(r"${FONT}", size), white with a dark outline, near the top.
 - Speed budget: under 0.2 s per frame. Work at 1x (W x H), float32. Precompute static layers (background, object texture, shadow) once,

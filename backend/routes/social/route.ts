@@ -14,7 +14,7 @@ import { db, newId, save, sessionUser, type PublishJob, type QueueItem, type Soc
 import { videoFile } from "../../lib/studio-make";
 import * as ig from "../../lib/instagram";
 import * as tt from "../../lib/tiktok";
-import { envToken, falPublicUrl, igAccount } from "../../lib/ig-direct";
+import { envToken, falPublicUrl, igAccount, igHost } from "../../lib/ig-direct";
 
 type Platform = "instagram" | "tiktok";
 const NAME: Record<Platform, string> = { instagram: "Instagram", tiktok: "TikTok" };
@@ -253,7 +253,7 @@ async function envAccount(d: Db) {
     if (!a) { a = { id: newId("acc"), brandId: b.id, userId: user?.id ?? "", platform: "instagram", platformUserId: acc.id, username: acc.username,
       accountType: "BUSINESS", tokenEnc: null, scopes: ig.REQUIRED_SCOPES, tokenExpiresAt: null, tokenIssuedAt: t, status: "connected", autoPublish: true, createdAt: t, updatedAt: t };
       d.social.push(a); }
-    Object.assign(a, { tokenEnc: ig.seal(token), status: "connected", autoPublish: true, test: false, instagramBusiness: undefined, username: acc.username, updatedAt: t });
+    Object.assign(a, { tokenEnc: ig.seal(token), status: "connected", autoPublish: true, test: false, instagramBusiness: igHost() === "facebook" ? { businessId: "", configId: "" } : undefined, username: acc.username, updatedAt: t });
     console.log(`instagram: @${acc.username} connected from INSTAGRAM_ACCESS_TOKEN`);
   } catch (e) { console.error("instagram env token:", (e as Error).message); }
 }
