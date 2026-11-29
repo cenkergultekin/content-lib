@@ -859,9 +859,15 @@ html:has(.onb2){scrollbar-gutter:stable}
 .accounts{display:flex;gap:8px;margin-inline-start:auto}
 .acct{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px 0 12px;border-radius:999px;background:#fffdfb;border:1px solid #eadfd5;
   font-size:14px;font-weight:600;color:#1a1614;text-decoration:none;box-shadow:0 1px 2px #3a1d0a0d}
-.acct svg{width:18px;height:18px}
-.acct.add{color:#7a6f67;border-style:dashed;background:#fffdfb99}
-.acct.add:hover{color:#1a1614;border-style:solid;background:#fff}
+.social-icon{display:block;width:20px;height:20px;flex:none;object-fit:contain}
+.acct .social-icon{width:19px;height:19px}
+.acct.add{border:0;color:#fff;padding:0 18px 0 15px;box-shadow:0 3px 8px #24100c24,0 10px 18px -12px #24100c70;transition:transform .18s,box-shadow .18s}
+.acct.add .social-icon,.platform-button .social-icon{filter:invert(1)}
+.acct.add.acct-instagram{background:linear-gradient(125deg,#7236c1 0%,#c52f86 48%,#f56442 100%)}
+.acct.add.acct-tiktok{background:#171719}
+.acct.add:hover{transform:translateY(-1px);box-shadow:0 5px 12px #24100c30,0 12px 22px -12px #24100c80}
+.acct.add:focus-visible{outline:3px solid #ee704b;outline-offset:3px}
+.soc .av img.social-icon{width:22px;height:22px;filter:invert(1);object-fit:contain}
 .app.warm .steer{min-height:60px;border-radius:18px;border-color:#eadfd5;background:#fffdfb;padding:8px 8px 8px 18px;max-width:820px;
   box-shadow:0 1px 0 #fff inset,0 1px 2px #3a1d0a0d,0 12px 28px -20px #3a1d0a59}
 .app.warm .steer:focus-within{border-color:#ff9a62;box-shadow:0 0 0 4px #ff9a6229}

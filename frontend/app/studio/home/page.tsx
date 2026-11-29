@@ -48,7 +48,7 @@ function BrandHome({ me }: { me: Me }) {
     {st && <div className="accounts">
       {(["instagram", "tiktok"] as const).map((p) => { const a = acc.find((x) => x.platform === p);
         return a ? <span key={p} className="acct" title={`${net(p)}${followers != null && acc.length === 1 ? `, ${num(followers)} followers` : ""}`}><SocialIcon platform={p} />@{a.username}</span>
-          : <Link key={p} href={`/studio/settings#connect-${p}`} className="acct add" aria-label={`Connect ${net(p)}`}><SocialIcon platform={p} />Connect</Link>; })}
+          : <Link key={p} href={`/studio/settings#connect-${p}`} className={`acct add acct-${p}`} aria-label={`Connect ${net(p)}`}><SocialIcon platform={p} />Connect</Link>; })}
     </div>}
     </header>
     {st?.reconnect.length ? <p className="err" style={{ marginBottom: 14 }}>@{st.reconnect.join(", @")} needs to be reconnected. <Link href="/studio/settings#social">Reconnect</Link></p> : null}
