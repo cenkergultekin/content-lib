@@ -4,7 +4,7 @@ export type Mascot = { kind: "animal" | "own" | "none"; animal: string; desc: st
 export type Brand = {
   id: string; name: string; logo: string; colors: string[]; tones: string[]; markets: string[]; cats: string[]; never: string;
   fallback: boolean; ctops: string[]; fmts: string[]; autoFmt: boolean; mascot: Mascot; styles: Record<string, boolean>;
-  pmode: "safe" | "medium" | "danger"; perDay: number; days: string[]; setupDone: boolean; autopilot?: boolean;
+  pmode: "safe" | "medium" | "danger"; perDay: number; days: string[]; setupDone: boolean; autopilot?: boolean; heard?: string; field?: string;
 };
 export type Me = { user: { email: string; role: "admin" | "brand"; brandId: string | null }; brand: Brand | null };
 export type Options = {
@@ -54,7 +54,8 @@ export async function api<T = any>(path: string, body?: unknown): Promise<T> {
   const r = await fetch("/api/studio" + path, body === undefined ? { cache: "no-store" } :
     { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const data = await r.json().catch(() => ({}));
-  if (r.status === 401 && !path.startsWith("/login")) { location.href = "/studio"; throw new Error("Please sign in."); }
+  // On the sign-in page itself a 401 is expected; sending it back to /studio would reload it forever.
+  if (r.status === 401 && !path.startsWith("/login")) { if (location.pathname !== "/studio") location.href = "/studio"; throw new Error("Please sign in."); }
   if (!r.ok) throw new Error(data.error || data.hata || "Something went wrong (" + r.status + ").");
   return data as T;
 }

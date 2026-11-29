@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { DAYS, MODES, api, dayLabel, num, type Brand, type Me, type QueueItem, type Stats, type Topic, type Video } from "../lib";
+import { useCallback, useEffect, useState } from "react";
+import { api, num, type Brand, type Me, type QueueItem, type Stats, type Topic, type Video } from "../lib";
 import { SocialIcon } from "../social-icon";
-import { Shell, TopicRow } from "../ui";
+import { Modal, Shell, TopicRow, useToast } from "../ui";
 
 type Dash = { brand: Brand; topics: { available: boolean; generatedAt: string | null; topics: Topic[] };
   counts: { wait: number; sched: number; live: number; perWeek: number; making: number; ready: number; ideas: number }; queue: QueueItem[] };
@@ -12,57 +12,64 @@ export default function Home() {
   return <Shell>{(me) => me.user.role === "admin" ? <><header className="top"><h1>Overview</h1></header><Admin /></> : <BrandHome me={me} />}</Shell>;
 }
 
+type Tile = { key: string; title: string; href: string; videoId?: string; status: "making" | "review" | "ready" | "failed" | "wait" | "sched" | "live";
+  label: string; day: string; sort: number; video?: Video; post?: QueueItem };
+const FILTERS = [["all", "All"], ["review", "To review"], ["sched", "Scheduled"], ["live", "Posted"]] as const;
+const inFilter = (t: Tile, f: string) => f === "all" || (f === "review" ? ["review", "ready", "wait"].includes(t.status) : f === "sched" ? ["sched", "making"].includes(t.status) : t.status === f);
+
 function BrandHome({ me }: { me: Me }) {
-  const [d, setD] = useState<Dash | null>(null), [st, setSt] = useState<Stats | null>(null);
-  useEffect(() => { api<Dash>("/dashboard").then(setD); api<Stats>("/stats").then(setSt).catch(() => {}); }, []);
+  const [d, setD] = useState<Dash | null>(null), [st, setSt] = useState<Stats | null>(null), [vids, setVids] = useState<Video[]>([]);
+  const [filter, setFilter] = useState<string>("all"), [open, setOpen] = useState<string | null>(null);
+  const [toast, say] = useToast();
+  const load = useCallback(() => Promise.all([
+    api<Dash>("/dashboard").then(setD), api<Stats>("/stats").then(setSt).catch(() => {}),
+    api<{ videos: Video[] }>("/videos").then((r) => setVids(r.videos)).catch(() => {})]), []);
+  useEffect(() => { load(); }, [load]);
+  // Keep the board fresh while something is being made.
+  useEffect(() => { if (!vids.some((v) => v.status === "making")) return; const t = setInterval(load, 5000); return () => clearInterval(t); }, [vids, load]);
   if (!d) return <span className="spin dark" />;
   const b = d.brand;
-  const week = Array.from({ length: 7 }, (_, i) => {
-    const date = new Date(Date.now() + i * 86400000), name = DAYS[(date.getDay() + 6) % 7], label = dayLabel(i);
-    return { name, date: date.getDate(), on: b.days.includes(name), today: i === 0,
-      posts: d.queue.filter((q) => q.at ? new Date(q.at).toDateString() === date.toDateString() : q.when.startsWith(label + " ")) };
-  });
-  const waiting = d.queue.filter((q) => q.status === "wait");
+  const tiles = boardTiles(vids, d.queue);
+  const shown = tiles.filter((t) => inFilter(t, filter));
+  const days = [...new Set(shown.map((t) => t.day))];
+  const count = (f: string) => tiles.filter((t) => inFilter(t, f)).length;
   const acc = st?.connected ?? [];
   const followers = st?.followers ?? null;
   const net = (p: string) => (p === "tiktok" ? "TikTok" : "Instagram");
   const who = acc.map((a) => `@${a.username} (${net(a.platform)})`).join(", ");
+  const sel = tiles.find((t) => t.key === open) ?? null;
+  // After an OK, the next item waiting for review opens, so a batch can be cleared in one go.
+  const queueNext = (done: string) => tiles.find((t) => t.key !== done && inFilter(t, "review"))?.key ?? null;
   const max = Math.max(1, ...(st?.days ?? []).map((x) => (st?.insights ? x.views ?? 0 : x.posts)));
-  return <div className="brand-dashboard">
-    <header className="home-greeting"><h1>Hi {me.brand?.name ?? "there"}</h1>
-    {st && <div className="connect-platforms">
-      {(["instagram", "tiktok"] as const).filter(p => !acc.some(a => a.platform === p)).map(p =>
-        p === "instagram"
-          ? <a key={p} href="/api/integrations/instagram/connect" aria-label="Connect Instagram" className="platform-button platform-instagram">
-            <SocialIcon platform={p} />Connect
-          </a>
-          : <Link key={p} href="/studio/settings#connect-tiktok" aria-label="Connect TikTok" className="platform-button platform-tiktok">
-            <SocialIcon platform={p} />Connect
-          </Link>)}
+  return <div className="brand-dashboard board">
+    <header className="home-greeting"><h1>Videos</h1>
+    {st && <div className="accounts">
+      {(["instagram", "tiktok"] as const).map((p) => { const a = acc.find((x) => x.platform === p);
+        return p === "tiktok" && !a ? <button key={p} type="button" disabled className="acct add acct-tiktok acct-soon" aria-label="TikTok coming soon"><SocialIcon platform={p} />Soon</button>
+          : a ? <span key={p} className="acct" title={`${net(p)}${followers != null && acc.length === 1 ? `, ${num(followers)} followers` : ""}`}><SocialIcon platform={p} />@{a.username}</span>
+          : <a key={p} href="/api/integrations/instagram/connect" className="acct add acct-instagram" aria-label="Connect Instagram"><SocialIcon platform={p} />Connect</a>; })}
     </div>}
     </header>
     {st?.reconnect.length ? <p className="err" style={{ marginBottom: 14 }}>@{st.reconnect.join(", @")} needs to be reconnected. <Link href="/studio/settings#social">Reconnect</Link></p> : null}
     {acc.some((a) => a.platform === "tiktok" && a.privateOnly) ? <p className="note" style={{ marginBottom: 14 }}>TikTok posts go up as private (only you see them) until TikTok approves our app, so TikTok views stay low for now.</p> : null}
-    <div className="home-spread">
-      {waiting.length > 0 && <section className="home-proof">
-        <header><h2>Ready to review</h2>{waiting.length > 4 && <Link href="/studio/queue">See all ({waiting.length})</Link>}</header>
-        <div className="proof-strip">{waiting.slice(0, 4).map(q =>
-          <Link className="proof" href="/studio/queue" key={q.id} aria-label={q.title}>
-            <div className="proof-frame">{q.videoId
-              ? <video muted playsInline preload="metadata" src={`/api/studio/videos/${q.videoId}/file`} />
-              : <i className="proof-art" aria-hidden="true" />}</div>
-            <strong>{q.title}</strong><small>{q.when}</small>
-          </Link>
-        )}</div>
-      </section>}
-    <div className="card dashboard-week"><div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap" }}><h2>Next 7 days</h2>
-      <span className="note">{b.perDay} per posting day · {MODES.find((m) => m[0] === b.pmode)?.[1]} mode</span></div>
-      <div className="week">{week.map((w) => <div key={w.name + w.date} className={"day" + (w.today ? " today" : "")}><h4>{w.name}<span>{w.date}</span></h4>
-        {Array.from(new Set(w.posts.map(post => post.status))).map(status =>
-          <span key={status} className="note">{w.posts.filter(post => post.status === status).length} {status === "wait" ? "to review" : status === "live" ? "posted" : "scheduled"}</span>)}
-        {w.on && b.perDay > w.posts.length && <span className="note">{b.perDay - w.posts.length} planned</span>}
-        {!w.on && !w.posts.length && <span className="note">Off</span>}</div>)}</div></div>
+    <div className="board-filters" role="group" aria-label="Show">
+      {FILTERS.map(([k, l]) => <button key={k} className={"chip" + (filter === k ? " on" : "")} aria-pressed={filter === k} onClick={() => setFilter(k)}>
+        {l}{k !== "all" && count(k) > 0 ? <span className={k === "review" ? "hot" : ""}>{count(k)}</span> : null}</button>)}
     </div>
+    {shown.length ? <div className="board-days">{days.map((day) => <section key={day} className="board-day">
+      <h2>{day}<span>{shown.filter((t) => t.day === day).length}</span></h2>
+      <div className="board-grid">{shown.filter((t) => t.day === day).map((t) =>
+        <button type="button" key={t.key} className="tile" aria-label={`${t.title}, ${t.label}`} onClick={() => setOpen(t.key)}
+          onMouseEnter={(e) => { e.currentTarget.querySelector("video")?.play().catch(() => {}); }}
+          onMouseLeave={(e) => { const v = e.currentTarget.querySelector("video"); if (v) { v.pause(); v.currentTime = 0; } }}>
+          <div className="tile-frame">
+            {t.videoId ? <video muted loop playsInline preload="metadata" src={`/api/studio/videos/${t.videoId}/file`} /> : <i className="proof-art" aria-hidden="true" />}
+            <span className={"tile-status ts-" + t.status}>{t.status === "making" && <span className="spin" />}{t.label}</span>
+          </div>
+          <strong>{t.title}</strong>
+        </button>)}</div>
+    </section>)}</div> : <div className="board-empty"><p>{filter === "all" ? "New videos show up here as they are made." : "Nothing here right now."}</p>
+      {filter === "all" && <Link className="btn" href="/studio/ideas">Pick an idea</Link>}</div>}
 
     {acc.length > 0 && <div className="kpis">
       <Kpi k={st?.insights ? num(st.views) : "–"} l="views" sub={!acc.length ? "" : !st?.insights ? "needs the insights permission" : st.views == null ? "no numbers reported yet" : st.accountViews7d != null ? "last 7 days, all accounts" : "on posts we made"} />
@@ -73,16 +80,135 @@ function BrandHome({ me }: { me: Me }) {
     {st && (st.published > 0 || st.days.some(day => (day.views ?? 0) > 0)) && <div className="grid2">
       <div className="card"><div className="row" style={{ justifyContent: "space-between" }}><h2>Last 7 days</h2><span className="note">{st?.insights ? "views per day" : "posts per day"}</span></div>
         <div className="bars7">{(st?.days ?? []).map((x, i) => { const v = st?.insights ? x.views ?? 0 : x.posts;
-          return <div key={i} title={`${x.day}: ${st?.insights ? num(x.views) + " views" : x.posts + " posts"}`}><i style={{ height: `${Math.max(3, (v / max) * 100)}%` }} /><span>{x.day}</span></div>; })}</div>
-        {st && !st.published && <p className="note">No posts yet.</p>}</div>
-      <div className="card"><div className="row" style={{ justifyContent: "space-between" }}><h2>Latest posts</h2><Link className="linkbtn" href="/studio/queue">Posting queue</Link></div>
+          return <div key={i} title={`${x.day}: ${st?.insights ? num(x.views) + " views" : x.posts + " posts"}`}><i style={{ height: `${Math.max(3, (v / max) * 100)}%` }} /><span>{x.day}</span></div>; })}</div></div>
+      <div className="card"><div className="row" style={{ justifyContent: "space-between" }}><h2>Latest posts</h2></div>
         {st?.top.length ? <div className="list">{st.top.map((t) => <div key={t.videoId} className="item" style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}>
-          <div><div className="t">{t.title}</div><div className="s">{new Date(t.at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}{t.permalink ? <> · <a href={t.permalink} target="_blank" rel="noreferrer">Open on {net(t.platform)}</a></> : null}</div></div>
+          <div><div className="t">{t.title}</div><div className="s">{new Date(t.at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}{t.permalink ? <>, <a href={t.permalink} target="_blank" rel="noreferrer">open on {net(t.platform)}</a></> : null}</div></div>
           <div className="mom">{t.views != null ? num(t.views) : "–"}<small>views</small></div></div>)}</div>
           : <p className="note" style={{ marginTop: 10 }}>No published posts yet.</p>}</div>
     </div>}
+    <Steer brand={b} onModeChange={(brand) => setD((current) => current ? { ...current, brand } : current)} />
+    {sel && <Review t={sel} say={say} onClose={() => setOpen(null)}
+      onDone={async (msg, next) => { say(msg); await load(); setOpen(next ? queueNext(sel.key) : null); }} />}
+    {toast}
   </div>;
 }
+
+// Videos still in production first, then every queued post under its posting day.
+function boardTiles(vids: Video[], queue: QueueItem[]): Tile[] {
+  const making: Tile[] = vids.filter((v) => v.status !== "approved").map((v) => ({
+    key: "v" + v.id, title: v.title, href: "/studio/videos", videoId: v.hasFile ? v.id : undefined, status: v.status as Tile["status"],
+    label: v.status === "making" ? "Making" : v.status === "review" ? "Storyboard" : v.status === "ready" ? "Ready" : "Failed",
+    day: "In production", sort: -Date.parse(v.createdAt), video: v }));
+  const posts: Tile[] = queue.map((q) => {
+    const at = q.at ? new Date(q.at) : whenDate(q.when);
+    const day = at ? dayName(at) : q.when.replace(/\s+\d{1,2}:\d{2}$/, "");
+    const time = at ? at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : q.when.match(/\d{1,2}:\d{2}$/)?.[0] ?? "";
+    return { key: "q" + q.id, title: q.title, href: "/studio/queue", videoId: q.videoId, status: q.status,
+      label: q.status === "wait" ? "Needs OK" : q.status === "live" ? (time ? "Posted " + time : "Posted") : q.posting ? "Posting" : time || "Scheduled",
+      day, sort: at ? at.getTime() : Date.now(), post: q };
+  });
+  // Upcoming days first (soonest on top), past days after them (most recent first).
+  const today = new Date(new Date().toDateString()).getTime();
+  posts.sort((x, y) => (x.sort < today ? 1 : 0) - (y.sort < today ? 1 : 0) || (x.sort < today ? y.sort - x.sort : x.sort - y.sort));
+  return [...making.sort((x, y) => x.sort - y.sort), ...posts];
+}
+// One item from the board: watch it and act on it without leaving the page.
+function Review({ t, say, onClose, onDone }: { t: Tile; say: (m: string) => void; onClose: () => void; onDone: (msg: string, next?: boolean) => void }) {
+  const q = t.post, v = t.video;
+  const [cap, setCap] = useState<string | null>(null), [busy, setBusy] = useState(false);
+  useEffect(() => { setCap(null); }, [t.key]);
+  async function run(f: () => Promise<string>, next?: boolean) {
+    setBusy(true);
+    try { onDone(await f(), next); } catch (e) { say((e as Error).message); } finally { setBusy(false); }
+  }
+  const caption = q?.caption ?? v?.postText ?? "";
+  const meta = [q?.account ?? v?.account, q?.when].filter(Boolean).join(", ");
+  return <Modal className="review" label={t.title} onClose={onClose}>
+    <button type="button" className="review-close" aria-label="Close" onClick={onClose}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
+    <div className="review-media">
+      {t.videoId ? <video key={t.videoId} src={`/api/studio/videos/${t.videoId}/file`} controls autoPlay muted playsInline loop />
+        : v?.hasStoryboard ? <img src={`/api/studio/videos/${v.id}/storyboard`} alt="Storyboard" />
+        : v?.status === "making" ? <div className="review-wait"><span className="spin" />Making the video</div> : <i className="proof-art" aria-hidden="true" />}
+    </div>
+    <div className="review-body">
+      <span className={"tile-status ts-" + t.status}>{t.label}</span>
+      <h2>{t.title}</h2>
+      {meta && <p className="note">{meta}</p>}
+      {cap === null ? (caption ? <p className="qcap">{caption}</p> : null)
+        : <label className="ofield">Post caption<textarea rows={5} maxLength={2200} value={cap} onChange={(e) => setCap(e.target.value)} autoFocus /></label>}
+      {q?.publishError && <p className="err">{q.publishError}</p>}
+      {v?.error && <p className="err">{v.error}</p>}
+      <div className="review-acts">
+        {q?.status === "wait" && (cap === null ? <>
+          <button className="btn heat" disabled={busy} onClick={() => run(async () => { await api(`/queue/${q.id}/approve`, {}); return "Approved and scheduled"; }, true)}>Approve and post</button>
+          <button className="btn ghost" onClick={() => setCap(caption)}>Edit caption</button>
+        </> : <>
+          <button className="btn" disabled={busy || !cap.trim()} onClick={() => run(async () => { await api(`/queue/${q.id}/caption`, { caption: cap }); return "Caption saved"; })}>Save caption</button>
+          <button className="btn ghost" onClick={() => setCap(null)}>Cancel</button>
+        </>)}
+        {v?.status === "ready" && <>
+          <button className="btn heat" disabled={busy} onClick={() => run(async () => { const r = await api<{ needsOk: boolean; when: string }>(`/videos/${v.id}/approve`, {});
+            return r.needsOk ? `In the queue for ${r.when}` : `Scheduled for ${r.when}`; }, true)}>Approve</button>
+          <button className="btn ghost" disabled={busy} onClick={() => run(async () => { await api(`/videos/${v.id}/discard`, {}); return "Discarded"; }, true)}>Discard</button>
+        </>}
+        {v?.status === "review" && <Link className="btn heat" href="/studio/videos">Check the storyboard</Link>}
+        {v?.status === "failed" && <button className="btn ghost" disabled={busy} onClick={() => run(async () => { await api(`/videos/${v.id}/discard`, {}); return "Removed"; })}>Remove</button>}
+        {q?.permalink && <a className="btn ghost" href={q.permalink} target="_blank" rel="noreferrer">See the post</a>}
+      </div>
+    </div>
+  </Modal>;
+}
+
+// Queue labels without a timestamp: "Today 18:30", "Tomorrow 12:00", "Mon 30 Nov 12:00".
+function whenDate(when: string) {
+  const m = when.match(/^(.*?)\s*(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  const rel: Record<string, number> = { Yesterday: -1, Today: 0, Tomorrow: 1 };
+  const base = m[1] in rel ? new Date(Date.now() + rel[m[1]] * 86400000) : new Date(`${m[1]} ${new Date().getFullYear()}`);
+  // A label without a weekday-and-month date (or a bad parse) keeps its own wording.
+  if (isNaN(base.getTime()) || (!(m[1] in rel) && !/\d/.test(m[1]))) return null;
+  base.setHours(Number(m[2]), Number(m[3]), 0, 0);
+  return base;
+}
+function dayName(d: Date) {
+  const diff = Math.round((new Date(d.toDateString()).getTime() - new Date(new Date().toDateString()).getTime()) / 86400000);
+  return diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : diff === -1 ? "Yesterday" : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+}
+
+// Changes to the posting mode use the same setting as the setup and settings screens.
+function Steer({ brand, onModeChange }: { brand: Brand; onModeChange: (brand: Brand) => void }) {
+  const [text, setText] = useState(""), [busy, setBusy] = useState(false), [saving, setSaving] = useState(false), [modeOpen, setModeOpen] = useState(false), [msg, setMsg] = useState("");
+  async function changeMode(next: Brand["pmode"]) {
+    setSaving(true); setMsg("");
+    try { const result = await api<{ brand: Brand }>("/brand", { ...brand, pmode: next }); onModeChange(result.brand); }
+    catch (e) { setMsg((e as Error).message); }
+    finally { setSaving(false); }
+  }
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    if (!text.trim()) { setMsg("Write what should change first."); return; }
+    setBusy(true); setMsg("");
+    try { await api("/steer", { text }); setText(""); setMsg("Got it. The changes show up below for your OK."); }
+    catch { setMsg("Steering isn't connected yet."); }
+    finally { setBusy(false); }
+  }
+  return <form className="steer" onSubmit={send}>
+
+    <input aria-label="Steer upcoming videos" placeholder="More cat stories this week, skip football" value={text} onChange={(e) => { setText(e.target.value); setMsg(""); }} />
+    <div className="steer-mode" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setModeOpen(false); }} onKeyDown={(e) => { if (e.key === "Escape") { setModeOpen(false); e.currentTarget.querySelector<HTMLButtonElement>(".mode-trigger")?.focus(); } }}>
+      <button type="button" className="mode-trigger" aria-label="Posting mode" aria-haspopup="true" aria-expanded={modeOpen} disabled={saving} onClick={() => setModeOpen(!modeOpen)}>
+        {({ safe: "Safe", medium: "Medium", danger: "Dangerously" } as const)[brand.pmode]}<svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
+      {modeOpen && <div className="mode-menu" role="group" aria-label="Posting mode">
+        {([ ["safe", "Safe"], ["medium", "Medium"], ["danger", "Dangerously"] ] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={brand.pmode === value} onClick={() => { setModeOpen(false); if (value !== brand.pmode) changeMode(value); }}><span>{label}</span>{brand.pmode === value && <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m3.5 8 3 3 6-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>}</button>)}
+      </div>}
+    </div>
+    <button className="btn heat" aria-label="Steer upcoming videos" disabled={busy}>{busy ? <span className="spin" /> : <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /></svg>}</button>
+    {msg && <p className="steer-msg" role="status">{msg}</p>}
+  </form>;
+}
+
 function Kpi({ k, l, sub }: { k: string; l: string; sub?: string }) {
   return <div className="step"><div className="k">{k}</div><div className="l">{l}</div>{sub && <div className="note" style={{ fontSize: 12, marginTop: 2 }}>{sub}</div>}</div>;
 }

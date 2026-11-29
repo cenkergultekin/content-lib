@@ -7,7 +7,7 @@ type T = { available: boolean; generatedAt: string | null; topics: Topic[]; bySt
 export default function Trends() {
   const [t, setT] = useState<T | null>(null), [cat, setCat] = useState("All");
   useEffect(() => { api<T>("/trends").then(setT); }, []);
-  return <Shell title="Trends" sub="What is rising in the topics you picked. Autopilot makes your videos from these.">{() => !t ? <span className="spin dark" /> : !t.available ?
+  return <Shell title="Trends">{() => !t ? <span className="spin dark" /> : !t.available ?
     <div className="empty">No trend data on this computer yet. Run <code>npm run trends:topic-pilot</code>, then cleanup and momentum.</div> : <>
       <div className="row" style={{ flexWrap: "wrap", marginBottom: 14 }}>
         <div className="niches">{["All", ...new Set(t.topics.map((x) => x.category))].map((c) => <button key={c} className={"chip" + (cat === c ? " on" : "")} onClick={() => setCat(c)}>{c}</button>)}</div>

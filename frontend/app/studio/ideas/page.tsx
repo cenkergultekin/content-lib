@@ -10,7 +10,7 @@ const NEW_BRIEF = (i: Idea): Brief => ({ direction: "", audio: "auto", model: "t
 const AUDIO: [Brief["audio"], string][] = [["auto", "Let the format decide"], ["captions", "On-screen text"], ["dialogue", "Characters talk"], ["silent", "Sound only"]];
 
 export default function Ideas() {
-  return <Shell title="Ideas" sub="Each idea is one rising topic in one of your formats. We turn the best ones into videos for you on your posting days. You can also pick one yourself.">{(me) => <IdeaList me={me} />}</Shell>;
+  return <Shell title="Ideas">{(me) => <IdeaList me={me} />}</Shell>;
 }
 
 function parseLines(text: string) {
@@ -69,7 +69,6 @@ function IdeaList({ me }: { me: Me }) {
   return <>
     <div className="row" style={{ marginBottom: 16, flexWrap: "wrap" }}>
       {!isAdmin && <button className="btn heat" onClick={find} disabled={busy === "find"}>{busy === "find" ? <><span className="spin" /> Looking…</> : "Find new ideas"}</button>}
-      <span className="note">Uses today&apos;s trend data and your topics and formats.</span>
     </div>
     {!ideas.length ? <div className="empty">No ideas yet.{!isAdmin && " Press \"Find new ideas\"."}</div> :
       <div className="pairs">{ideas.map((i) => <IdeaCard key={i.id} i={i} isAdmin={isAdmin} busy={busy === i.id}

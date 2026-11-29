@@ -1,6 +1,6 @@
 "use client";
 // The five brand setup sections. Used step by step in /studio/setup and all together in /studio/settings.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ANIMAL_DESC, ANIMAL_NAMES, mascotPic, DAYS, MAX_PER_DAY, MODES, STYLE_NAMES, api, logoColors, shrinkImage, usd, type Brand, type Options } from "./lib";
 import { MascotArt } from "./ui";
 
@@ -30,23 +30,51 @@ export function Section({ k, b, set, opt }: { k: string; b: Brand; set: Set; opt
   return <PostingSec b={b} set={set} />;
 }
 
+export const FIELDS = ["Investor", "Developer", "Generative media", "Finance", "Marketing", "E-commerce"];
+function Dropdown({ label, value, options, placeholder, onChange }: { label: string; value: string; options: string[]; placeholder: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false), [up, setUp] = useState(false);
+  useEffect(() => { if (!open) return; const off = () => setOpen(false); addEventListener("click", off); return () => removeEventListener("click", off); }, [open]);
+  return <div className={"dd" + (up ? " up" : "")}>
+    <span>{label}</span>
+    <button type="button" className={"dd-btn" + (value ? "" : " empty")} aria-haspopup="listbox" aria-expanded={open} onClick={(e) => { e.stopPropagation(); setUp(innerHeight - e.currentTarget.getBoundingClientRect().bottom < 300); setOpen(!open); }}>
+      {value || placeholder}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+    </button>
+    {open && <ul className="dd-menu" role="listbox" aria-label={label}>{options.map((o) =>
+      <li key={o}><button type="button" role="option" aria-selected={o === value} className={o === value ? "on" : ""} onClick={() => { onChange(o); setOpen(false); }}>{o}</button></li>)}</ul>}
+  </div>;
+}
+
 function BrandSec({ b, set }: { b: Brand; set: Set }) {
+  const [menu, setMenu] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (!menu) return; const off = () => setMenu(false); addEventListener("click", off); return () => removeEventListener("click", off); }, [menu]);
+  async function upload(f?: File) {
+    if (!f) return;
+    const logo = await shrinkImage(f); const colors = await logoColors(logo);
+    set(colors ? { logo, colors } : { logo });
+  }
   return <>
-    <div className="blk" style={{ marginTop: 0 }}><div className="logo-up">
-      <div className="lg">{b.logo ? <img src={b.logo} alt="Logo" /> : (b.name || "?").slice(0, 1)}</div>
-      <div className="ofield" style={{ flex: 1 }}><label htmlFor="bName">Brand name</label><input id="bName" value={b.name} onChange={(e) => set({ name: e.target.value })} /></div>
-      <span className="btn ghost filebtn">Upload logo<input type="file" accept="image/*" aria-label="Upload logo" onChange={async (e) => {
-        const f = e.target.files?.[0]; if (!f) return;
-        const logo = await shrinkImage(f); const colors = await logoColors(logo);
-        set(colors ? { logo, colors } : { logo });
-      }} /></span>
-    </div></div>
-    <div className="blk"><h3>How should your brand sound?</h3><div className="chips">
+    <div className="brand-id">
+      <div className="logo-wrap">
+        <button type="button" className={"logo-tile" + (b.logo ? " has" : "")} aria-label={b.logo ? "Logo options" : "Upload logo"} aria-expanded={b.logo ? menu : undefined}
+          onClick={(e) => { e.stopPropagation(); if (b.logo) setMenu(!menu); else file.current?.click(); }}>
+          {b.logo ? <img src={b.logo} alt="" /> : <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="3" rx="4" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" /></svg>}
+        </button>
+        {menu && <div className="logo-menu" role="menu">
+          <button type="button" role="menuitem" onClick={() => { setMenu(false); file.current?.click(); }}>Change</button>
+          <button type="button" role="menuitem" className="danger" onClick={() => { setMenu(false); set({ logo: "" }); }}>Remove</button>
+        </div>}
+        <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} />
+      </div>
+      <label className="brand-name"><span>Brand name</span><input value={b.name} onChange={(e) => set({ name: e.target.value })} placeholder="Your brand" /></label>
+    </div>
+    <div className="blk"><h3>Sound</h3><div className="chips">
       {["Witty", "Nerdy", "Bold", "Wholesome", "Chaotic", "Premium"].map((t) => <Chip key={t} on={b.tones.includes(t)} onClick={() => set({ tones: toggle(b.tones, t) })}>{t}</Chip>)}
     </div></div>
-    <div className="blk"><h3>Where is your audience?</h3><div className="chips">
+    <div className="blk"><h3>Audience</h3><div className="chips">
       {[["US", "US"], ["TR", "Turkey"]].map(([k, l]) => <Chip key={k} on={b.markets.includes(k)} onClick={() => set({ markets: toggle(b.markets, k) })}>{l}</Chip>)}
-    </div><p className="note" style={{ marginTop: 6 }}>We pick trends that are hot in these countries and follow each country&apos;s topic rules.</p></div>
+    </div></div>
+    <div className="blk"><Dropdown label="Field" value={b.field ?? ""} options={FIELDS} placeholder="Choose your field" onChange={(field) => set({ field })} /></div>
   </>;
 }
 

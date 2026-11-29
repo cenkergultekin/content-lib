@@ -1,24 +1,25 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useId, useState } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { api, type Me, type Topic } from "./lib";
 
 // ---- shell: left rail, title, test-mode bar --------------------------------------------------
 const BRAND_NAV = [
-  ["/studio/home", "Home"],
-  ["/studio/settings#mascot", "Your mascot"],
-  ["/studio/trends", "Trends"],
+  ["/studio/home", "Videos"],
   ["/studio/ideas", "Ideas"],
-  ["/studio/videos", "Videos"],
+  ["/studio/trends", "Trends"],
+  ["/studio/settings#mascot", "Mascot"],
   ["/studio/settings", "Settings"],
 ];
+// The board, production and publishing views all belong to the Videos item.
+const VIDEO_PATHS = ["/studio/home", "/studio/videos", "/studio/queue"];
 const ADMIN_NAV = [["/studio/home", "Overview"], ["/studio/trends", "Trend radar"], ["/studio/ideas", "Ideas"], ["/studio/videos", "Videos"], ["/studio/queue", "Posting queue"], ["/studio/brands", "Brands"]];
 
 // Icons from Lucide, ISC license: https://lucide.dev/license
 const navIcons: Record<string, React.ReactNode> = {
-  "/studio/home": <><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></>,
-  "/studio/settings#mascot": <><path d="M12 8V4H8" /><rect width="16" height="12" x="4" y="8" rx="2" /><path d="M2 14h2" /><path d="M20 14h2" /><path d="M15 13v2" /><path d="M9 13v2" /></>,
+  "/studio/home": <><rect width="7" height="9" x="3" y="3" rx="1.5" /><rect width="7" height="5" x="14" y="3" rx="1.5" /><rect width="7" height="9" x="14" y="12" rx="1.5" /><rect width="7" height="5" x="3" y="16" rx="1.5" /></>,
+  "/studio/settings#mascot": <><circle cx="5.5" cy="9.5" r="1.5" /><circle cx="9" cy="5.5" r="1.5" /><circle cx="15" cy="5.5" r="1.5" /><circle cx="18.5" cy="9.5" r="1.5" /><path d="M8.5 14c1-1.4 2-2 3.5-2s2.5.6 3.5 2l1.7 2.4c1.4 2-.5 4.4-2.8 3.6l-1.2-.4a4 4 0 0 0-2.4 0l-1.2.4c-2.3.8-4.2-1.6-2.8-3.6z" /></>,
   "/studio/trends": <><path d="M12 16v5" /><path d="M16 14.639V21" /><path d="M20 10.656V21" /><path d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15" /><path d="M4 18.463V21" /><path d="M8 14.656V21" /></>,
   "/studio/ideas": <><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /><path d="M9 18h6" /><path d="M10 22h4" /></>,
   "/studio/videos": <><path d="m12.296 3.464 3.02 3.956" /><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" /><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="m6.18 5.276 3.1 3.899" /></>,
@@ -48,23 +49,29 @@ export function StudioFrame({ children }: { children: React.ReactNode }) {
     if (me?.user.role === "brand" && me.brand && !me.brand.setupDone && path !== "/studio/setup") router.replace("/studio/setup");
   }, [me, path, router]);
   if (standalone) return <>{children}</>;
-  if (!me) return <div className="empty" style={{ margin: 40 }}><span className="spin dark" /> Loading…</div>;
+  if (!me) return <div className="app-loading" role="status" aria-label="Loading"><span className="spin dark" /></div>;
   const nav = me.user.role === "admin" ? ADMIN_NAV : BRAND_NAV;
   return <StudioContext.Provider value={me}>
     {test && <div className="testbar">Test mode: no AI or fal calls, scripts and videos are placeholders. Nothing is spent.</div>}
-    <div className="app">
+    <div className={me.user.role === "brand" ? "app warm" : "app"}>
+      {me.user.role === "brand" && <div className="aura app-aura" aria-hidden="true"><i className="glow ga" /><i className="aura-grain" /></div>}
       <nav className={me.user.role === "brand" ? "rail brand-rail" : "rail"} aria-label="Screens">
-        <div className="tsmark"><img src="/contenthub-icon.svg" alt="" />ContentHub</div>
+        <div className="tsmark"><img src="/contenthub-icon.svg" alt="ContentHub" /><span>ContentHub</span></div>
         {nav.map(([href, label]) => {
-          const active = path === href || (me.user.role === "brand" && href === "/studio/videos" && path === "/studio/queue");
+          const active = path === href || (me.user.role === "brand" && href === "/studio/home" && VIDEO_PATHS.includes(path));
           return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={active ? "on" : ""}>
-            {me.user.role === "brand" && <NavIcon href={href} />}{label}
+            {me.user.role === "brand" && <NavIcon href={href} />}<span>{label}</span>
           </Link>;
         })}
         <div className="who">
-          <span><b>{me.user.role === "admin" ? "Admin" : (me.brand?.name ?? "Brand")}</b></span>
-          <span>{me.user.email}</span>
-          <button onClick={async () => { await api("/logout", {}); location.href = "/studio"; }}>Sign out</button>
+          {me.user.role === "brand"
+            ? <span className="avatar" title={`${me.brand?.name ?? "Brand"}, ${me.user.email}`}>{me.brand?.logo ? <img src={me.brand.logo} alt="" /> : (me.brand?.name ?? "B").slice(0, 1).toUpperCase()}</span>
+            : <><span><b>Admin</b></span><span>{me.user.email}</span></>}
+          <button aria-label="Sign out" title="Sign out" onClick={async () => { await api("/logout", {}); location.href = "/studio"; }}>
+            {me.user.role === "brand"
+              ? <svg className="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></svg>
+              : "Sign out"}
+          </button>
         </div>
       </nav>
       {children}
@@ -81,7 +88,7 @@ export function Shell({ title, sub, actions, children }: { title?: string | ((me
         {title && <div className="top"><div><h1>{typeof title === "function" ? title(me) : title}</h1>{sub && <p>{sub}</p>}</div>{actions}</div>}
         {me.user.role === "brand" && ["/studio/videos", "/studio/queue"].includes(path) &&
           <nav className="video-views" aria-label="Videos">
-            {[["/studio/videos", "Production"], ["/studio/queue", "Publishing"]].map(([href, label]) =>
+            {[["/studio/home", "All"], ["/studio/videos", "Production"], ["/studio/queue", "Publishing"]].map(([href, label]) =>
               <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>{label}</Link>)}
           </nav>}
         {children(me)}
@@ -98,16 +105,16 @@ export function TopicRow({ t }: { t: Topic }) {
   return <div className="item" style={{ gridTemplateColumns: "minmax(0,1fr) 64px" }}>
     <div>
       <div className="t">{t.name}</div>
-      <div className="s"><Stage s={t.stage} />{t.category}{t.markets.length ? " Â· " + t.markets.join(", ") : ""}{t.satire ? " Â· satire only" : ""}</div>
+      <div className="s"><Stage s={t.stage} />{t.category}{t.markets.length ? ", " + t.markets.join(", ") : ""}{t.satire ? ", satire only" : ""}</div>
       {t.why && <div className="s" style={{ marginTop: 2 }}>{t.why}</div>}
     </div>
     <div className="mom">{t.score}<small>heat</small></div>
   </div>;
 }
 
-export function Modal({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+export function Modal({ children, onClose, className, label }: { children: React.ReactNode; onClose: () => void; className?: string; label?: string }) {
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [onClose]);
-  return <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.target === e.currentTarget && onClose()}><div>{children}</div></div>;
+  return <div className={"modal" + (className ? " " + className : "")} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.target === e.currentTarget && onClose()}><div>{children}</div></div>;
 }
 
 export function useToast() {
@@ -160,4 +167,47 @@ export function MascotArt({ kind, animal, colors, className }: { kind: string; a
   const uid = useId();
   const html = kind === "animal" ? mascotSvg(animal, colors, uid) : OTHER[kind] ?? OTHER.none;
   return <div className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+// fal-style pixel field: cells blink in and out, denser toward the right, and the pattern slowly drifts left.
+export function PixelField() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const cv = ref.current; if (!cv) return;
+    const ctx = cv.getContext("2d"); if (!ctx) return;
+    const S = 8, colors = ["#9ff3ff", "#3cc9dd", "#0f6f7f", "#e6fdff", "#1b8fa3"];
+    let cols = 0, rows = 0, on: Float32Array = new Float32Array(0), tone: Uint8Array = new Uint8Array(0), raf = 0, last = 0, shift = 0;
+    const size = () => {
+      const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+      cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cols = Math.ceil(r.width / S) + 1; rows = Math.ceil(r.height / S);
+      on = new Float32Array(cols * rows); tone = new Uint8Array(cols * rows).map(() => Math.floor(Math.random() * colors.length));
+    };
+    const density = (x: number) => Math.pow(Math.max(0, x / cols), 2.2) * 0.5;
+    const draw = (t: number) => {
+      raf = requestAnimationFrame(draw);
+      if (t - last < 90) return;
+      last = t; shift += 0.35;
+      if (shift >= 1) { shift = 0; for (let y = 0; y < rows; y++) { for (let x = 0; x < cols - 1; x++) { on[y * cols + x] = on[y * cols + x + 1]; tone[y * cols + x] = tone[y * cols + x + 1]; } on[y * cols + cols - 1] = Math.random() < density(cols - 1) ? 1 : 0; tone[y * cols + cols - 1] = Math.floor(Math.random() * colors.length); } }
+      for (let i = 0; i < cols * rows; i++) {
+        const x = i % cols, d = density(x);
+        if (on[i] > 0) { if (Math.random() < 0.07) on[i] = 0; }
+        else if (Math.random() < d * 0.15) { on[i] = 1; tone[i] = Math.floor(Math.random() * colors.length); }
+      }
+      const w = cv.clientWidth, h = cv.clientHeight; ctx.clearRect(0, 0, w, h);
+      for (let i = 0; i < cols * rows; i++) if (on[i] > 0) {
+        const x = i % cols, y = (i / cols) | 0;
+        ctx.fillStyle = colors[tone[i]];
+        if (tone[i] === 3 && (x + y) % 5 === 0) { ctx.beginPath(); ctx.arc(x * S - shift * S + S / 2, y * S + S / 2, S / 2, 0, 7); ctx.fill(); }
+        else ctx.fillRect(x * S - shift * S, y * S, S, S);
+      }
+    };
+    size();
+    for (let i = 0; i < cols * rows; i++) if (Math.random() < density(i % cols)) on[i] = 1;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still) { last = -1e9; draw(0); cancelAnimationFrame(raf); } else raf = requestAnimationFrame(draw);
+    addEventListener("resize", size);
+    return () => { cancelAnimationFrame(raf); removeEventListener("resize", size); };
+  }, []);
+  return <canvas ref={ref} className="demo-bar-pixels" aria-hidden="true" />;
 }
