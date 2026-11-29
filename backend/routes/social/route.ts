@@ -22,9 +22,10 @@ const json = (data: unknown, status = 200) => Response.json(data, { status, head
 const back = (q: string, p: Platform = "instagram") => new Response(null, { status: 302, headers: { location: `${ig.IG.frontend()}/studio/settings?net=${p}&${q}#social` } });
 const tokenOf = (r: Request) => r.headers.get("cookie")?.match(/ts_session=([a-f0-9]+)/)?.[1] ?? null;
 const now = () => new Date().toISOString();
+const demoUser = (u: User) => ["admin@trendstudio.app", "brand@fal.ai"].includes(u.email.toLowerCase());
 
 export function accountView(a: SocialAccount) {
-  const { tokenEnc: _t, refreshEnc: _r, ...rest } = a;
+  const { tokenEnc: _t, refreshEnc: _r, instagramBusiness: _business, ...rest } = a;
   return { ...rest, insights: a.platform === "tiktok" ? a.scopes.includes("video.list") : a.scopes.includes(ig.INSIGHTS_SCOPE),
     privateOnly: a.platform === "tiktok" && !tt.audited() };
 }
@@ -68,6 +69,12 @@ export async function social(request: Request, path: string): Promise<Response> 
   if (net && request.method === "GET" && path === `/api/integrations/${net}/callback`) {
     const st = ig.takeState(url.searchParams.get("state"));
     if (!st || st.platform !== net) return back("ig=error&reason=state", net);
+    if (net === "instagram" && ig.usesUnifiedLogin() && (!u || u.id !== st.userId || demoUser(u))) {
+      return back("ig=error&reason=signin", net);
+    }
+    if (net === "instagram" && ig.usesUnifiedLogin() && u?.brandId !== st.brandId) {
+      return back("ig=error&reason=brand", net);
+    }
     if (url.searchParams.get("error")) return back("ig=denied", net);
     const code = url.searchParams.get("code");
     if (!code) return back("ig=error&reason=code", net);
@@ -80,14 +87,29 @@ export async function social(request: Request, path: string): Promise<Response> 
           tokenExpiresAt: null, tokenIssuedAt: null, status: "connected", autoPublish: false, createdAt: t, updatedAt: t }; d.social.push(a); }
         return a;
       };
-      if (net === "instagram") {
+      if (net === "instagram" && ig.usesUnifiedLogin()) {
+        const connected = await ig.connectUnified(code);
+        if (!connected.accounts.size) return back("ig=error&reason=account", net);
+        const tokenEnc = ig.seal(connected.token);
+        for (const [id, username] of connected.accounts) {
+          const account = upsert(id);
+          Object.assign(account, {
+            userId: st.userId, username, accountType: account.accountType || "Professional", tokenEnc,
+            instagramBusiness: { businessId: connected.businessId, configId: connected.configId },
+            scopes: ["instagram_basic", "instagram_content_publish"], tokenIssuedAt: t,
+            tokenExpiresAt: connected.expiresIn > 0 ? new Date(Date.now() + connected.expiresIn * 1000).toISOString() : null,
+            statsAt: undefined, status: "connected", autoPublish: false, test: undefined, updatedAt: t,
+          });
+        }
+      } else if (net === "instagram") {
         const short = await ig.exchangeCode(code);
         if (ig.REQUIRED_SCOPES.some((s) => !short.permissions.includes(s))) return back("ig=scopes", net);
         const long = await ig.longLived(short.token);
         const who = await ig.me(long.token);
         Object.assign(upsert(who.userId), { userId: st.userId, username: who.username, accountType: who.accountType, picture: who.picture, tokenEnc: ig.seal(long.token),
           scopes: short.permissions, tokenIssuedAt: t, tokenExpiresAt: new Date(Date.now() + long.expiresIn * 1000).toISOString(), status: "connected",
-          followers: who.followers, mediaCount: who.mediaCount, statsAt: undefined, test: ig.FAKE_IG || undefined, updatedAt: t });
+          followers: who.followers, mediaCount: who.mediaCount, instagramBusiness: undefined,
+          statsAt: undefined, test: ig.FAKE_IG || undefined, updatedAt: t });
       } else {
         const tok = await tt.ttExchange(code);
         const granted = tok.scopes.length ? tok.scopes : (url.searchParams.get("scopes") ?? "").split(",").filter(Boolean);
@@ -101,25 +123,29 @@ export async function social(request: Request, path: string): Promise<Response> 
       await save();
       return back("ig=connected", net);
     } catch (e) {
-      console.error(`${net} connect failed:`, (e as Error).message);
+      if (net === "instagram" && ig.usesUnifiedLogin()) console.error("Instagram Unified Login failed.");
+      else console.error(`${net} connect failed:`, (e as Error).message);
       return back("ig=error&reason=exchange", net);
     }
   }
   if (!u) return net && path.endsWith("/connect") ? back("ig=error&reason=signin", net) : json({ error: "Please sign in." }, 401);
   const d = await db();
   const brandId = (x: User) => (x.role === "admin" ? url.searchParams.get("brand") ?? x.brandId : x.brandId);
-  const mine = (a: SocialAccount) => u.role === "admin" || a.brandId === u.brandId;
+  const mine = (a: SocialAccount) => a.instagramBusiness
+    ? !demoUser(u) && a.userId === u.id
+    : u.role === "admin" || a.brandId === u.brandId;
+  const instagramReady = ig.configured() && (!ig.usesUnifiedLogin() || !demoUser(u));
 
   if (net && route === `GET /api/integrations/${net}/connect`) {
-    const b = brandId(u);
+    const b = net === "instagram" && ig.usesUnifiedLogin() ? u.brandId : brandId(u);
     if (!b) return back("ig=error&reason=brand", net);
-    if (net === "instagram" ? !ig.configured() : !tt.ttConfigured()) return back("ig=setup", net);
+    if (net === "instagram" ? !instagramReady : !tt.ttConfigured()) return back("ig=setup", net);
     const state = ig.newState(u.id, b, net);
     return new Response(null, { status: 302, headers: { location: net === "instagram" ? ig.authorizeUrl(state) : tt.ttAuthorizeUrl(state, ig.IG.frontend()) } });
   }
   // One list for both networks (the path's network only names the endpoint).
   if (net && route === `GET /api/integrations/${net}/accounts`) {
-    return json({ configured: { instagram: ig.configured(), tiktok: tt.ttConfigured() }, test: { instagram: ig.FAKE_IG, tiktok: tt.FAKE_TT },
+    return json({ configured: { instagram: instagramReady, tiktok: tt.ttConfigured() }, test: { instagram: ig.FAKE_IG, tiktok: tt.FAKE_TT },
       tiktokPrivateOnly: !tt.audited(), publicMedia: Boolean(ig.IG.publicBase()) || ig.FAKE_IG,
       accounts: d.social.filter((a) => mine(a) && a.status !== "disconnected" && (u.role !== "admin" || !url.searchParams.get("brand") || a.brandId === url.searchParams.get("brand"))).map(accountView),
       jobs: d.publishJobs.filter((j) => u.role === "admin" || j.brandId === u.brandId).slice(0, 20).map(jobView) });
@@ -131,6 +157,7 @@ export async function social(request: Request, path: string): Promise<Response> 
     if (request.method === "PATCH" && !acc[2]) {
       const b = await request.json().catch(() => ({})) as { autoPublish?: unknown };
       if (typeof b.autoPublish !== "boolean") return json({ error: "Send autoPublish true or false." }, 400);
+      if (b.autoPublish && a.instagramBusiness) return json({ error: "This Instagram connection supports manual publishing only." }, 409);
       if (b.autoPublish && a.status !== "connected") return json({ error: "Reconnect this account first." }, 409);
       a.autoPublish = b.autoPublish; a.updatedAt = now(); await save();
       return json({ account: accountView(a) });
@@ -195,7 +222,7 @@ export async function tick() {
 function autoPublishDue(d: Db) {
   for (const q of d.queue as QueueItem[]) {
     if (q.status !== "sched" || q.sample || q.posting || !q.videoId || !q.at || Date.parse(q.at) > Date.now()) continue;
-    const targets = d.social.filter((x) => x.brandId === q.brandId && x.status === "connected" && x.autoPublish);
+    const targets = d.social.filter((x) => x.brandId === q.brandId && x.status === "connected" && x.autoPublish && !x.instagramBusiness);
     if (!targets.length) continue;
     const errors: string[] = [];
     for (const a of targets) { const r = enqueue(d, a, q.videoId, q.caption, q.id); if ("error" in r) errors.push(r.error); }
@@ -212,15 +239,17 @@ async function step(d: Db, j: PublishJob) {
   if (!a?.tokenEnc || a.status !== "connected") return fail(`The ${NAME[a?.platform ?? "instagram"]} account is no longer connected.`);
   const token = ig.unseal(a.tokenEnc);
   if (a.platform === "tiktok") return stepTikTok(d, j, a, token, fail);
+  if (Boolean(a.test) !== ig.FAKE_IG) return fail("Reconnect Instagram for the current server mode.");
+  const unified = Boolean(a.instagramBusiness);
   try {
     if (j.status === "queued") {
       if (j.containerId) { j.status = "processing"; return; } // never create a second container for the same job
-      j.containerId = await ig.createReel(a.platformUserId, token, ig.mediaUrl(j.videoId), j.caption);
+      j.containerId = await ig.createReel(a.platformUserId, token, ig.mediaUrl(j.videoId), j.caption, unified);
       Object.assign(j, { status: "processing", firstAttemptAt: now(), updatedAt: now() });
       return;
     }
     if (j.status === "processing") {
-      const code = await ig.containerStatus(j.containerId!, token);
+      const code = await ig.containerStatus(j.containerId!, token, unified);
       j.lastCheckAt = now();
       if (code === "ERROR" || code === "EXPIRED") return fail(`Instagram could not process the video (${code}).`);
       if (code === "PUBLISHED") { // already live (e.g. an earlier run timed out after publishing): never publish again
@@ -236,8 +265,8 @@ async function step(d: Db, j: PublishJob) {
       if (code === "FINISHED") j.status = "publishing";
     }
     if (j.status === "publishing" && !j.mediaId) {
-      j.mediaId = await ig.publishReel(a.platformUserId, token, j.containerId!);
-      j.permalink = await ig.permalink(j.mediaId, token).catch(() => undefined);
+      j.mediaId = await ig.publishReel(a.platformUserId, token, j.containerId!, unified);
+      j.permalink = await ig.permalink(j.mediaId, token, unified).catch(() => undefined);
       Object.assign(j, { status: "published", updatedAt: now() });
       const q = d.queue.find((x) => x.id === j.queueId);
       if (q) Object.assign(q, { status: "live", posting: false, permalink: j.permalink, publishedAt: now(), publishError: undefined });
@@ -291,6 +320,7 @@ async function refreshTokens(d: Db) {
     const left = Date.parse(a.tokenExpiresAt) - Date.now();
     if (a.platform === "tiktok") { await refreshTikTok(a, left); continue; }
     if (left <= 0) { a.status = "reconnect_required"; a.autoPublish = false; continue; }
+    if (a.instagramBusiness) continue;
     if (left > 10 * 86400_000 || Date.now() - Date.parse(a.tokenIssuedAt ?? a.createdAt) < 86400_000) continue;
     try {
       const r = await ig.refresh(ig.unseal(a.tokenEnc));
@@ -330,7 +360,7 @@ export async function refreshCounts(a: SocialAccount) {
         if (vids) a.views7d = vids.filter((v) => v.created >= week).reduce((s, v) => s + v.views, 0);
       }
     } else {
-      Object.assign(a, await ig.accountCounts(token));
+      Object.assign(a, await ig.accountCounts(token, a.instagramBusiness ? a.platformUserId : undefined));
       if (a.scopes.includes(ig.INSIGHTS_SCOPE)) {
         const ins = await ig.accountInsights(a.platformUserId, token);
         Object.assign(a, { views7d: ins.views ?? undefined, reach7d: ins.reach ?? undefined, profileViews7d: ins.profileViews ?? undefined });
