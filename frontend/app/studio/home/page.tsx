@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { InstagramConnectionError } from "../instagram-connection";
 import { api, num, type Brand, type Me, type QueueItem, type Stats, type Topic, type Video } from "../lib";
 import { SocialIcon } from "../social-icon";
 import { Modal, Shell, TopicRow, useToast } from "../ui";
@@ -20,11 +21,20 @@ const inFilter = (t: Tile, f: string) => f === "all" || (f === "review" ? ["revi
 function BrandHome({ me }: { me: Me }) {
   const [d, setD] = useState<Dash | null>(null), [st, setSt] = useState<Stats | null>(null), [vids, setVids] = useState<Video[]>([]);
   const [filter, setFilter] = useState<string>("all"), [open, setOpen] = useState<string | null>(null);
+  const [instagramError, setInstagramError] = useState<string | null>(null);
   const [toast, say] = useToast();
   const load = useCallback(() => Promise.all([
     api<Dash>("/dashboard").then(setD), api<Stats>("/stats").then(setSt).catch(() => {}),
     api<{ videos: Video[] }>("/videos").then((r) => setVids(r.videos)).catch(() => {})]), []);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const url = new URL(location.href);
+    const result = url.searchParams.get("ig");
+    if (!result || url.searchParams.get("net") !== "instagram") return;
+    if (result !== "connected") setInstagramError(result);
+    for (const key of ["ig", "net", "reason"]) url.searchParams.delete(key);
+    history.replaceState(null, "", url);
+  }, []);
   // Keep the board fresh while something is being made.
   useEffect(() => { if (!vids.some((v) => v.status === "making")) return; const t = setInterval(load, 5000); return () => clearInterval(t); }, [vids, load]);
   if (!d) return <span className="spin dark" />;
@@ -46,8 +56,11 @@ function BrandHome({ me }: { me: Me }) {
     {st && <div className="accounts">
       {(["instagram", "tiktok"] as const).map((p) => { const a = acc.find((x) => x.platform === p);
         return p === "tiktok" && !a ? <button key={p} type="button" disabled className="acct add acct-tiktok acct-soon" aria-label="TikTok coming soon"><SocialIcon platform={p} />Soon</button>
-          : a ? <span key={p} className="acct" title={`${net(p)}${followers != null && acc.length === 1 ? `, ${num(followers)} followers` : ""}`}><SocialIcon platform={p} />@{a.username}</span>
-          : <a key={p} href="/api/integrations/instagram/connect" className="acct add acct-instagram" aria-label="Connect Instagram"><SocialIcon platform={p} />Connect</a>; })}
+          : a ? <span key={p} className={p === "instagram" ? "acct acct-connected" : "acct"} role="img"
+            aria-label={`${net(p)} connected as @${a.username}`} title={`${net(p)} connected as @${a.username}${followers != null && acc.length === 1 ? `, ${num(followers)} followers` : ""}`}>
+            <SocialIcon platform={p} />{p === "instagram" && <span className="acct-check" aria-hidden="true">✓</span>}
+          </span>
+          : <a key={p} href="/api/integrations/instagram/connect?return=home" className="acct add acct-instagram" aria-label="Connect Instagram"><SocialIcon platform={p} />Connect</a>; })}
     </div>}
     </header>
     {st?.reconnect.length ? <p className="err" style={{ marginBottom: 14 }}>@{st.reconnect.join(", @")} needs to be reconnected. <Link href="/studio/settings#social">Reconnect</Link></p> : null}
@@ -90,6 +103,7 @@ function BrandHome({ me }: { me: Me }) {
     <Steer brand={b} onModeChange={(brand) => setD((current) => current ? { ...current, brand } : current)} />
     {sel && <Review t={sel} say={say} onClose={() => setOpen(null)}
       onDone={async (msg, next) => { say(msg); await load(); setOpen(next ? queueNext(sel.key) : null); }} />}
+    {instagramError && <InstagramConnectionError result={instagramError} onClose={() => setInstagramError(null)} />}
     {toast}
   </div>;
 }

@@ -894,6 +894,10 @@ html:has(.onb2){scrollbar-gutter:stable}
 .acct.add{border:0;color:#fff;padding:0 18px 0 15px;box-shadow:0 3px 8px #24100c24,0 10px 18px -12px #24100c70;transition:transform .18s,box-shadow .18s}
 .acct.add .social-icon,.platform-button .social-icon{filter:invert(1)}
 .acct.add.acct-instagram{background:linear-gradient(125deg,#7236c1 0%,#c52f86 48%,#f56442 100%)}
+.acct.acct-connected{position:relative;border-color:#bde4ca;background:#e9f8ee}
+.acct-check{position:absolute;top:-3px;right:-3px;display:grid;place-items:center;width:18px;height:18px;border:2px solid #fff;border-radius:50%;background:#168045;color:#fff;font:700 11px/1 var(--ts-sans)}
+.instagram-connection-modal .social-icon{width:27px;height:27px}
+.instagram-connection-modal .acts{justify-content:flex-end}
 .acct.add.acct-tiktok{background:#171719}
 .acct.add:hover{transform:translateY(-1px);box-shadow:0 5px 12px #24100c30,0 12px 22px -12px #24100c80}
 .acct.add:focus-visible{outline:3px solid #ee704b;outline-offset:3px}

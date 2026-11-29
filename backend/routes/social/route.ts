@@ -1,6 +1,6 @@
 // Social accounts and publishing: Instagram and TikTok (:p = instagram | tiktok).
 //   GET    /api/integrations/:p/connect        start OAuth (302)
-//   GET    /api/integrations/:p/callback       finish OAuth, back to Settings
+//   GET    /api/integrations/:p/callback       finish OAuth and return to Studio
 //   GET    /api/integrations/:p/accounts       connected accounts (no tokens)
 //   PATCH  /api/integrations/:p/accounts/:id   { autoPublish }
 //   POST   /api/integrations/:p/accounts/:id/publish   { contentId, caption } -> 202 { jobId, status }
@@ -19,7 +19,11 @@ type Platform = "instagram" | "tiktok";
 const NAME: Record<Platform, string> = { instagram: "Instagram", tiktok: "TikTok" };
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "cache-control": "no-store" } });
-const back = (q: string, p: Platform = "instagram") => new Response(null, { status: 302, headers: { location: `${ig.IG.frontend()}/studio/settings?net=${p}&${q}#social` } });
+function back(q: string, platform: Platform, returnHome = false) {
+  const studio = platform === "instagram" ? "/studio" : `${ig.IG.frontend()}/studio`;
+  const location = returnHome ? `${studio}/home?net=${platform}&${q}` : `${studio}/settings?net=${platform}&${q}#social`;
+  return new Response(null, { status: 302, headers: { location, "cache-control": "no-store" } });
+}
 const tokenOf = (r: Request) => r.headers.get("cookie")?.match(/ts_session=([a-f0-9]+)/)?.[1] ?? null;
 const now = () => new Date().toISOString();
 
@@ -65,12 +69,14 @@ export async function social(request: Request, path: string): Promise<Response> 
 
   const u = await sessionUser(tokenOf(request));
   const net = path.match(/^\/api\/integrations\/(instagram|tiktok)\//)?.[1] as Platform | undefined;
+  const returnHome = net === "instagram" && url.searchParams.get("return") === "home";
   if (net && request.method === "GET" && path === `/api/integrations/${net}/callback`) {
     const st = ig.takeState(url.searchParams.get("state"));
-    if (!st || st.platform !== net) return back("ig=error&reason=state", net);
-    if (url.searchParams.get("error")) return back("ig=denied", net);
+    if (!st || st.platform !== net) return back("ig=error&reason=state", net, net === "instagram");
+    const finish = (q: string) => back(q, net, st.returnHome);
+    if (url.searchParams.get("error")) return finish("ig=denied");
     const code = url.searchParams.get("code");
-    if (!code) return back("ig=error&reason=code", net);
+    if (!code) return finish("ig=error&reason=code");
     try {
       const d = await db();
       const t = now();
@@ -82,7 +88,7 @@ export async function social(request: Request, path: string): Promise<Response> 
       };
       if (net === "instagram") {
         const short = await ig.exchangeCode(code);
-        if (ig.REQUIRED_SCOPES.some((s) => !short.permissions.includes(s))) return back("ig=scopes", net);
+        if (ig.REQUIRED_SCOPES.some((s) => !short.permissions.includes(s))) return finish("ig=scopes");
         const long = await ig.longLived(short.token);
         const who = await ig.me(long.token);
         Object.assign(upsert(who.userId), { userId: st.userId, username: who.username, accountType: who.accountType, picture: who.picture, tokenEnc: ig.seal(long.token),
@@ -91,7 +97,7 @@ export async function social(request: Request, path: string): Promise<Response> 
       } else {
         const tok = await tt.ttExchange(code);
         const granted = tok.scopes.length ? tok.scopes : (url.searchParams.get("scopes") ?? "").split(",").filter(Boolean);
-        if (!granted.includes("video.publish") || !granted.includes("user.info.basic")) return back("ig=scopes", net);
+        if (!granted.includes("video.publish") || !granted.includes("user.info.basic")) return finish("ig=scopes");
         const who = await tt.ttUser(tok.access);
         Object.assign(upsert(tok.openId || who.openId), { userId: st.userId, username: who.username, accountType: who.displayName, picture: who.avatar,
           tokenEnc: ig.seal(tok.access), refreshEnc: ig.seal(tok.refresh), scopes: granted, tokenIssuedAt: t,
@@ -99,23 +105,23 @@ export async function social(request: Request, path: string): Promise<Response> 
           status: "connected", followers: who.followers, mediaCount: who.videos, likes: who.likes, statsAt: undefined, test: tt.FAKE_TT || undefined, updatedAt: t });
       }
       await save();
-      return back("ig=connected", net);
+      return finish("ig=connected");
     } catch (e) {
       console.error(`${net} connect failed:`, (e as Error).message);
-      return back("ig=error&reason=exchange", net);
+      return finish("ig=error&reason=exchange");
     }
   }
-  if (!u) return net && path.endsWith("/connect") ? back("ig=error&reason=signin", net) : json({ error: "Please sign in." }, 401);
+  if (!u) return net && path.endsWith("/connect") ? back("ig=error&reason=signin", net, returnHome) : json({ error: "Please sign in." }, 401);
   const d = await db();
   const brandId = (x: User) => (x.role === "admin" ? url.searchParams.get("brand") ?? x.brandId : x.brandId);
   const mine = (a: SocialAccount) => u.role === "admin" || a.brandId === u.brandId;
 
   if (net && route === `GET /api/integrations/${net}/connect`) {
     const b = brandId(u);
-    if (!b) return back("ig=error&reason=brand", net);
-    if (net === "instagram" ? !ig.configured() : !tt.ttConfigured()) return back("ig=setup", net);
-    const state = ig.newState(u.id, b, net);
-    return new Response(null, { status: 302, headers: { location: net === "instagram" ? ig.authorizeUrl(state) : tt.ttAuthorizeUrl(state, ig.IG.frontend()) } });
+    if (!b) return back("ig=error&reason=brand", net, returnHome);
+    if (net === "instagram" ? !ig.configured() : !tt.ttConfigured()) return back("ig=setup", net, returnHome);
+    const state = ig.newState(u.id, b, net, returnHome);
+    return new Response(null, { status: 302, headers: { location: net === "instagram" ? ig.authorizeUrl(state) : tt.ttAuthorizeUrl(state, ig.IG.frontend()), "cache-control": "no-store" } });
   }
   // One list for both networks (the path's network only names the endpoint).
   if (net && route === `GET /api/integrations/${net}/accounts`) {

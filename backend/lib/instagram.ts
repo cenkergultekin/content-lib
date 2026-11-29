@@ -52,11 +52,11 @@ export function mediaOk(videoId: string, exp: string | null, sig: string | null)
 }
 
 // ---- OAuth state (one use, 10 minutes) --------------------------------------------------------------
-const states = new Map<string, { userId: string; brandId: string; platform: "instagram" | "tiktok"; exp: number }>();
-export function newState(userId: string, brandId: string, platform: "instagram" | "tiktok" = "instagram") {
+const states = new Map<string, { userId: string; brandId: string; platform: "instagram" | "tiktok"; returnHome: boolean; exp: number }>();
+export function newState(userId: string, brandId: string, platform: "instagram" | "tiktok" = "instagram", returnHome = false) {
   const s = randomBytes(24).toString("base64url");
   for (const [k, v] of states) if (v.exp < Date.now()) states.delete(k);
-  states.set(s, { userId, brandId, platform, exp: Date.now() + 10 * 60_000 });
+  states.set(s, { userId, brandId, platform, returnHome, exp: Date.now() + 10 * 60_000 });
   return s;
 }
 export function takeState(s: string | null) {
@@ -65,7 +65,7 @@ export function takeState(s: string | null) {
   return v && v.exp > Date.now() ? v : null;
 }
 export function authorizeUrl(state: string) {
-  if (FAKE_IG) return `${IG.frontend()}/api/integrations/instagram/callback?code=fake-code&state=${encodeURIComponent(state)}`;
+  if (FAKE_IG) return `/api/integrations/instagram/callback?code=fake-code&state=${encodeURIComponent(state)}`;
   const u = new URL("https://www.instagram.com/oauth/authorize");
   u.search = new URLSearchParams({ client_id: IG.appId(), redirect_uri: IG.redirect(), response_type: "code", scope: scopes().join(","), state, enable_fb_login: "false" }).toString();
   return u.toString();

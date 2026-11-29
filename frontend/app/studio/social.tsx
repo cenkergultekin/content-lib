@@ -1,6 +1,7 @@
 "use client";
 // Settings > Social accounts: connect Instagram and TikTok (official logins), auto-publish, test post, disconnect.
 import { useCallback, useEffect, useState } from "react";
+import { InstagramConnectionError } from "./instagram-connection";
 import { SocialIcon } from "./social-icon";
 import { api, num, type Platform, type PublishJob, type SocialAccount, type Video } from "./lib";
 
@@ -24,12 +25,19 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<T>
 export function SocialAccounts({ say }: { say: (m: string) => void }) {
   const [l, setL] = useState<List | null>(null);
   const [msg, setMsg] = useState<[boolean, string] | null>(null);
+  const [instagramError, setInstagramError] = useState<string | null>(null);
   const [job, setJob] = useState<PublishJob | null>(null);
   const load = useCallback(() => call<List>("/api/integrations/instagram/accounts").then(setL).catch((e) => say(e.message)), [say]);
   useEffect(() => {
     load();
     const q = new URLSearchParams(location.search), p = q.get("ig");
-    if (p) { setMsg(msgFor((q.get("net") as Platform) || "instagram", p)); history.replaceState(null, "", location.pathname + "#social"); document.getElementById("social")?.scrollIntoView(); }
+    if (p) {
+      const platform = q.get("net") === "tiktok" ? "tiktok" : "instagram";
+      if (platform === "instagram" && p !== "connected") setInstagramError(p);
+      else setMsg(msgFor(platform, p));
+      history.replaceState(null, "", location.pathname + "#social");
+      document.getElementById("social")?.scrollIntoView();
+    }
   }, [load]);
   useEffect(() => {
     if (!job || ["published", "failed", "cancelled"].includes(job.status)) return;
@@ -65,6 +73,7 @@ export function SocialAccounts({ say }: { say: (m: string) => void }) {
     <h2 style={{ marginBottom: 6 }}>Social accounts</h2>
     <p className="note" style={{ marginBottom: 12 }}>Connect the accounts we post to. We never see your password; you approve access on Instagram or TikTok itself.</p>
     {msg && <p className={msg[0] ? "okmsg" : "err"} style={{ marginBottom: 10 }}>{msg[1]}</p>}
+    {instagramError && <InstagramConnectionError result={instagramError} onClose={() => setInstagramError(null)} />}
     {test && <p className="note" style={{ marginBottom: 10 }}>Test mode: {test} is simulated on this server. Nothing is really posted.</p>}
     <div className="socials">
       {l?.accounts.map((a) => <div key={a.id} className="soc">
