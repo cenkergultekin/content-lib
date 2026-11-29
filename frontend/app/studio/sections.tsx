@@ -114,7 +114,7 @@ function FormatsSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
   </>;
 }
 
-function InsideSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
+export function InsideSec({ b, set, opt, part = "all" }: { b: Brand; set: Set; opt: Options; part?: "all" | "mascot" | "styles" }) {
   const [tab, setTab] = useState<"pick" | "suggest" | "upload">(b.mascot.kind === "own" ? "upload" : "pick");
   const [text, setText] = useState("");
   const [sug, setSug] = useState<{ summary: string; picks: { animal: string; why: string }[]; usd: number | null } | null>(null);
@@ -137,8 +137,8 @@ function InsideSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
     setMaking(false);
   }
   return <>
-    <div className="mascwrap"><div>
-      <h3>Your mascot</h3><p className="note" style={{ margin: "4px 0 12px" }}>A character that shows up in your videos. Pick an animal and we make it as a soft 3D mascot in your brand colors, or upload your own.</p>
+    {part !== "styles" && <div className="mascwrap"><div>
+      <h3>Your mascot</h3>
       <div className="seg" style={{ marginBottom: 14 }}>{([["pick", "Pick an animal"], ["suggest", "Suggest one for me"], ["upload", "Upload your own"]] as const).map(([k, l]) => <button type="button" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}</div>
       {tab === "pick" && <div className="mascs">{opt.animals.map((a) => <button type="button" key={a} className={"opt masc" + (m.kind === "animal" && m.animal === a ? " on" : "")} onClick={() => pickAnimal(a)}>
         <MascotArt className="pic" kind="animal" animal={a} colors={b.colors} /><div className="tx"><b>{ANIMAL_NAMES[a]}</b><span>{ANIMAL_DESC[a]}</span></div></button>)}</div>}
@@ -173,11 +173,11 @@ function InsideSec({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
       <b>{m.kind === "animal" ? ANIMAL_NAMES[m.animal] : m.kind === "own" ? "Your own character" : "No mascot"}</b>
       {m.kind === "animal" && <button type="button" className={"btn" + (pic ? " ghost" : " heat")} disabled={making} onClick={create}>{pic ? "Try another" : "Create my mascot"}</button>}
       <span className="note">{m.kind === "none" ? "Your brand shows up in other ways." : m.kind === "own" ? (pic ? "This picture is used in your videos." : "Upload a picture of your character.")
-        : pic ? "This is how it appears in your videos." : "Sketch only. Press Create to see the real one in your colors."}</span></div></div>
-    <div className="blk"><h3>How your brand shows up</h3><p className="note" style={{ margin: "0 0 4px" }}>We rotate these so your feed never feels like ads.</p>
+        : pic ? "This is how it appears in your videos." : "Sketch only. Press Create to see the real one in your colors."}</span></div></div>}
+    {part !== "mascot" && <div className="blk"><h3>How your brand shows up</h3><p className="note" style={{ margin: "0 0 4px" }}>We rotate these so your feed never feels like ads.</p>
       <div className="styles">{Object.keys(STYLE_NAMES).filter((k) => k !== "punchline").map((k) => <button type="button" key={k} className={"sty" + (b.styles[k] ? " on" : "")} aria-pressed={b.styles[k]} onClick={() => set({ styles: { ...b.styles, [k]: !b.styles[k] } })} style={{ textAlign: "left" }}>
         <div className="sw">{STYLE_NAMES[k]}<span className="tog" /></div>
-        <span className="note">{({ prop: `${b.name || "Your brand"} shows up naturally in the scene: a hoodie, a laptop sticker.`, punch: `The trend sets up the joke, ${b.name || "your brand"} lands it.`, meta: `"This video took seconds to make. Made with ${b.name || "us"}."`, mascot: "Your mascot appears in each day's trend, like a recurring character." } as Record<string, string>)[k]}</span></button>)}</div></div>
+        <span className="note">{({ prop: `${b.name || "Your brand"} shows up naturally in the scene: a hoodie, a laptop sticker.`, punch: `The trend sets up the joke, ${b.name || "your brand"} lands it.`, meta: `"This video took seconds to make. Made with ${b.name || "us"}."`, mascot: "Your mascot appears in each day's trend, like a recurring character." } as Record<string, string>)[k]}</span></button>)}</div></div>}
   </>;
 }
 

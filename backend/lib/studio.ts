@@ -255,13 +255,20 @@ export const ALL_TOPICS = "All";
 const pretty = (s: string) => s && s !== "unclassified" ? s[0].toUpperCase() + s.slice(1).replace(/[-_]/g, " ") : "Trending";
 export async function topicsFor(b: Brand) {
   const all = b.cats.includes(ALL_TOPICS);
-  // Fresh pilot output wins; otherwise fall back to the snapshot shipped in backend/studio-seed.
+  // A complete live snapshot is promoted as one file; fall back to the original pilot/seed.
   const fresh = process.env.STUDIO_TOPICS_DIR ? resolve(BACKEND_ROOT, process.env.STUDIO_TOPICS_DIR) : resolve(TRENDS_DIR, "topic-brain-pilot");
   const dir = existsSync(resolve(fresh, "scored-topics.ndjson")) ? fresh : resolve(BACKEND_ROOT, "studio-seed");
   let rows: Scored[] = [], generatedAt: string | null = null;
   try {
-    rows = (await readFile(resolve(dir, "scored-topics.ndjson"), "utf8")).split("\n").filter(Boolean).map((l) => JSON.parse(l));
-    generatedAt = JSON.parse(await readFile(resolve(dir, "momentum-summary.json"), "utf8")).generatedAt ?? null;
+    const live = process.env.STUDIO_TOPICS_DIR ? null : resolve(TRENDS_DIR, "contenthub-live.json");
+    if (live && existsSync(live)) {
+      const snapshot = JSON.parse(await readFile(live, "utf8"));
+      if (!Array.isArray(snapshot.rows)) throw new Error("Invalid live topic snapshot");
+      rows = snapshot.rows; generatedAt = snapshot.generatedAt ?? null;
+    } else {
+      rows = (await readFile(resolve(dir, "scored-topics.ndjson"), "utf8")).split("\n").filter(Boolean).map((l) => JSON.parse(l));
+      generatedAt = JSON.parse(await readFile(resolve(dir, "momentum-summary.json"), "utf8")).generatedAt ?? null;
+    }
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     return { available: false, generatedAt, topics: [] };

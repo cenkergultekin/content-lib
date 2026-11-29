@@ -1034,3 +1034,27 @@ html:has(.onb2){scrollbar-gutter:stable}
 .mode-menu button span{display:flex;align-items:center;gap:7px}.mode-menu button small{color:#aa978a;font-size:10px;font-weight:500}
 .mode-menu{width:190px}
 @media(prefers-reduced-motion:reduce){.steer-tooltip{transition:none}}
+
+/* Mascot management stays together; settings retain brand and publishing controls. */
+.mascot-page{max-width:1120px;padding:12px 0 36px}
+.mascot-page .mascwrap{grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:clamp(24px,4vw,60px)}
+.mascot-page .mascwrap h3{font:600 18px var(--ts-disp);margin:0 0 18px}
+.mascot-page .mstage{background:radial-gradient(ellipse at 50% 34%,#ffdfc8 0%,#fff8f2 55%,#fffdfb 80%);border:1px solid #f1e5da;border-radius:24px;padding:24px;gap:12px}
+.mascot-page .mlive,.mascot-page .mpic{max-width:210px}
+.mascot-page .mascs{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.mascot-page .masc{border-radius:16px}.mascot-page .masc .pic{border-radius:12px}
+.setsec{scroll-margin-top:24px}.setsec .blk:first-child{margin-top:0}
+@media(max-width:760px){.mascot-page .mascwrap{grid-template-columns:1fr}.mascot-page .mstage{position:static;grid-row:1}.mascot-page .mascs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.ideas-preview:has(.ideas-topics){margin-bottom:28px}
+.mascot-page .masc .tx span{display:none}
+.mascot-page .masc .pic{max-height:130px}
+.mascot-page .mascwrap>div:first-child>h3{display:none}
+
+.settings-nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0 20px}
+.settings-nav a{color:#786b62;font-size:13px;font-weight:600;text-decoration:none;padding:9px 12px;border-radius:10px;transition:background .16s,color .16s}
+.settings-nav a:hover,.settings-nav a:focus-visible{background:#f3eae3;color:#2a211c;outline:none}
+.setsec h2{font-family:var(--ts-disp);letter-spacing:-.02em}.setsec .blk{padding-top:4px}
+
+.ideas-topics{grid-template-columns:repeat(auto-fit,minmax(220px,320px))}
+@media(max-width:760px){.ideas-topics{grid-template-columns:1fr}.soc{grid-template-columns:44px minmax(0,1fr)}.soc>.platform-button,.soc>.acts{grid-column:2;justify-self:start}}

@@ -68,7 +68,17 @@ export function topicEvidence(records) {
       if (label) topics.get(rel.from).keywords.add(label);
     }
   }
-  return [...topics.values()].map(summarise);
+  const evidence = [...topics.values()].map(summarise);
+  // Matching headlines can classify a trend, but never contribute viral evidence or score.
+  const headlines = evidence.filter((t) => t.viralObservations === 0 && t.contextSources.includes("google-news-query") && t.ruleCategory);
+  for (const trend of evidence) {
+    if (trend.ruleCategory || !trend.viralObservations || trend.key.length < 5) continue;
+    const counts = new Map();
+    for (const h of headlines) if ((` ${h.key} `).includes(` ${trend.key} `)) counts.set(h.ruleCategory, (counts.get(h.ruleCategory) ?? 0) + 1);
+    const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    if (ranked[0]?.[1] >= 2 && (!ranked[1] || ranked[0][1] > ranked[1][1])) trend.ruleCategory = ranked[0][0];
+  }
+  return evidence;
 }
 
 function summarise(topic) {

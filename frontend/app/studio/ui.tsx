@@ -9,7 +9,7 @@ const BRAND_NAV = [
   ["/studio/home", "Videos"],
   ["/studio/ideas", "Ideas"],
   ["/studio/trends", "Trends"],
-  ["/studio/settings#mascot", "Mascot"],
+  ["/studio/mascot", "Mascot"],
   ["/studio/settings", "Settings"],
 ];
 // The board, production and publishing views all belong to the Videos item.
@@ -19,7 +19,7 @@ const ADMIN_NAV = [["/studio/home", "Overview"], ["/studio/trends", "Trend radar
 // Icons from Lucide, ISC license: https://lucide.dev/license
 const navIcons: Record<string, React.ReactNode> = {
   "/studio/home": <><rect width="7" height="9" x="3" y="3" rx="1.5" /><rect width="7" height="5" x="14" y="3" rx="1.5" /><rect width="7" height="9" x="14" y="12" rx="1.5" /><rect width="7" height="5" x="3" y="16" rx="1.5" /></>,
-  "/studio/settings#mascot": <><circle cx="5.5" cy="9.5" r="1.5" /><circle cx="9" cy="5.5" r="1.5" /><circle cx="15" cy="5.5" r="1.5" /><circle cx="18.5" cy="9.5" r="1.5" /><path d="M8.5 14c1-1.4 2-2 3.5-2s2.5.6 3.5 2l1.7 2.4c1.4 2-.5 4.4-2.8 3.6l-1.2-.4a4 4 0 0 0-2.4 0l-1.2.4c-2.3.8-4.2-1.6-2.8-3.6z" /></>,
+  "/studio/mascot": <><circle cx="5.5" cy="9.5" r="1.5" /><circle cx="9" cy="5.5" r="1.5" /><circle cx="15" cy="5.5" r="1.5" /><circle cx="18.5" cy="9.5" r="1.5" /><path d="M8.5 14c1-1.4 2-2 3.5-2s2.5.6 3.5 2l1.7 2.4c1.4 2-.5 4.4-2.8 3.6l-1.2-.4a4 4 0 0 0-2.4 0l-1.2.4c-2.3.8-4.2-1.6-2.8-3.6z" /></>,
   "/studio/trends": <><path d="M12 16v5" /><path d="M16 14.639V21" /><path d="M20 10.656V21" /><path d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15" /><path d="M4 18.463V21" /><path d="M8 14.656V21" /></>,
   "/studio/ideas": <><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /><path d="M9 18h6" /><path d="M10 22h4" /></>,
   "/studio/videos": <><path d="m12.296 3.464 3.02 3.956" /><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" /><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="m6.18 5.276 3.1 3.899" /></>,

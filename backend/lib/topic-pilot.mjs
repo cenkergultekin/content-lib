@@ -5,7 +5,7 @@ export const subjects = [
   ["celebrity", "Magazin ve üreticiler", /\b(magazin|celebrity|influencer|creator drama|paparazzi|gossip|red carpet)\b/],
   ["music", "Müzik ve dans", /\b(music|muzik|song|sarki|sarkici|concert|konser|dance|dans|lipsync|spotify|album|grammy)\b/],
   ["screen", "Dizi, film ve animasyon", /\b(dizi|anime|manga|film|movie|episode|fragman|cinema|netflix|bolum|sinema|disney)\b/],
-  ["games", "Oyun", /\b(gaming|videogame|minecraft|roblox|fortnite|steam|pokemon|playstation|gameplay|oyun|xbox)\b/],
+  ["games", "Oyun", /\b(gaming|video ?games?|videogame|minecraft|roblox|fortnite|steam|pokemon|playstation|gameplay|oyun|xbox)\b/],
   ["technology", "Teknoloji ve yapay zekâ", /\b(teknoloji|yapay zeka|nvidia|jensen huang|apple|iphone|openai|chatgpt|ai|software|android|robot|silicon)\b/],
   ["food", "Yemek ve içecek", /\b(yemek|food|recipe|tarif|cooking|cuisine|chef|kahve|coffee|pizza|mukbang|chocolate|comida)\b/],
   ["animals", "Hayvan ve doğa", /\b(hayvan|animal\w*|insect|cockroach|hamam bocegi|cat|dog|kedi|kopek|nature|wildlife|pets|bird|zoo)\b/],

@@ -6,7 +6,11 @@ import { Shell, Stage } from "../ui";
 type T = { available: boolean; generatedAt: string | null; topics: Topic[]; byStage: Record<string, number> | null; mine?: boolean };
 export default function Trends() {
   const [t, setT] = useState<T | null>(null), [cat, setCat] = useState("All"), [error, setError] = useState("");
-  useEffect(() => { api<T>("/trends").then(setT).catch((e) => setError((e as Error).message)); }, []);
+  useEffect(() => {
+    const load = () => api<T>("/trends").then((data) => { setT(data); setError(""); }).catch((e) => setError((e as Error).message));
+    load(); const first = setTimeout(load, 15000), timer = setInterval(load, 60000);
+    return () => { clearTimeout(first); clearInterval(timer); };
+  }, []);
   const topics = t?.topics.filter((x) => cat === "All" || x.category === cat) ?? [];
   return <Shell title="Trends">{() => error ? <p className="err">{error}</p> : !t ? <span className="spin dark" /> : !t.available ?
     <div className="trends-empty">Trend data is unavailable.</div> : <div className="trends-view">

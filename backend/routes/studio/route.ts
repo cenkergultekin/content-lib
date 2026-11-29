@@ -1,3 +1,4 @@
+import { refreshContenthubTrends } from "../../lib/studio-trends";
 // /api/studio/* : Trend Studio (brand product) API. Auth is a session cookie.
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -309,6 +310,7 @@ export async function studio(request: Request, path: string): Promise<Response> 
 
   // ---- admin: all trending topics ------------------------------------------------------------
   if (route === "GET /trends") {
+    refreshContenthubTrends();
     if (u.role !== "admin") {
       const b = brandOf(u);
       if (!b) return json({ error: "No brand." }, 404);

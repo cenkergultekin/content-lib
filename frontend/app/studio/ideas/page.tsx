@@ -27,7 +27,12 @@ function IdeaList({ me }: { me: Me }) {
   const [make, setMake] = useState<MakeAsk | null>(null);
   const [toast, say] = useToast();
   const load = useCallback(() => api<{ ideas: Idea[] }>("/ideas").then((r) => setIdeas(r.ideas)), []);
-  useEffect(() => { load(); api<{ available: boolean; generatedAt: string | null; topics: Topic[] }>("/trends").then(setTopics).catch(() => {}); }, [load]);
+  useEffect(() => {
+    load();
+    const loadTopics = () => api<{ available: boolean; generatedAt: string | null; topics: Topic[] }>("/trends").then(setTopics).catch(() => {});
+    loadTopics(); const first = setTimeout(loadTopics, 15000), timer = setInterval(loadTopics, 60000);
+    return () => { clearTimeout(first); clearInterval(timer); };
+  }, [load]);
   useEffect(() => { if (!ideas?.some((i) => i.status === "writing")) return; const t = setInterval(load, 4000); return () => clearInterval(t); }, [ideas, load]);
   const isAdmin = me.user.role === "admin";
 
@@ -71,12 +76,12 @@ function IdeaList({ me }: { me: Me }) {
     <div className="row" style={{ marginBottom: 16, flexWrap: "wrap" }}>
       {!isAdmin && <button className="btn heat" onClick={find} disabled={busy === "find"}>{busy === "find" ? <><span className="spin" /> Looking…</> : "Find new ideas"}</button>}
     </div>
-    {!ideas.length ? <section className="ideas-preview">
+    <section className="ideas-preview">
       {topics?.topics.length ? <><div className="ideas-preview-head"><h2>Recent topics</h2>{topics.generatedAt && <span>Observed {new Date(topics.generatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</span>}</div>
         <div className="ideas-topics">{topics.topics.slice(0, 6).map((t) => <div className="ideas-topic" key={t.id}><span>{t.category}</span><strong>{t.name}</strong><small>{t.why || t.about}</small></div>)}</div></>
-        : <p className="ideas-empty">{topics && !topics.available ? "Trend data is unavailable." : "No matching trends yet."}</p>}
-    </section> :
-      <div className="pairs">{ideas.map((i) => <IdeaCard key={i.id} i={i} isAdmin={isAdmin} busy={busy === i.id}
+        : !ideas.length && <p className="ideas-empty">{topics && !topics.available ? "Trend data is unavailable." : "No matching trends yet."}</p>}
+    </section>
+    {ideas.length > 0 && <div className="pairs">{ideas.map((i) => <IdeaCard key={i.id} i={i} isAdmin={isAdmin} busy={busy === i.id}
         onWrite={() => askWrite(i)} onMake={() => setMake({ idea: i, storyboard: true })}
         onDismiss={async () => { await api(`/ideas/${i.id}/dismiss`, {}); load(); }} />)}</div>}
     {write && <WriteModal w={write} admin={isAdmin} change={change} onClose={() => setWrite(null)} onGo={() => runWrite(write)} />}
