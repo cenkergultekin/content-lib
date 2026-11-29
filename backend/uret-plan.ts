@@ -19,7 +19,7 @@ import { altyaziBas, kesmeler, klipleriBirlestir, sbSon, sure, type Satir } from
 
 const { values: a, positionals } = parseArgs({
   allowPositionals: true,
-  options: { karakter: { type: "string", multiple: true }, "sb-son": { type: "boolean" }, "dry-run": { type: "boolean" }, storyboard: { type: "boolean" }, "maliyet-atla": { type: "boolean" }, onaylandi: { type: "boolean" }, "yalniz-karakter": { type: "boolean" } },
+  options: { karakter: { type: "string", multiple: true }, "karakter-sheet": { type: "string", multiple: true }, "sb-son": { type: "boolean" }, "dry-run": { type: "boolean" }, storyboard: { type: "boolean" }, "maliyet-atla": { type: "boolean" }, onaylandi: { type: "boolean" }, "yalniz-karakter": { type: "boolean" } },
 });
 const paketYolu = positionals[0];
 if (!paketYolu) throw new Error("kullanım: npx tsx uret-plan.ts <paket.json> [--karakter Ad=dosya] [--sb-son] [--dry-run] [--yalniz-karakter]");
@@ -33,6 +33,7 @@ const toplamSure = klipler.reduce((toplam, klip) => toplam + klip.seconds, 0);
 const K = path.join(BACKEND_ROOT, "ciktilar", "uretim", path.basename(paketYolu, ".json"));
 mkdirSync(K, { recursive: true });
 const verilen = Object.fromEntries((a.karakter ?? []).map((x) => x.split("=") as [string, string]));
+const verilenSheet = Object.fromEntries((a["karakter-sheet"] ?? []).map((x) => x.split("=") as [string, string]));
 const IMG = p.route.image_endpoint || "bytedance/seedream/v5.5/text-to-image";
 const fluxAna = p.route.video_endpoint === FLUX_VIDEO;
 const kareninYolu = (shot: Shot) => path.join(K, `storyboard-${shot.n}.png`);
@@ -103,7 +104,8 @@ function ekRef(shot: Shot, ilk: number) {
 async function storyboard() {
   const edit = seedreamEdit(IMG) ?? IMG.replace(/text-to-image$/, "edit");
   const refler = refDosya.map((on, i) => {
-    const sheet = path.join(K, `karakter-${i + 1}-sheet.png`);
+    const provided = verilenSheet[p.characters[i].name];
+    const sheet = provided && existsSync(provided) ? provided : path.join(K, `karakter-${i + 1}-sheet.png`);
     return refUri(existsSync(sheet) ? sheet : on);
   });
   const serit = path.join(K, "storyboard.jpg");

@@ -28,10 +28,13 @@ export const mascotName = (b: Brand) => (b.mascot.kind === "animal" ? `${ANIMAL_
 const STYLE_MAP: Record<string, BrandStyle> = { prop: "prop", punch: "punchline", meta: "meta", mascot: "mascot" };
 
 // Studio brand -> prompt-agent brand. fal keeps its hand-written props and facts from prompt-agent/brands/fal.json.
-export function agentBrand(b: Brand): AgentBrand {
+// The brand mascot only plays in drama and animal story templates (Cenker, 2026-11-29); elsewhere the template's own cast.
+export const MASCOT_GROUPS = ["hayvan hikayesi", "karakter dramı"];
+export const mascotFits = (formatId: string) => MASCOT_GROUPS.includes(sablon(formatId)?.grup ?? "");
+export function agentBrand(b: Brand, mascotAllowed = true): AgentBrand {
   let base: Partial<AgentBrand> = {};
   if (b.name.trim().toLowerCase() === "fal") try { base = loadBrand("fal"); } catch { /* optional */ }
-  const mascotOn = b.styles.mascot && b.mascot.kind !== "none";
+  const mascotOn = mascotAllowed && b.styles.mascot && b.mascot.kind !== "none";
   const look = b.mascot.kind === "animal"
     ? `${mascotName(b)}: a small, chubby ${b.mascot.animal} character in soft Pixar-style 3D animation, main body color ${b.colors[0]}, belly ${b.colors[1]}, a small ${b.colors[2]} scarf, big round friendly eyes${mascotImage(b) ? "; exactly as in its reference picture" : ""}.`
     : `${mascotName(b)}: ${b.name}'s own mascot character, exactly as in its reference picture (same shape, colors and outfit).`;
@@ -106,6 +109,9 @@ export function writeEstimate(topic: Topic, formatId: string, b: Brand, style: B
 
 export async function writeScript(topic: Topic, formatId: string, b: Brand, style: BrandStyle | null, brief: ScriptBrief = {}): Promise<PromptPackage> {
   const t = templateFor(formatId);
+  const allowMascot = mascotFits(formatId) && b.styles.mascot && b.mascot.kind !== "none";
+  if (style === "mascot" && !allowMascot) style = null;
+  if (style === "mascot") brief = { ...brief, direction: [brief.direction, `${mascotName(b)} is the star. The story can be absurd, but it stays inside this format's world: draw the mascot in the same art style, scale and lighting as the format while keeping its identity, colors and outfit.`].filter(Boolean).join("\n") };
   const llm = FAKE ? fakeLlm(topic, t, brief, b) :
     (s: string, u: string) => yazDetay(s, u, { model: STUDIO_MODEL, effort: AGENT_EFFORT, maxTokens: 8000 + (brief.parts ?? 1) * t.shots * 500 });
   // Format DNA: the shot-by-shot analyses of real viral videos in this format (local files, free).
@@ -122,9 +128,9 @@ export async function writeScript(topic: Topic, formatId: string, b: Brand, styl
     brief: { direction: brief.direction, audio: brief.audio, lines: brief.lines, dna },
   };
   const subject = research ? { ...topic, research } : topic;
-  const result = await writePrompts(subject, t, agentBrand(b), opts).catch((error) => {
+  const result = await writePrompts(subject, t, agentBrand(b, allowMascot), opts).catch((error) => {
     if (!(error instanceof PlanValidationError)) throw error;
-    return writePrompts(subject, t, agentBrand(b), { ...opts, brief: { ...opts.brief, repair: error.message } });
+    return writePrompts(subject, t, agentBrand(b, allowMascot), { ...opts, brief: { ...opts.brief, repair: error.message } });
   });
   const pkg = result.package;
   if (!pkg) throw new Error("The script writer returned nothing.");
@@ -149,15 +155,19 @@ export function stageCost(pkg: PromptPackage, stage: Stage, storyboardDone: bool
   return +((storyboardDone ? 0 : m.character_usd + (flux ? m.storyboard_usd : 0)) + m.video_usd).toFixed(2);
 }
 
-// The brand's mascot picture becomes the ready-made reference of the mascot character (no new character sheet for it).
-export function mascotArgs(pkg: PromptPackage, mascot: { name: string; file: string | null } | null) {
+// Keep the selected mascot reference and its saved sheet paired with the same character.
+export function mascotArgs(pkg: PromptPackage, mascot: { name: string; file: string | null; sheet?: string | null } | null) {
   if (!mascot?.file || !mascot.name) return [];
   const first = mascot.name.split(/\s+/)[0].toLowerCase();
   const ch = pkg.characters?.find((c) => c.name.toLowerCase() === mascot.name.toLowerCase() || c.name.toLowerCase().split(/\s+/)[0] === first);
-  return ch && !ch.name.includes("=") ? ["--karakter", `${ch.name}=${mascot.file}`] : [];
+  return ch && !ch.name.includes("=") ? ["--karakter", `${ch.name}=${mascot.file}`, ...(mascot.sheet ? ["--karakter-sheet", `${ch.name}=${mascot.sheet}`] : [])] : [];
 }
 export async function runStage(pkg: PromptPackage, videoId: string, stage: Stage, onStep: (s: string) => void,
-  mascot: { name: string; file: string | null } | null = null): Promise<{ routes?: string[] }> {
+  mascot: { name: string; file: string | null; sheet?: string | null } | null = null): Promise<{ routes?: string[] }> {
+  if (pkg.brand?.style === "mascot") {
+    if (!mascot?.file || !mascot.sheet) throw new Error("Create a character sheet for your mascot first.");
+    if (!mascotArgs(pkg, mascot).length) throw new Error("The script does not identify the selected mascot. Rewrite it before making the video.");
+  }
   mkdirSync(OUT_DIR, { recursive: true });
   const file = path.join(OUT_DIR, `studio-${videoId}.json`);
   writeFileSync(file, JSON.stringify(pkg, null, 2));

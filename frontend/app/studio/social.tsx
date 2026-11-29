@@ -58,20 +58,16 @@ export function SocialAccounts({ say }: { say: (m: string) => void }) {
   }
 
   const connectRow = (p: Platform) => {
-    const ok = l ? l.configured[p] : false, has = l?.accounts.some((a) => a.platform === p);
-    return <div className="soc" id={`connect-${p}`} key={"c-" + p}>
-      <div className="av" style={p === "tiktok" ? { background: "#111", color: "#fff" } : undefined}><SocialIcon platform={p} /></div>
-      <div><b>{NAME[p]}</b><div className="note">{l && !ok ? "Not available on this server yet."
-        : p === "tiktok" ? (l?.tiktokPrivateOnly ? "Post videos to your TikTok. For now they're posted as private (only you can see them) until TikTok approves our app." : "Post videos to your TikTok.")
-        : "Post Reels to your Instagram (Creator or Business account)."}</div></div>
-      <a className={`btn platform-button platform-${p}` + (!ok ? " soon" : "")} href={`/api/integrations/${p}/connect`} aria-disabled={!ok}>{has ? "Connect another" : `Connect ${NAME[p]}`}</a>
-    </div>;
+    const has = l?.accounts.some((a) => a.platform === p);
+    if (has) return null;
+    if (p === "tiktok") return <button key={p} type="button" className="social-connect-icon social-connect-tiktok" disabled aria-label="TikTok coming soon"><SocialIcon platform={p} /><span>TikTok Soon</span></button>;
+    return <a key={p} href="/api/integrations/instagram/connect" className="social-connect-icon social-connect-instagram" aria-label="Connect Instagram"><SocialIcon platform={p} /><span>Instagram</span></a>;
   };
   const test = l && (l.test.instagram || l.test.tiktok) ? [l.test.instagram && "Instagram", l.test.tiktok && "TikTok"].filter(Boolean).join(" and ") : "";
 
   return <div id="social" className="card setsec">
     <h2 style={{ marginBottom: 6 }}>Social accounts</h2>
-    <p className="note" style={{ marginBottom: 12 }}>Connect the accounts we post to. We never see your password; you approve access on Instagram or TikTok itself.</p>
+
     {msg && <p className={msg[0] ? "okmsg" : "err"} style={{ marginBottom: 10 }}>{msg[1]}</p>}
     {instagramError && <InstagramConnectionError result={instagramError} onClose={() => setInstagramError(null)} />}
     {test && <p className="note" style={{ marginBottom: 10 }}>Test mode: {test} is simulated on this server. Nothing is really posted.</p>}
@@ -96,8 +92,7 @@ export function SocialAccounts({ say }: { say: (m: string) => void }) {
       {job && <p className={job.status === "failed" ? "err" : "note"}>Test post: {STATUS[job.status]}{job.error ? ` (${job.error})` : ""}
         {job.status === "published" && job.privacy === "SELF_ONLY" ? " · private, open TikTok to see it" : ""}
         {job.permalink && <> · <a href={job.permalink} target="_blank" rel="noreferrer">See it on {NAME[job.platform ?? "instagram"]}</a></>}</p>}
-      {connectRow("instagram")}
-      {connectRow("tiktok")}
+      <div className="settings-social-connect">{connectRow("instagram")}{connectRow("tiktok")}</div>
     </div>
   </div>;
 }

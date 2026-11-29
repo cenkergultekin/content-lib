@@ -4,15 +4,17 @@ import { createReadStream, existsSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import nodePath from "node:path";
 import { Readable } from "node:stream";
-import { ACCOUNTS, ANIMALS, CATEGORIES, CLASSIC_TOPICS, cleanBrand, db, formats, login, logout, newId, nextSlot, publicUser, save,
-  sessionUser, signup, suggestIdeas, topicsFor, type Brand, type Idea, type User, type Video } from "../../lib/studio";
-import { MASCOT_USD, createMascot, mascotImage, saveUpload } from "../../lib/mascot";
+import { ACCOUNTS, ANIMALS, CATEGORIES, CLASSIC_TOPICS, DB_PATH, cleanBrand, db, formats, login, logout, newId, nextSlot, publicUser, save,
+  sessionUser, signup, suggestIdeas, topicsFor, type Brand, type Idea, type QueueItem, type User, type Video } from "../../lib/studio";
+import { MASCOT_USD, approveMascot, createMascot, mascotImage, mascotSheet, saveUpload, sheetForExisting } from "../../lib/mascot";
 import { FAKE, STUDIO_MODEL, cleanBrief, formatOptions, mascotName, runStage, stageCost, storyboardFile, suggestMascots, videoFile,
   writeEstimate, writeScript, type Stage } from "../../lib/studio-make";
 import type { BrandStyle, PromptPackage } from "../../lib/prompt-agent";
 import { anahtar } from "../../lib/env";
 import { altyaziVar } from "../../lib/kurgu";
-import { canAccessSocialAccount, refreshCounts } from "../social/route";
+import { canAccessSocialAccount, publishNow, refreshCounts } from "../social/route";
+import { PLAN_MODEL, planDirection, planPrompt } from "../../lib/prompt-plan";
+import { templateTopics } from "../../lib/template-topics";
 import { INSIGHTS_SCOPE, reelInsights, unseal, FAKE_IG } from "../../lib/instagram";
 import { FAKE_TT, ttVideos } from "../../lib/tiktok";
 import { TRENDS_DIR } from "../../config.mjs";
@@ -164,28 +166,39 @@ export async function studio(request: Request, path: string): Promise<Response> 
     return json({ balance: c.current_balance ?? null, currency: c.currency ?? "USD" });
   }
 
-  // Mascot picture: make one with fal (paid, one image per click), upload one, or read it.
-  if (route === "POST /mascot/create" || route === "POST /mascot/upload" || route === "GET /mascot/image") {
+  // Both paths create and store a canonical reference and its turnaround sheet.
+  if (["POST /mascot/create", "POST /mascot/upload", "POST /mascot/sheet", "POST /mascot/approve", "GET /mascot/image", "GET /mascot/sheet"].includes(route)) {
     const b = brandOf(u, new URL(request.url).searchParams.get("brand"));
     if (!b) return json({ error: "No brand." }, 404);
     if (request.method === "GET") {
-      const f = mascotImage(b);
+      const f = route === "GET /mascot/sheet" ? mascotSheet(b) : mascotImage(b);
       if (!f) return json({ error: "No mascot picture yet." }, 404);
       return new Response(new Uint8Array(await readFile(f)), { headers: { "content-type": "image/png", "cache-control": "private, no-cache" } });
     }
+    if (MASCOT_BUSY.has(b.id)) return json({ error: "Your mascot is already being prepared." }, 409);
+    const req = await body(request);
+    const animal = String(req.animal ?? (b.mascot.kind === "animal" ? b.mascot.animal : ""));
+    if (route === "POST /mascot/create" && !ANIMALS.includes(animal)) return json({ error: "Pick an animal first." }, 400);
+    MASCOT_BUSY.add(b.id);
+    const previousMascot = b.mascot;
+    const original = JSON.stringify(previousMascot);
     try {
-      if (route === "POST /mascot/create") {
-        if (b.mascot.kind !== "animal") return json({ error: "Pick an animal first." }, 400);
-        if (MASCOT_BUSY.has(b.id)) return json({ error: "Your mascot is already being made." }, 409);
-        MASCOT_BUSY.add(b.id);
-        try { b.mascot.image = await createMascot(b); } finally { MASCOT_BUSY.delete(b.id); }
-      } else {
-        b.mascot.image = saveUpload(b, String((await body(request)).image ?? ""));
-        b.mascot.kind = "own";
-      }
+      const candidate = route === "POST /mascot/create" ? { ...b, mascot: { ...b.mascot, kind: "animal" as const, animal } } : b;
+      const image = route === "POST /mascot/create" ? await createMascot(candidate) : route === "POST /mascot/approve" ? await approveMascot(b) : route === "POST /mascot/sheet" ? await sheetForExisting(b) : await saveUpload(b, String(req.image ?? ""));
+      if (JSON.stringify(b.mascot) !== original) return json({ error: "Mascot changed while preparing. Try again." }, 409);
+      b.mascot = { ...b.mascot, kind: route === "POST /mascot/create" ? "animal" : route === "POST /mascot/upload" ? "own" : b.mascot.kind, animal: candidate.mascot.animal, image };
       await save();
-      return json({ brand: b, ...(u.role === "admin" ? { usd: route === "POST /mascot/create" ? MASCOT_USD : 0 } : {}) });
+      // save() logs I/O failures; verify durable metadata before reporting success.
+      try {
+        const stored = JSON.parse(await readFile(DB_PATH, "utf8"));
+        if (stored.brands?.find((item: { id: string }) => item.id === b.id)?.mascot?.image?.id !== image.id) throw new Error("not saved");
+      } catch {
+        if (b.mascot.image?.id === image.id) b.mascot = previousMascot;
+        return json({ error: "Could not save the character. Please try again." }, 500);
+      }
+      return json({ brand: b, ...(u.role === "admin" ? { usd: route === "POST /mascot/create" ? MASCOT_USD / 2 : route === "POST /mascot/upload" ? 0 : MASCOT_USD / 2 } : {}) });
     } catch (e) { return json({ error: (e as Error).message.slice(0, 200) }, 502); }
+    finally { MASCOT_BUSY.delete(b.id); }
   }
   if (route === "POST /mascot/suggest") {
     const text = String((await body(request)).text ?? "").slice(0, 300);
@@ -262,6 +275,35 @@ export async function studio(request: Request, path: string): Promise<Response> 
     return json({ video: v });
   }
 
+  // ---- prompt bar: free text -> template, font and logo decision, parody scenario -> video (outside the schedule) ----
+  if (route === "POST /prompt") {
+    const b = brandOf(u);
+    if (!b) return json({ error: "No brand." }, 404);
+    const req = await body(request);
+    const text = String(req.text ?? "").trim().slice(0, 400);
+    if (text.length < 8) return json({ error: "Describe the video in a sentence." }, 400);
+    const mode = (["safe", "medium", "danger"] as unknown[]).includes(req.mode) ? req.mode as "safe" | "medium" | "danger" : "safe";
+    if (d.videos.some((v) => v.brandId === b.id && v.prompt && v.status === "making")) return json({ error: "A prompt video is already being made." }, 409);
+    let plan;
+    try { plan = await planPrompt(text, b.name); } catch (e) { return json({ error: "Could not read the request: " + (e as Error).message.slice(0, 120) }, 502); }
+    const idea: Idea = { id: newId("idea"), brandId: b.id, formatId: plan.template, style: "prop", status: "suggested", createdAt: new Date().toISOString(),
+      topic: { label: plan.title, about: text, kind: "story", tier: "allow", markets: b.markets, source: "prompt", category: b.cats[0] ?? "Tech", stage: "prompt", score: 0, classic: false } };
+    d.ideas.unshift(idea);
+    const v: Video = { id: newId("vid"), brandId: b.id, ideaId: idea.id, title: plan.title, status: "making", stage: "render", step: "writing",
+      estUsd: 0, postText: "", satire: false, account: ACCOUNTS[idea.topic.category] ?? "@trendstudio", createdAt: new Date().toISOString(),
+      prompt: { text, mode, template: plan.template, needsText: plan.needsText, logo: plan.logo, why: plan.why, planUsd: plan.usd, planModel: PLAN_MODEL } };
+    d.videos.unshift(v); await save();
+    ACTIVE.add(v.id);
+    void (async () => {
+      await writeIdea(idea, b, cleanBrief({ direction: planDirection(plan, text, b.name), audio: "auto" }));
+      const pkg = idea.pkg as PromptPackage | undefined;
+      if (idea.status !== "written" || !pkg) { ACTIVE.delete(v.id); v.status = "failed"; v.error = idea.error || "The script could not be written."; await save(); return; }
+      Object.assign(v, { title: pkg.idea?.title || v.title, postText: pkg.post_text ?? "", estUsd: stageCost(pkg, "render", false), renderUsd: stageCost(pkg, "render", false), step: "queued" });
+      startStage(v, pkg, "render", async () => { if (v.status === "ready" && mode === "danger") await postPromptVideo(v); });
+    })();
+    return json({ video: v, plan });
+  }
+
   // ---- videos ------------------------------------------------------------------------------
   if (route === "GET /videos") {
     const list = d.videos.filter((v) => u.role === "admin" || v.brandId === u.brandId);
@@ -304,9 +346,12 @@ export async function studio(request: Request, path: string): Promise<Response> 
     if (vidAct[3] === "discard") {
       if (ACTIVE.has(v.id)) return json({ error: "Wait until this step finishes." }, 409); d.videos = d.videos.filter((x) => x !== v); await save(); return json({ ok: true }); }
     if (v.status !== "ready") return json({ error: "Only finished videos can be approved." }, 409);
+    if (v.prompt) { const r = await postPromptVideo(v); return "error" in r ? json(r, 409) : json({ ok: true, posted: true, when: "now" }); }
     const r = await queueVideo(v);
     return json({ ok: true, ...r });
   }
+
+  if (route === "GET /template-topics") return json({ topics: templateTopics() });
 
   // ---- admin: all trending topics ------------------------------------------------------------
   if (route === "GET /trends") {
@@ -347,7 +392,7 @@ const MASCOT_BUSY = new Set<string>();
 function startStage(v: Video, pkg: PromptPackage, stage: Stage, after?: () => void | Promise<void>) {
   ACTIVE.add(v.id);
   db().then((d) => { const b = d.brands.find((x) => x.id === v.brandId);
-    return runStage(pkg, v.id, stage, (step) => { v.step = step; void save(); }, b ? { name: mascotName(b), file: mascotImage(b) } : null); })
+    return runStage(pkg, v.id, stage, (step) => { v.step = step; void save(); }, b ? { name: mascotName(b), file: mascotImage(b), sheet: mascotSheet(b) } : null); })
     .then((r) => {
       if (stage === "storyboard") { v.status = "review"; v.hasStoryboard = true; v.step = "review"; }
       else { v.status = "ready"; v.file = videoFile(v.id); v.routes = r.routes; v.step = "done"; }
@@ -395,6 +440,17 @@ async function queueVideo(v: Video) {
     status: needsOk ? "wait" : "sched", caption: v.postText, edited: false, sample: false });
   v.status = "approved"; await save();
   return { needsOk, when };
+}
+
+// Prompt videos skip the schedule: approving one posts it now.
+async function postPromptVideo(v: Video) {
+  const d = await db();
+  const q: QueueItem = { id: newId("post"), brandId: v.brandId, title: v.title, account: v.account, when: "Now", at: new Date().toISOString(), videoId: v.id,
+    status: "sched", caption: v.postText, edited: false, sample: false, posting: true };
+  const r = await publishNow(d, v.brandId, v.id, v.postText, q.id);
+  if ("error" in r) { await save(); return r; }
+  d.queue.unshift(q); v.status = "approved"; await save();
+  return r;
 }
 
 // ---- autopilot -------------------------------------------------------------------------------------

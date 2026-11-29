@@ -14,6 +14,7 @@ import { db, newId, save, sessionUser, type PublishJob, type QueueItem, type Soc
 import { videoFile } from "../../lib/studio-make";
 import * as ig from "../../lib/instagram";
 import * as tt from "../../lib/tiktok";
+import { envToken, falPublicUrl, igAccount } from "../../lib/ig-direct";
 
 type Platform = "instagram" | "tiktok";
 const NAME: Record<Platform, string> = { instagram: "Instagram", tiktok: "TikTok" };
@@ -203,7 +204,6 @@ function disconnect(d: Db, a: SocialAccount) {
 const today = (j: PublishJob) => j.status === "published" && Date.now() - Date.parse(j.updatedAt) < 86400_000;
 function enqueue(d: Db, a: SocialAccount, videoId: string, caption: string, queueId?: string): { job: PublishJob } | { error: string } {
   if (a.status !== "connected" || !a.tokenEnc) return { error: `Reconnect ${NAME[a.platform]} first.` };
-  if (a.platform === "instagram" && !ig.FAKE_IG && !ig.IG.publicBase()) return { error: "Publishing needs a public address for the videos (PUBLIC_MEDIA_URL)." };
   const idemKey = `${a.id}:${videoId}`;
   const old = d.publishJobs.find((j) => j.idemKey === idemKey && j.status !== "failed" && j.status !== "cancelled");
   if (old) return { job: old }; // the same video never goes to the same account twice
@@ -214,18 +214,48 @@ function enqueue(d: Db, a: SocialAccount, videoId: string, caption: string, queu
   return { job };
 }
 
+// Post right away to every connected account of the brand (prompt videos: approve means publish now).
+export async function publishNow(d: Db, brandId: string, videoId: string, caption: string, queueId?: string) {
+  await envAccount(d);
+  const targets = d.social.filter((x) => x.brandId === brandId && x.status === "connected" && x.platform === "instagram");
+  if (!targets.length) return { error: "Connect Instagram first." };
+  const errors: string[] = [];
+  for (const a of targets) { const r = enqueue(d, a, videoId, caption, queueId); if ("error" in r) errors.push(r.error); }
+  void tick();
+  return errors.length === targets.length ? { error: errors.join(" ") } : { ok: true };
+}
+
 // ---- worker: publish jobs, auto-publish due posts, refresh tokens ----------------------------------------
 let running = false;
 export async function tick() {
   if (running) return; running = true;
   try {
     const d = await db();
+    await envAccount(d);
     autoPublishDue(d);
     for (const j of d.publishJobs.filter((x) => x.status === "queued" || x.status === "processing" || x.status === "publishing")) await step(d, j);
     await refreshTokens(d);
     await save();
   } catch (e) { console.error("publish worker:", (e as Error).message); }
   finally { running = false; }
+}
+// A token from the Meta dashboard (INSTAGRAM_ACCESS_TOKEN) connects the first brand's Instagram without the OAuth round trip.
+let envChecked = "";
+async function envAccount(d: Db) {
+  const token = envToken();
+  if (!token || envChecked === token || !d.brands[0]) return;
+  envChecked = token;
+  try {
+    const acc = await igAccount(token), b = d.brands[0];
+    const user = d.users.find((x) => x.brandId === b.id);
+    let a = d.social.find((x) => x.brandId === b.id && x.platform === "instagram" && x.platformUserId === acc.id);
+    const t = now();
+    if (!a) { a = { id: newId("acc"), brandId: b.id, userId: user?.id ?? "", platform: "instagram", platformUserId: acc.id, username: acc.username,
+      accountType: "BUSINESS", tokenEnc: null, scopes: ig.REQUIRED_SCOPES, tokenExpiresAt: null, tokenIssuedAt: t, status: "connected", autoPublish: true, createdAt: t, updatedAt: t };
+      d.social.push(a); }
+    Object.assign(a, { tokenEnc: ig.seal(token), status: "connected", autoPublish: true, test: false, instagramBusiness: undefined, username: acc.username, updatedAt: t });
+    console.log(`instagram: @${acc.username} connected from INSTAGRAM_ACCESS_TOKEN`);
+  } catch (e) { console.error("instagram env token:", (e as Error).message); }
 }
 // Scheduled posts whose time has come go to every connected account of the brand with auto-publish on.
 function autoPublishDue(d: Db) {
@@ -253,7 +283,9 @@ async function step(d: Db, j: PublishJob) {
   try {
     if (j.status === "queued") {
       if (j.containerId) { j.status = "processing"; return; } // never create a second container for the same job
-      j.containerId = await ig.createReel(a.platformUserId, token, ig.mediaUrl(j.videoId), j.caption, unified);
+      // Without a public origin, the file goes to fal storage for a public HTTPS URL Meta can download.
+      const src = ig.IG.publicBase() || ig.FAKE_IG ? ig.mediaUrl(j.videoId) : await falPublicUrl(videoFile(j.videoId));
+      j.containerId = await ig.createReel(a.platformUserId, token, src, j.caption, unified);
       Object.assign(j, { status: "processing", firstAttemptAt: now(), updatedAt: now() });
       return;
     }

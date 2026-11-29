@@ -14,7 +14,7 @@ export type Role = "admin" | "brand";
 export type User = { id: string; email: string; role: Role; brandId: string | null; hash: string; salt: string };
 // image: the mascot picture (made with fal for this animal, or uploaded for "own"); desc is kept for old data, no longer shown or used.
 export type Mascot = { kind: "animal" | "own" | "none"; animal: string; desc: string;
-  image?: { source: "generated" | "uploaded"; animal?: string; at: string } };
+  image?: { source: "generated" | "uploaded"; animal?: string; at: string; id?: string; sheet?: boolean } };
 export type Brand = {
   id: string; name: string; logo: string; colors: string[]; tones: string[]; markets: string[];
   cats: string[]; never: string; fallback: boolean; ctops: string[]; fmts: string[]; autoFmt: boolean;
@@ -64,6 +64,8 @@ export type Video = {
   // stage: what the running/last job does. "storyboard" = character sheets + one still per shot for the OK, "render" = the video.
   stage?: "storyboard" | "render"; step: string; error?: string; estUsd: number; storyboardUsd?: number; renderUsd?: number;
   hasStoryboard?: boolean; routes?: string[]; file?: string; auto?: boolean; postText: string; satire: boolean; account: string; createdAt: string;
+  // Made from the prompt bar: outside the schedule, approve posts it now (danger posts it without the OK).
+  prompt?: { text: string; mode: "safe" | "medium" | "danger"; template: string; needsText: boolean; logo: boolean; why: string; planUsd: number | null; planModel: string };
 };
 type Db = { users: User[]; brands: Brand[]; queue: QueueItem[]; ideas: Idea[]; videos: Video[]; sessions: Record<string, { userId: string; at: string }>;
   social: SocialAccount[]; publishJobs: PublishJob[] };

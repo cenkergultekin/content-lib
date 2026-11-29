@@ -72,7 +72,7 @@ function BrandHome({ me }: { me: Me }) {
     {shown.length ? <div className="board-days">{days.map((day) => <section key={day} className="board-day">
       <h2>{day}<span>{shown.filter((t) => t.day === day).length}</span></h2>
       <div className="board-grid">{shown.filter((t) => t.day === day).map((t) =>
-        <button type="button" key={t.key} className="tile" aria-label={`${t.title}, ${t.label}`} onClick={() => setOpen(t.key)}
+        <button type="button" key={t.key} className={"tile" + (t.video?.prompt && t.video.status !== "failed" ? " tile-prompt" : "")} aria-label={`${t.title}, ${t.label}`} onClick={() => setOpen(t.key)}
           onMouseEnter={(e) => { e.currentTarget.querySelector("video")?.play().catch(() => {}); }}
           onMouseLeave={(e) => { const v = e.currentTarget.querySelector("video"); if (v) { v.pause(); v.currentTime = 0; } }}>
           <div className="tile-frame">
@@ -100,7 +100,7 @@ function BrandHome({ me }: { me: Me }) {
           <div className="mom">{t.views != null ? num(t.views) : "–"}<small>views</small></div></div>)}</div>
           : <p className="note" style={{ marginTop: 10 }}>No published posts yet.</p>}</div>
     </div>}
-    <Steer />
+    <Steer onMade={load} />
     {sel && <Review t={sel} say={say} onClose={() => setOpen(null)}
       onDone={async (msg, next) => { say(msg); await load(); setOpen(next ? queueNext(sel.key) : null); }} />}
     {instagramError && <InstagramConnectionError result={instagramError} onClose={() => setInstagramError(null)} />}
@@ -162,8 +162,8 @@ function Review({ t, say, onClose, onDone }: { t: Tile; say: (m: string) => void
           <button className="btn ghost" onClick={() => setCap(null)}>Cancel</button>
         </>)}
         {v?.status === "ready" && <>
-          <button className="btn heat" disabled={busy} onClick={() => run(async () => { const r = await api<{ needsOk: boolean; when: string }>(`/videos/${v.id}/approve`, {});
-            return r.needsOk ? `In the queue for ${r.when}` : `Scheduled for ${r.when}`; }, true)}>Approve</button>
+          <button className="btn heat" disabled={busy} onClick={() => run(async () => { const r = await api<{ needsOk: boolean; when: string; posted?: boolean }>(`/videos/${v.id}/approve`, {});
+            return r.posted ? "Posting now" : r.needsOk ? `In the queue for ${r.when}` : `Scheduled for ${r.when}`; }, true)}>{v.prompt ? "Approve and post" : "Approve"}</button>
           <button className="btn ghost" disabled={busy} onClick={() => run(async () => { await api(`/videos/${v.id}/discard`, {}); return "Discarded"; }, true)}>Discard</button>
         </>}
         {v?.status === "review" && <Link className="btn heat" href="/studio/videos">Check the storyboard</Link>}
@@ -190,24 +190,40 @@ function dayName(d: Date) {
   return diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : diff === -1 ? "Yesterday" : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 }
 
-// Prompt mode is independent from the scheduled publishing setting.
-function Steer() {
+// Prompt bar: a sentence becomes a video outside the schedule. The model picks the template, decides on font and logo,
+// writes a parody scenario and makes it; the tile glows orange until approved, and approving posts it right away.
+const EXAMPLES = [
+  "a koala wearing a fal t-shirt flies over Istanbul",
+  "two pigeons fight over the last GPU at a rooftop bar",
+  "a broccoli CEO gets fired by his own salad",
+  "a cat opens a tiny bakery that only sells clouds",
+  "a sock and a sneaker fall in love at the laundromat",
+  "a cockroach family moves into a gaming PC",
+];
+function useRotating(n: number, ms: number, paused: boolean) {
+  const [i, setI] = useState(0);
+  useEffect(() => { if (paused) return; const t = setInterval(() => setI((x) => (x + 1) % n), ms); return () => clearInterval(t); }, [n, ms, paused]);
+  return i;
+}
+function Steer({ onMade }: { onMade: () => void }) {
   const [text, setText] = useState(""), [busy, setBusy] = useState(false), [modeOpen, setModeOpen] = useState(false), [msg, setMsg] = useState("");
   const [mode, setMode] = useState<Brand["pmode"]>("safe"), [confirmDanger, setConfirmDanger] = useState(false), [showInfo, setShowInfo] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const ex = useRotating(EXAMPLES.length, 3600, Boolean(text) || focus);
   async function send(e: React.FormEvent) {
     e.preventDefault();
-    if (!text.trim()) { setMsg("Write what should change first."); return; }
+    const t = text.trim() || EXAMPLES[ex];
     setBusy(true); setMsg("");
-    try { await api("/steer", { text, mode }); setText(""); setMsg("Got it. The changes show up below for your OK."); }
-    catch { setMsg("Steering isn't connected yet."); }
+    try { await api("/prompt", { text: t, mode }); setText(""); setMsg("Making your video. It lands on the board with an orange frame."); onMade(); }
+    catch (err) { setMsg((err as Error).message); }
     finally { setBusy(false); }
   }
-  return <><form className="steer" onSubmit={send}>
-
-    <input aria-label="Steer upcoming videos" placeholder="More cat stories this week, skip football" value={text} onChange={(e) => { setText(e.target.value); setMsg(""); }} />
-    <div className="steer-info" onMouseEnter={() => setShowInfo(true)} onMouseLeave={() => setShowInfo(false)}>
-      <button type="button" className="steer-info-button" aria-label="About prompt generation" aria-describedby="prompt-info" aria-expanded={showInfo} onFocus={() => setShowInfo(true)} onBlur={() => setShowInfo(false)} onClick={() => setShowInfo(true)}>i</button>
-      <div id="prompt-info" role="tooltip" className={"steer-tooltip" + (showInfo ? " visible" : "")}>Prompt videos are separate from your schedule. Safe videos will post after your approval; Dangerously will post automatically. Prompt generation is not connected yet.</div>
+  return <><div className="steer-wrap"><form className="steer" onSubmit={send}>
+    <div className="steer-field">
+      <input aria-label="Describe a video" value={text} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
+        onKeyDown={(e) => { if (e.key === "Tab" && !text) { e.preventDefault(); setText(EXAMPLES[ex]); } }}
+        onChange={(e) => { setText(e.target.value); setMsg(""); }} />
+      {!text && <span key={ex} className="steer-example" aria-hidden="true">{EXAMPLES[ex]}</span>}
     </div>
     <div className="steer-mode" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setModeOpen(false); }} onKeyDown={(e) => { if (e.key === "Escape") { setModeOpen(false); e.currentTarget.querySelector<HTMLButtonElement>(".mode-trigger")?.focus(); } }}>
       <button type="button" className="mode-trigger" aria-label="Posting mode" aria-haspopup="true" aria-expanded={modeOpen} onClick={() => setModeOpen(!modeOpen)}>
@@ -217,13 +233,22 @@ function Steer() {
         {([ ["safe", "Safe"], ["medium", "Medium"], ["danger", "Dangerously"] ] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={mode === value} onClick={() => { setModeOpen(false); if (value === "danger" && mode !== "danger") setConfirmDanger(true); else setMode(value); }}><span>{label}{value === "safe" && <small>Recommended</small>}</span>{mode === value && <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m3.5 8 3 3 6-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>}</button>)}
       </div>}
     </div>
-    <button className="btn heat" aria-label="Steer upcoming videos" disabled={busy}>{busy ? <span className="spin" /> : <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /></svg>}</button>
+    <button className="btn heat" aria-label="Make this video" disabled={busy}>{busy ? <span className="spin" /> : <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /></svg>}</button>
     {msg && <p className="steer-msg" role="status">{msg}</p>}
   </form>
+    <div className="steer-info" onMouseEnter={() => setShowInfo(true)} onMouseLeave={() => setShowInfo(false)}>
+      <button type="button" className="steer-info-button" aria-label="How prompt videos work" aria-describedby="prompt-info" aria-expanded={showInfo} onFocus={() => setShowInfo(true)} onBlur={() => setShowInfo(false)} onClick={() => setShowInfo(!showInfo)}>i</button>
+      <div id="prompt-info" role="tooltip" className={"steer-tooltip" + (showInfo ? " visible" : "")}>
+        <p>Write one sentence. We pick the template that fits, decide if it needs on-screen text or your logo, write a parody scenario and make the video.</p>
+        <p>Prompt videos stay outside your schedule and arrive on the board with a glowing orange frame.</p>
+        <p>Safe waits for your approval and posts the moment you approve. Dangerously posts as soon as it is ready.</p>
+        <p>The mascot is not used here.</p>
+      </div>
+    </div>
+  </div>
     {confirmDanger && <Modal label="Confirm Dangerously mode" onClose={() => setConfirmDanger(false)}>
       <h2>Use Dangerously?</h2>
-      <p>Videos made in this mode will be posted automatically without your approval.</p>
-      <p className="note">Prompt generation is not connected yet.</p>
+      <p>Prompt videos made in this mode are posted as soon as they are ready, without your approval.</p>
       <div className="acts"><button type="button" className="btn ghost" onClick={() => setConfirmDanger(false)}>Cancel</button><button type="button" className="btn heat" onClick={() => { setMode("danger"); setConfirmDanger(false); }}>Use Dangerously</button></div>
     </Modal>}
   </>;

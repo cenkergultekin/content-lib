@@ -1,6 +1,6 @@
 "use client";
 // Client helpers for ContentHub: API calls, shared types, small pure helpers.
-export type Mascot = { kind: "animal" | "own" | "none"; animal: string; desc: string; image?: { source: "generated" | "uploaded"; animal?: string; at: string } };
+export type Mascot = { kind: "animal" | "own" | "none"; animal: string; desc: string; image?: { source: "generated" | "uploaded"; animal?: string; at: string; id?: string; sheet?: boolean } };
 export type Brand = {
   id: string; name: string; logo: string; colors: string[]; tones: string[]; markets: string[]; cats: string[]; never: string;
   fallback: boolean; ctops: string[]; fmts: string[]; autoFmt: boolean; mascot: Mascot; styles: Record<string, boolean>;
@@ -32,7 +32,8 @@ export type Stats = {
 export const num = (n: number | null | undefined) => n == null ? "–" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? Math.round(n / 1e3) + "K" : n.toLocaleString("en-US");
 export type Video = { id: string; brandId: string; brand?: string; ideaId: string; title: string; status: "making" | "review" | "ready" | "failed" | "approved";
   stage?: "storyboard" | "render"; step: string; error?: string; estUsd: number; storyboardUsd?: number; renderUsd?: number; routes?: string[];
-  hasFile: boolean; hasStoryboard: boolean; auto?: boolean; postText: string; satire: boolean; account: string; createdAt: string };
+  hasFile: boolean; hasStoryboard: boolean; auto?: boolean; postText: string; satire: boolean; account: string; createdAt: string;
+  prompt?: { text: string; mode: string; template: string; needsText: boolean; logo: boolean; why: string } };
 export type FormatOptions = { seconds: number; maxParts: number; omni: boolean; multipart: boolean; omniAvailable: boolean; fluxAvailable: boolean; defaultModel: string; analyses: number };
 export type Brief = { direction: string; audio: "auto" | "dialogue" | "captions" | "silent"; model: "template" | "omni" | "flux"; parts: number; lines: { speaker: string; line: string }[]; research: boolean };
 export type Estimate = { llmUsd: number | null; scriptUsd?: number | null; researchUsd?: number; model: string };
