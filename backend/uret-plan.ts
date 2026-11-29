@@ -380,24 +380,29 @@ if (altyazi.length) {
 else altyaziBas(ham, geciciSonuc, [], sessiz);
 writeFileSync(path.join(K, "klip-rotalari.json"), JSON.stringify(gercekRotalar));
 // A soundtrack backed by the topic's trend clips takes precedence over the template's example audio.
-const konuSesi = await resolveTopicSound(p.input?.topic);
+// Sude's trend sound: the topic's trend clip, else the template's example audio. If it fails or finds nothing,
+// Cenker's rule applies: a video without dialogue stays silent (Cenker, 2026-11-29). Music is never generated.
 const konusmali = p.shots.some((s) => (s.dialogue ?? []).length > 0);
-const sablonSesi = a.ses && existsSync(a.ses) && !konusmali ? a.ses : null;
-if (konuSesi || sablonSesi) {
-  const sesli = path.join(K, `sonuc-ses-${randomUUID()}.mp4`);
-  if (konuSesi) {
-    muzikKaristir(geciciSonuc, konuSesi.file, sesli, konusma);
-    const { id, title, artist } = konuSesi;
-    writeFileSync(path.join(K, "konu-sesi.json"), JSON.stringify({ id, title, artist }));
-    console.log(`konu sesi: ${title} · ${artist}`);
-  } else if (sablonSesi) {
-    muzikEkle(geciciSonuc, sablonSesi, sesli);
-    console.log(`şablon sesi: ${sablonSesi}`);
+let sesEklendi = false;
+try {
+  const konuSesi = await resolveTopicSound(p.input?.topic).catch(() => null);
+  const sablonSesi = a.ses && existsSync(a.ses) && !konusmali ? a.ses : null;
+  if (konuSesi || sablonSesi) {
+    const sesli = path.join(K, `sonuc-ses-${randomUUID()}.mp4`);
+    if (konuSesi) {
+      muzikKaristir(geciciSonuc, konuSesi.file, sesli, konusma);
+      const { id, title, artist } = konuSesi;
+      writeFileSync(path.join(K, "konu-sesi.json"), JSON.stringify({ id, title, artist }));
+      console.log(`konu sesi: ${title} · ${artist}`);
+    } else if (sablonSesi) {
+      muzikEkle(geciciSonuc, sablonSesi, sesli);
+      console.log(`şablon sesi: ${sablonSesi}`);
+    }
+    renameSync(sesli, geciciSonuc);
+    sesEklendi = true;
   }
-  renameSync(sesli, geciciSonuc);
-}
-// Müzik üretilmez (Cenker, 2026-11-28: harcama). Ses eklendiyse Studio videoyu sessize almaz.
-if (existsSync(path.join(K, "konu-sesi.json")) || (a.ses && existsSync(a.ses) && !p.shots.some((s) => (s.dialogue ?? []).length > 0))) writeFileSync(path.join(K, "ses-eklendi"), "1");
+} catch (e) { console.log(`trend sesi eklenemedi, sessiz kalıyor: ${(e as Error).message.slice(0, 160)}`); }
+if (sesEklendi) writeFileSync(path.join(K, "ses-eklendi"), "1");
 renameSync(geciciSonuc, sonuc);
 
 if (a["maliyet-atla"]) process.exit(0);
