@@ -177,13 +177,24 @@ export function PixelField() {
     const ctx = cv.getContext("2d"); if (!ctx) return;
     const S = 8, colors = ["#9ff3ff", "#3cc9dd", "#0f6f7f", "#e6fdff", "#1b8fa3"];
     let cols = 0, rows = 0, on: Float32Array = new Float32Array(0), tone: Uint8Array = new Uint8Array(0), raf = 0, last = 0, shift = 0;
+    const density = (x: number) => Math.pow(Math.max(0, x / cols), 2.2) * 0.5;
     const size = () => {
       const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
       cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       cols = Math.ceil(r.width / S) + 1; rows = Math.ceil(r.height / S);
       on = new Float32Array(cols * rows); tone = new Uint8Array(cols * rows).map(() => Math.floor(Math.random() * colors.length));
+      for (let i = 0; i < cols * rows; i++) if (Math.random() < density(i % cols)) on[i] = 1;
+      paint();
     };
-    const density = (x: number) => Math.pow(Math.max(0, x / cols), 2.2) * 0.5;
+    const paint = () => {
+      const w = cv.clientWidth, h = cv.clientHeight; ctx.clearRect(0, 0, w, h);
+      for (let i = 0; i < cols * rows; i++) if (on[i] > 0) {
+        const x = i % cols, y = (i / cols) | 0;
+        ctx.fillStyle = colors[tone[i]];
+        if (tone[i] === 3 && (x + y) % 5 === 0) { ctx.beginPath(); ctx.arc(x * S - shift * S + S / 2, y * S + S / 2, S / 2, 0, 7); ctx.fill(); }
+        else ctx.fillRect(x * S - shift * S, y * S, S, S);
+      }
+    };
     const draw = (t: number) => {
       raf = requestAnimationFrame(draw);
       if (t - last < 90) return;
@@ -194,20 +205,14 @@ export function PixelField() {
         if (on[i] > 0) { if (Math.random() < 0.07) on[i] = 0; }
         else if (Math.random() < d * 0.15) { on[i] = 1; tone[i] = Math.floor(Math.random() * colors.length); }
       }
-      const w = cv.clientWidth, h = cv.clientHeight; ctx.clearRect(0, 0, w, h);
-      for (let i = 0; i < cols * rows; i++) if (on[i] > 0) {
-        const x = i % cols, y = (i / cols) | 0;
-        ctx.fillStyle = colors[tone[i]];
-        if (tone[i] === 3 && (x + y) % 5 === 0) { ctx.beginPath(); ctx.arc(x * S - shift * S + S / 2, y * S + S / 2, S / 2, 0, 7); ctx.fill(); }
-        else ctx.fillRect(x * S - shift * S, y * S, S, S);
-      }
+      paint();
     };
     size();
-    for (let i = 0; i < cols * rows; i++) if (Math.random() < density(i % cols)) on[i] = 1;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (still) { last = -1e9; draw(0); cancelAnimationFrame(raf); } else raf = requestAnimationFrame(draw);
-    addEventListener("resize", size);
-    return () => { cancelAnimationFrame(raf); removeEventListener("resize", size); };
+    if (!still) raf = requestAnimationFrame(draw);
+    const observer = new ResizeObserver(size);
+    observer.observe(cv);
+    return () => { cancelAnimationFrame(raf); observer.disconnect(); };
   }, []);
   return <canvas ref={ref} className="demo-bar-pixels" aria-hidden="true" />;
 }

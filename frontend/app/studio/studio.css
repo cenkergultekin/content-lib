@@ -504,6 +504,7 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
 .reel-copy{justify-content:flex-end}
 .entry-mark{display:flex;align-items:center;gap:12px;font-size:30px;letter-spacing:-.03em;margin-bottom:14px}
 .entry-mark img{width:34px;height:34px}
+.entry-mark.reel-mark{display:none}
 
 /* 40 / 60 split; a larger sign-in. */
 @media(min-width:861px){.entry{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
@@ -522,7 +523,7 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
   box-shadow:0 1px 2px #0000001f,0 12px 28px -14px #0000008c;transition:transform .15s,box-shadow .15s}
 .demo-bar:hover{transform:translateY(-1px);box-shadow:0 1px 2px #0000001f,0 16px 32px -14px #000000a6}
 .demo-bar:disabled{opacity:.8;cursor:default}
-.demo-bar-pixels{position:absolute;inset:0 0 0 auto;width:62%;height:100%;image-rendering:pixelated}
+.demo-bar-pixels{position:absolute;inset:0 0 0 auto;width:62%;height:100%;image-rendering:pixelated;pointer-events:none}
 .demo-bar-label{position:relative;font:700 20px var(--ts-sans);letter-spacing:-.01em}
 .demo-bar{min-height:54px;border-radius:16px;padding:0 20px}
 .demo-bar-pixels{width:58%}
@@ -541,8 +542,10 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
   }
   .reel-cols{gap:8px}
   .reel-copy{
+    justify-content:space-between;
+    gap:8px;
     padding:18px clamp(20px,5vw,40px) 28px;
-    background:linear-gradient(180deg,#1211101a 12%,#121110cc 78%,#121110 100%);
+    background:linear-gradient(180deg,#121110aa 0%,#1211101a 39%,#121110cc 78%,#121110 100%);
   }
   .reel-copy h1{font-size:clamp(24px,4vw,34px);max-width:18ch}
   .reel-copy p{display:none}
@@ -553,8 +556,9 @@ html:has(.studio){background:#fff}body:has(.studio)::after,body:has(.studio) .la
     margin:0 auto;
     padding:clamp(20px,4svh,36px) clamp(20px,5vw,32px) max(24px,env(safe-area-inset-bottom));
   }
-  .studio .entry-mark{font-size:clamp(26px,4vw,34px);gap:10px;margin-bottom:8px}
-  .entry-mark img{width:36px;height:36px}
+  .entry-form .entry-mark{display:none}
+  .studio .entry-mark.reel-mark{display:flex;flex:none;font-family:var(--ts-disp);font-weight:700;font-size:clamp(22px,4vw,32px);gap:9px;margin:0}
+  .reel-mark img{width:30px;height:30px}
   .entry-side .ofield{gap:5px}
   .entry-side .ofield input,.entry-side .btn.heat,.entry-side .demo-bar{min-height:48px}
   .entry-side .entry-form .btn.heat,.entry-side .entry-demo{margin-top:0}

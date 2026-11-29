@@ -24,6 +24,7 @@ export default function Login() {
           <video key={i} src={`/showcase/${n}.mp4`} poster={`/showcase/${n}.jpg`} autoPlay muted loop playsInline preload="metadata"
             onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />)}</div>)}</div>
       <div className="reel-copy">
+        <div className="entry-mark reel-mark"><img src="/contenthub-icon.svg" alt="" />ContentHub</div>
         <div><h1>Today&apos;s trends, posted by tonight</h1>
           <p>Short videos for your brand, made from what is rising right now.</p></div>
       </div>
