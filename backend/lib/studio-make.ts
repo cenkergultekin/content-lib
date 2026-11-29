@@ -165,7 +165,7 @@ export function mascotArgs(pkg: PromptPackage, mascot: { name: string; file: str
 export async function runStage(pkg: PromptPackage, videoId: string, stage: Stage, onStep: (s: string) => void,
   mascot: { name: string; file: string | null; sheet?: string | null } | null = null): Promise<{ routes?: string[] }> {
   if (pkg.brand?.style === "mascot") {
-    if (!mascot?.file || !mascot.sheet) throw new Error("Create a character sheet for your mascot first.");
+    if (!mascot?.file || !mascot.sheet) throw new Error("Pick your character on the Mascot page first.");
     if (!mascotArgs(pkg, mascot).length) throw new Error("The script does not identify the selected mascot. Rewrite it before making the video.");
   }
   mkdirSync(OUT_DIR, { recursive: true });

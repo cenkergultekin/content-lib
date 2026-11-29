@@ -51,15 +51,19 @@ export default function MascotPage() {
   }
   const pic = brand ? mascotPic(brand) : null;
   const approved = Boolean(brand?.mascot.image?.sheet);
+  // One button: create a picture for the chosen animal, then the same button makes it the brand's character.
+  const shownIsChoice = Boolean(pic && brand?.mascot.kind === "animal" && brand.mascot.animal === choice);
+  const ownPending = Boolean(pic && brand?.mascot.kind === "own" && !approved);
   const label = brand?.mascot.kind === "animal" ? ANIMAL_NAMES[brand.mascot.animal] ?? brand.mascot.animal : "Your character";
   return <Shell title="Mascot">{() => !brand || !options ? <span className="spin dark" /> : <div className="mascot-manager">
     <div className="mascot-controls">
       <div className="seg mascot-tabs"><button type="button" className={mode === "pick" ? "on" : ""} aria-pressed={mode === "pick"} onClick={() => setMode("pick")}>Choose</button><button type="button" className={mode === "upload" ? "on" : ""} aria-pressed={mode === "upload"} onClick={() => setMode("upload")}>Upload</button></div>
       {mode === "pick" ? <><div className="mascot-choices">{options.animals.map((a) => <button key={a} type="button" className={"mascot-choice" + (choice === a ? " on" : "")} aria-pressed={choice === a} disabled={busy} onClick={() => setChoice(a)}><MascotArt className="pic" kind="animal" animal={a} colors={brand.colors} /><span>{ANIMAL_NAMES[a]?.split(" the ")[1] ?? a}</span></button>)}</div>
-        <button type="button" className="btn heat mascot-action" disabled={!choice || busy} onClick={create}>{busy ? <span className="spin" /> : "Create character"}</button></>
-      : <div className="mascot-upload"><button type="button" className="btn heat" disabled={busy} onClick={() => uploadRef.current?.click()}>{busy ? <span className="spin" /> : "Upload character"}</button><input ref={uploadRef} type="file" accept="image/png,image/jpeg,image/webp" hidden disabled={busy} onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} /><p className="note">PNG, JPG or WebP</p></div>}
+        <button type="button" className="btn heat mascot-action" disabled={!choice || busy || (shownIsChoice && approved)} onClick={shownIsChoice && !approved ? approve : create}>{busy ? <span className="spin" /> : shownIsChoice ? (approved ? "In use" : "Use this character") : "Create character"}</button></>
+      : <div className="mascot-upload">{ownPending ? <button type="button" className="btn heat" disabled={busy} onClick={approve}>{busy ? <span className="spin" /> : "Use this character"}</button> : null}
+        <button type="button" className={"btn " + (ownPending ? "ghost" : "heat")} disabled={busy} onClick={() => uploadRef.current?.click()}>{busy && !ownPending ? <span className="spin" /> : ownPending ? "Upload another" : "Upload character"}</button><input ref={uploadRef} type="file" accept="image/png,image/jpeg,image/webp" hidden disabled={busy} onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} /><p className="note">PNG, JPG or WebP</p></div>}
     </div>
-    <div className="mascot-current"><h2>Current character</h2>{pic ? <><img src={pic} alt={label} /><strong>{label}</strong>{approved ? <span className="mascot-ok">Approved</span> : <button type="button" className="btn heat" disabled={busy} onClick={approve}>{busy ? <span className="spin" /> : "Approve"}</button>}</> : <span className="note">No character yet.</span>}
+    <div className="mascot-current"><h2>{approved ? "Current character" : "Preview"}</h2>{pic ? <><img src={pic} alt={label} /><strong>{label}</strong>{approved && <span className="mascot-ok">In use</span>}</> : <span className="note">No character yet.</span>}
       <label className="mascot-use"><input type="checkbox" checked={Boolean(brand.styles.mascot)} onChange={(e) => toggleUse(e.target.checked)} />Use the mascot in drama and animal stories</label></div>
     {toast}
   </div>}</Shell>;

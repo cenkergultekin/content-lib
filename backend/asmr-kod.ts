@@ -8,7 +8,7 @@ import { parseArgs } from "node:util";
 import { BACKEND_ROOT } from "./config.mjs";
 import { yazDetay } from "./lib/llm";
 
-const MODELS = { haiku: "anthropic/claude-haiku-5.5", sonnet: "anthropic/claude-sonnet-5.5" } as const;
+const MODELS = { haiku: "anthropic/claude-haiku-5.5", sonnet: "anthropic/claude-sonnet-5.5", opus: "anthropic/claude-opus-5.5" } as const;
 const { values: a, positionals } = parseArgs({ allowPositionals: true, options: { model: { type: "string", default: "haiku" }, sec: { type: "string", default: "12" }, out: { type: "string" } } });
 const idea = positionals.join(" ").trim();
 if (!idea) throw new Error('usage: npx tsx asmr-kod.ts "<idea>" [--model haiku|sonnet] [--sec 12]');
@@ -33,6 +33,12 @@ Hard rules:
   but at most 40 events per second (group fast cuts).
 - Look: clean studio look, soft vertical gradient background, the object large and centered, soft drop shadow, rich believable colors with
   highlights and an inner texture (flesh, seeds, rind, layers). Smooth edges: soft-edged numpy masks (np.clip of a distance field) at 1x size.
+- Realism and depth (most important): never flat cartoon discs. Treat the object as a 3D solid seen at a 3/4 angle from slightly above.
+  Build a height field for it, derive per-pixel normals with np.gradient, light it with one warm key light (Lambert diffuse + Blinn specular
+  highlight) plus soft ambient and ambient occlusion near edges and the table. Add subsurface warmth to flesh, wet gloss, fine noise texture.
+  Cut faces are flat planes showing the real cross-section (rind layers, flesh gradient, seeds in their true pattern) lit differently from
+  the skin. After each round the slices separate along the cut normal and tilt, so the gaps show depth and contact shadows on the table.
+  A real table surface with a reflection or contact shadow, shallow depth of field blur on the background.
 - Motion: ease in and out, a short anticipation before each cut or press, small camera shake on impact. Never static for more than 0.5 s.
 - Text: only the counter or a short label, font ImageFont.truetype(r"${FONT}", size), white with a dark outline, near the top.
 - Speed budget: under 0.2 s per frame. Work at 1x (W x H), float32. Precompute static layers (background, object texture, shadow) once,
