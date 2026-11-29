@@ -3,12 +3,13 @@ import "../config.mjs";
 // Arşiv şimdiye kadar yalnız "ai ..." aramalarıyla doldu, bu yüzden manzara + yazı, yazı döngüsü, slayt gibi
 // formatlar hiç girmedi. Feed aramasız gelir: ne popülerse girer, nasıl görünürse görünsün. İnsan filtresi YOK
 // ("insan yok" yalnızca üretim kuralıdır, keşif kuralı değil).
-//   node havuz/feed_topla.mjs [bolgeler=US,TR] [esik=100000] [sayfa=1]
+//   node havuz/feed_topla.mjs [bolgeler=US,TR] [esik=100000] [sayfa=1] [--hafizasiz]
+// Topladıktan sonra yeni videoları anlam hafızasına ekler (beyin/hafiza, ~$0.0001/video fal). --hafizasiz atlar.
 // Maliyet: bölge başına sayfa başına 1 ScrapeCreators kredisi (varsayılan: günde 2 kredi).
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 
 const ENDPOINT = "https://api.scrapecreators.com/v1/tiktok/get-trending-feed";
-const [bolgeArg = "US,TR", esikArg = "100000", sayfaArg = "1"] = process.argv.slice(2);
+const [bolgeArg = "US,TR", esikArg = "100000", sayfaArg = "1"] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const bolgeler = bolgeArg.split(",").map((b) => b.trim().toUpperCase()).filter((b) => /^[A-Z]{2}$/.test(b));
 const esik = Number(esikArg);
 const maxSayfa = Math.max(1, Math.min(5, Number(sayfaArg)));
@@ -68,3 +69,11 @@ for (const bolge of bolgeler) {
   }
 }
 console.log(`bitti: ${eklenen} yeni video, ${kredi} kredi, kalan ${kalan}`);
+
+if (eklenen && !process.argv.includes("--hafizasiz")) {
+  try {
+    const { ekle } = await import("../beyin/hafiza/hafiza.mjs");
+    const r = await ekle({ limitUsd: 0.02 });
+    console.log(`hafıza: ${r.yeniKart} yeni kart | ${r.format} format, ${r.konu} konu grubu | $${r.usd.toFixed(5)}`);
+  } catch (e) { console.log("hafıza: eklenemedi (" + e.message + "), toplanan videolar yine kaydedildi"); }
+}
