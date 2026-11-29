@@ -2,7 +2,7 @@
 // Setup asks one simple question per screen. Settings keeps the full, detailed sections.
 import { ANIMAL_NAMES, DAYS, MAX_PER_DAY, MODES, STYLE_NAMES, type Brand, type Options } from "../lib";
 import { Section } from "../sections";
-import { MascotArt } from "../ui";
+import { MascotArt, PixelField } from "../ui";
 
 type Set = (patch: Partial<Brand>) => void;
 const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -56,12 +56,14 @@ function Formats({ b, set, opt }: { b: Brand; set: Set; opt: Options }) {
   const groups = [...new Set(opt.formats.map((f) => f.group))];
   return <>
     <div className="fmt-rows">
-      <div className="fmt-row"><h3>Any</h3><div className="pills"><button type="button" className={"pill sm" + (b.autoFmt && !b.fmts.length ? " on" : "")} aria-pressed={b.autoFmt && !b.fmts.length}
-        onClick={() => set({ fmts: [], autoFmt: !(b.autoFmt && !b.fmts.length) })}>Surprise me</button></div></div>
       {groups.map((g) => <div key={g} className="fmt-row"><h3>{g}</h3><div className="pills">
       {opt.formats.filter((f) => f.group === g).map((f) =>
         <button type="button" key={f.id} title={f.d} className={"pill sm" + (b.fmts.includes(f.id) ? " on" : "")} aria-pressed={b.fmts.includes(f.id)} onClick={() => set({ fmts: toggle(b.fmts, f.id), autoFmt: false })}>{f.name}</button>)}
     </div></div>)}</div>
+    <button type="button" className={"demo-bar surprise" + (b.autoFmt && !b.fmts.length ? " on" : "")} aria-pressed={b.autoFmt && !b.fmts.length}
+      onClick={() => set({ fmts: [], autoFmt: !(b.autoFmt && !b.fmts.length) })}>
+      <PixelField /><span className="demo-bar-label">Surprise me</span>
+    </button>
   </>;
 }
 
@@ -89,15 +91,15 @@ function Posting({ b, set }: { b: Brand; set: Set }) {
   return <>
     <div className="mode-tiles">{MODES.map(([k, n, d]) =>
       <button type="button" key={k} className={"mode-tile" + (b.pmode === k ? " on" : "")} aria-pressed={b.pmode === k} onClick={() => set({ pmode: k })}><b>{n}</b><span>{d}</span></button>)}</div>
-    <div className="blk"><h3>Videos a day</h3>
+    <div className="blk"><h3>Days</h3><div className="pills">
+      {DAYS.map((d) => <Pill key={d} on={b.days.includes(d)} onClick={() => set({ days: toggle(b.days, d) })}>{d}</Pill>)}
+    </div></div>
+    <div className="blk perday-blk"><h3>Videos a day</h3>
       <div className="stepper">
         <button type="button" aria-label="Fewer" disabled={b.perDay <= 1} onClick={() => set({ perDay: b.perDay - 1 })}>−</button>
         <output>{b.perDay}</output>
         <button type="button" aria-label="More" disabled={b.perDay >= MAX_PER_DAY} onClick={() => set({ perDay: b.perDay + 1 })}>+</button>
         <span className="week-total"><b>{week}</b> a week</span>
       </div></div>
-    <div className="blk"><h3>Days</h3><div className="pills">
-      {DAYS.map((d) => <Pill key={d} on={b.days.includes(d)} onClick={() => set({ days: toggle(b.days, d) })}>{d}</Pill>)}
-    </div></div>
   </>;
 }

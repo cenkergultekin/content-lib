@@ -788,3 +788,18 @@ html:has(.onb2){scrollbar-gutter:stable}
 .dd-menu button{width:100%;border:0;background:none;text-align:left;padding:10px 12px;border-radius:10px;font-size:15px;font-weight:500;color:#2a211c}
 .dd-menu button:hover{background:#faf3ec}
 .dd-menu button.on{background:#1a1614;color:#fff}
+
+/* Field sits under Audience; its menu opens upward when there is no room below. */
+.dd.up .dd-menu{top:auto;bottom:calc(100% + 8px)}
+.onb2 .dd{width:min(100%,320px)}
+/* Surprise me: fal-style bar at the end of the formats list. */
+.demo-bar.surprise{margin-top:18px;width:min(100%,340px);min-height:52px;justify-content:center}
+.demo-bar.surprise .demo-bar-label{font-size:16px}
+.demo-bar.surprise.on{box-shadow:0 0 0 3px #ff9a62,0 14px 30px -12px #e4521ca6}
+/* Videos a day: centered at the bottom of the posting step. */
+.perday-blk{display:grid;justify-items:center;text-align:center}
+.perday-blk .stepper{justify-content:center}
+.step-formats .fmt-rows{gap:8px}
+.step-formats .pill.sm{min-height:34px;padding:6px 14px}
+.demo-bar.surprise{margin-top:16px;min-height:48px}
+.demo-bar.surprise .demo-bar-pixels{width:34%}
