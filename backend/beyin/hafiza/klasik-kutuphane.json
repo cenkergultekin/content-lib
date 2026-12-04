@@ -1,0 +1,518 @@
+{
+ "aciklama": "Güvenli klasik konu kütüphanesi (TASLAK, 2026-11-28). Gündemde yeterince güçlü konu yokken üretim bunlardan seçer. Siyasi değildir (gündem tarafı siyaseti eler değil, burası klasik yedektir). 'cikar' işaretliler format olduğu için konu listesinden çıkarılacak. Hafıza 3+ haftadır süren konu gruplarını en yakın maddeye bağlayıp aday olarak gösterir.",
+ "kaynak": "havuz/viral.jsonl + tiktok-sc.jsonl, 410 video, 2026-11-28",
+ "maddeler": [
+  {
+   "key": "fruit_soap_family_drama",
+   "name": "Fruit family soap opera",
+   "group": "family",
+   "premise": "Fruit or food characters in a serialized family drama with clashing relatives and secrets.",
+   "classic_twist": "A hidden paternity, inheritance, or secret plan is revealed in the final seconds.",
+   "best_markets": [
+    "global",
+    "US",
+    "UK"
+   ],
+   "risk": "low",
+   "durum": "cikar: format, konu degil",
+   "kanit": {
+    "video": 36,
+    "medyan_izlenme": 687850,
+    "en_iyi": [
+     "https://www.tiktok.com/@myfruit777/video/7710642577883581727",
+     "https://www.tiktok.com/@zaatoons/video/7710647221481393411"
+    ]
+   }
+  },
+  {
+   "key": "animal_slapstick_comedy",
+   "name": "Animal slapstick comedy",
+   "group": "other",
+   "premise": "Anthropomorphic animals in absurd, chaotic mini-sketches or compilations.",
+   "classic_twist": "A pratfall or surprise animal villain turns the scene upside down at the end.",
+   "best_markets": [
+    "global"
+   ],
+   "risk": "low",
+   "durum": "cikar: format, konu degil",
+   "kanit": {
+    "video": 13,
+    "medyan_izlenme": 2300000,
+    "en_iyi": [
+     "https://www.instagram.com/reel/DfklfVoN83l",
+     "https://www.instagram.com/reel/Df1zfmkAq2v"
+    ]
+   }
+  },
+  {
+   "key": "revenge_betrayal",
+   "name": "Revenge and betrayal",
+   "group": "revenge_justice",
+   "premise": "A character betrayed by a friend, ally, or helper plots payback.",
+   "classic_twist": "The revenge plan backfires or the victim gets an even bigger reversal.",
+   "best_markets": [
+    "global",
+    "US",
+    "UK"
+   ],
+   "risk": "low",
+   "durum": "taslak",
+   "kanit": {
+    "video": 9,
+    "medyan_izlenme": 2300000,
+    "en_iyi": [
+     "https://www.instagram.com/reel/DfRkvMcvaH5",
+     "https://www.tiktok.com/@funnyanimalw0rld/video/7703264171399433504"
+    ]
+   }
+  },
+  {
+   "key": "hidden_family_secret",
+   "name": "Hidden family secret",
+   "group": "secrets_twists",
+   "premise": "A family member hides a past, a child, or money, and the truth emerges slowly.",
+   "classic_twist": "The secret is exposed by a surprise visitor or a found object.",
+   "best_markets": [
+    "global",
+    "US",
+    "UK"
+   ],
+   "risk": "low",
+   "durum": "taslak",
+   "kanit": {
+    "video": 6,
+    "medyan_izlenme": 3924642,
+    "en_iyi": [
+     "https://www.tiktok.com/@guliflix1/video/7711444349304786190",
+     "https://www.tiktok.com/@frostfactory.ai/video/7711810854668373250"
+    ]
+   }
+  },
+  {
+   "key": "cheating_partner",
+   "name": "Cheating partner",
+   "group": "love_betrayal",
+   "premise": "A spouse or partner cheats or plots against the other, and the betrayed one finds out.",
+   "classic_twist": "The betrayed partner discovers the truth through a clue, a camera, or the cheater's own confession.",
+   "best_markets": [
+    "global",
+    "US",
+    "TR"
+   ],
+   "risk": "medium",
+   "durum": "taslak",
+   "kanit": {
+    "video": 6,
+    "medyan_izlenme": 1850000,
+    "en_iyi": [
+     "https://www.tiktok.com/@chief_collins_studio/video/7711510424004332822",
+     "https://www.tiktok.com/@talesbyujunwa/video/7712159303427247382"
+    ]
+   }
+  },
+  {
+   "key": "animal_rescue_survival",
+   "name": "Animal rescue and survival",
+   "group": "other",
+   "premise": "An animal saves a trapped or endangered young one, or is saved by a helper from a predator.",
+   "classic_twist": "The rescuer is hurt or the helper turns out to have a hidden motive.",
+   "best_markets": [
+    "global"
+   ],
+   "risk": "low",
+   "durum": "cikar: format, konu degil",
+   "kanit": {
+    "video": 5,
+    "medyan_izlenme": 2300000,
+    "en_iyi": [
+     "https://www.instagram.com/reel/Dfvje-0Fnpx",
+     "https://www.instagram.com/reel/DflQtzQtP88"
+    ]
+   }
+  },
+  {
+   "key": "family_betrayal_power",
+   "name": "Family betrayal and power struggle",
+   "group": "family",
+   "premise": "Relatives or court members fight over business, inheritance, or throne.",
+   "classic_twist": "The loyal sibling or heir is the one who was secretly betrayed all along.",
+   "best_markets": [
+    "global",
+    "US",
+    "UK"
+   ],
+   "risk": "low",
+   "durum": "taslak",
+   "kanit": {
+    "video": 5,
+    "medyan_izlenme": 701400,
+    "en_iyi": [
+     "https://www.tiktok.com/@hazeleillis/video/7711400127054859551",
+     "https://www.instagram.com/reel/Df-Ppr1hToM"
+    ]
+   }
+  },
+  {
+   "key": "poverty_hardship",
+   "name": "Poverty and hardship",
+   "group": "status_money",
+   "premise": "A poor character struggles to survive, often with kids or pets, and is tested by hardship.",
+   "classic_twist": "A small act of kindness or a sudden windfall changes their fortunes.",
+   "best_markets": [
+    "global",
+    "US",
+    "TR"
+   ],
+   "risk": "low",
+   "durum": "taslak",
+   "kanit": {
+    "video": 4,
+    "medyan_izlenme": 9532027,
+    "en_iyi": [
+     "https://www.instagram.com/reel/Dfaal04NcRF",
+     "https://www.instagram.com/reel/DfulXQsqbSB"
+    ]
+   }
+  },
+  {
+   "key": "family_drama_generic",
+   "name": "Family conflict drama",
+   "group": "family",
+   "premise": "A family or community deals with grief, a funeral, a wedding, or a generic dispute.",
+   "classic_twist": "A surprise reveal at the end reframes the family conflict.",
+   "best_markets": [
+    "global",
+    "TR",
+    "US"
+   ],
+   "risk": "low",
+   "durum": "taslak",
+   "kanit": {
+    "video": 4,
+    "medyan_izlenme": 2457912,
+    "en_iyi": [
+     "https://www.tiktok.com/@verinsrwco7/video/7710922179914894612",
+     "https://www.instagram.com/reel/Df5FSlugkP2"
+    ]
+   }
+  },
+  {
+   "key": "identity_swap_or_theft",
+   "name": "Identity swap or theft",
+   "group": "secrets_twists",
+   "premise": "Someone steals another's place, look, or belongings and takes over their life.",
+   "classic_twist": "The impostor is exposed by a small mistake, or the real owner returns.",
+   "best_markets": [
+    "global",
+    "US"
+   ],
+   "risk": "low",
+   "durum": "taslak",
+   "kanit": {
+    "video": 4,
+    "medyan_izlenme": 1619484,
+    "en_iyi": [
+     "https://www.instagram.com/reel/DfxH-CAMV5D",
+     "https://www.tiktok.com/@justinbig03/video/7711091468382866721"
+    ]
+   }
+  },
+  {
+   "key": "breakup_story",
+   "name": "Breakup and relationship conflict",
+   "group": "love_betrayal",
+   "premise": "A relationship ends in conflict, with messages, accusations, or a toxic partner.",
+   "classic_twist": "A final message or video reveals the breakup was caused by something unexpected.",
+   "best_markets": [
+    "global",
+    "US",
+    "UK"
+   ],
+   "risk": "low",
+   "durum": "taslak",
+   "kanit": {
+    "video": 3,
+    "medyan_izlenme": 3000000,
+    "en_iyi": [
+     "https://www.instagram.com/reel/Df-RsorgqEH",
+     "https://www.instagram.com/reel/DfaMpuaNK0P"
+    ]
+   }
+  },
+  {
+   "key": "beauty_envy_rivalry",
+   "name": "Beauty envy rivalry",
+   "group": "love_betrayal",
+   "premise": "Two characters compete over looks, status, or a prize, with envy and sabotage.",
+   "classic_twist": "The most beautiful one is revealed to have a hidden flaw or deal.",
+   "best_markets": [
+    "global",
+    "US"
+   ],
+   "risk": "low",
+   "durum": "taslak",
+   "kanit": {
+    "video": 3,
+    "medyan_izlenme": 2362970,
+    "en_iyi": [
+     "https://www.tiktok.com/@talesbyomao2/video/7712173760593349909",
+     "https://www.tiktok.com/@talesbyomao2/video/7712238267239763252"
+    ]
+   }
+  },
+  {
+   "key": "ashamed_of_partner_redemption",
+   "name": "Hidden worth redemption",
+   "group": "love_betrayal",
+   "premise": "A partner is looked down on or abandoned, then shows true value when it matters.",
+   "classic_twist": "The person who was dismissed saves the family or reveals their real status.",
+   "best_markets": [
+    "global",
+    "US",
+    "UK"
+   ],
+   "risk": "low",
+   "durum": "taslak",
+   "kanit": {
+    "video": 3,
+    "medyan_izlenme": 720747,
+    "en_iyi": [
+     "https://www.tiktok.com/@beautyworld808/video/7711325789962259734",
+     "https://www.tiktok.com/@beautyworld808/video/7712458049687948566"
+    ]
+   }
+  },
+  {
+   "key": "animal_survival_comedy",
+   "name": "Animal survival comedy",
+   "group": "other",
+   "premise": "Small creatures scramble for food or shelter while dodging predators and humans.",
+   "classic_twist": "A bold plan backfires, leaving the group in an even worse spot.",
+   "best_markets": [
+    "global"
+   ],
+   "risk": "low",
+   "durum": "cikar: format, konu degil",
+   "kanit": {
+    "video": 3,
+    "medyan_izlenme": 558000,
+    "en_iyi": [
+     "https://www.tiktok.com/@fruitheatre/video/7702704272621800710",
+     "https://www.instagram.com/reel/DgA5hHtqsuQ"
+    ]
+   }
+  },
+  {
+   "key": "love_triangle",
+   "name": "Food-character love triangle",
+   "group": "love_betrayal",
+   "premise": "Two suitors compete for one character's affection in a soap-style food world.",
+   "classic_twist": "An unexpected hero steps in at the last moment to change the outcome.",
+   "best_markets": [
+    "global",
+    "US",
+    "UK"
+   ],
+   "risk": "low",
+   "durum": "taslak",
+   "kanit": {
+    "video": 2,
+    "medyan_izlenme": 21050000,
+    "en_iyi": [
+     "https://www.tiktok.com/@ineztse1762983/video/7706053631392484616",
+     "https://www.instagram.com/reel/Dfi9_kqskB3"
+    ]
+   }
+  },
+  {
+   "key": "rescue_hero_romance",
+   "name": "Rescue hero romance",
+   "group": "love_betrayal",
+   "premise": "A character is in danger and a sudden hero steps in, sparking romance or loyalty.",
+   "classic_twist": "The hero's rescue reveals a secret or a betrayal.",
+   "best_markets": [
+    "global",
+    "US"
+   ],
+   "risk": "low",
+   "durum": "taslak",
+   "kanit": {
+    "video": 2,
+    "medyan_izlenme": 4900000,
+    "en_iyi": [
+     "https://www.tiktok.com/@aivideocr3/video/7703656370532257055",
+     "https://www.instagram.com/reel/Df07lFoSy5_"
+    ]
+   }
+  },
+  {
+   "key": "poor_vs_rich_lover",
+   "name": "Poor vs rich lover",
+   "group": "status_money",
+   "premise": "A poor partner or relative is tested by a rich suitor or hidden billionaire.",
+   "classic_twist": "The poor partner is secretly rich, or the rich one is tested and fails.",
+   "best_markets": [
+    "global",
+    "US",
+    "UK"
+   ],
+   "risk": "low",
+   "durum": "taslak",
+   "kanit": {
+    "video": 2,
+    "medyan_izlenme": 3800000,
+    "en_iyi": [
+     "https://www.tiktok.com/@zaatoons/video/7705532774320475414",
+     "https://www.instagram.com/reel/DfsOtCAztsg"
+    ]
+   }
+  },
+  {
+   "key": "kindness_rewarded",
+   "name": "Kindness rewarded",
+   "group": "status_money",
+   "premise": "A wealthy person or stranger meets a poor helper and tests their character.",
+   "classic_twist": "The poor helper's honesty is rewarded with a gift or a rise in status.",
+   "best_markets": [
+    "global",
+    "US",
+    "TR"
+   ],
+   "risk": "low",
+   "durum": "taslak",
+   "kanit": {
+    "video": 2,
+    "medyan_izlenme": 2800000,
+    "en_iyi": [
+     "https://www.instagram.com/reel/DgA8xUAyWMY",
+     "https://www.instagram.com/reel/DgHarO3AO-X"
+    ]
+   }
+  },
+  {
+   "key": "underdog_rise",
+   "name": "Underdog rise",
+   "group": "status_money",
+   "premise": "A lowly worker or small animal beats powerful rivals in a contest or challenge.",
+   "classic_twist": "The arrogant boss or rival is humbled in front of everyone.",
+   "best_markets": [
+    "global",
+    "US"
+   ],
+   "risk": "low",
+   "durum": "taslak",
+   "kanit": {
+    "video": 2,
+    "medyan_izlenme": 1950000,
+    "en_iyi": [
+     "https://www.instagram.com/reel/DfQ4UyTBT0h",
+     "https://www.instagram.com/reel/DfICO9-OzcS"
+    ]
+   }
+  },
+  {
+   "key": "arranged_marriage_beauty",
+   "name": "Arranged marriage and status",
+   "group": "status_money",
+   "premise": "Families push an arranged marriage based on beauty, status, or money.",
+   "classic_twist": "The chosen partner turns out to be the opposite of the family's expectations.",
+   "best_markets": [
+    "global",
+    "TR",
+    "US"
+   ],
+   "risk": "low",
+   "durum": "taslak",
+   "kanit": {
+    "video": 2,
+    "medyan_izlenme": 790138,
+    "en_iyi": [
+     "https://www.tiktok.com/@cartoon.net974/video/7707300979443584286",
+     "https://www.tiktok.com/@mimi2yii/video/7712397810540236054"
+    ]
+   }
+  },
+  {
+   "key": "favoritism_siblings",
+   "name": "Favoritism between siblings",
+   "group": "family",
+   "premise": "A parent favors one child or stepsibling, and the others are mistreated.",
+   "classic_twist": "The overlooked child becomes the one who holds the family's future.",
+   "best_markets": [
+    "global",
+    "US"
+   ],
+   "risk": "low",
+   "durum": "taslak",
+   "kanit": {
+    "video": 2,
+    "medyan_izlenme": 633829,
+    "en_iyi": [
+     "https://www.tiktok.com/@fruitystories36/video/7711377900049665312",
+     "https://www.tiktok.com/@talesbymannie/video/7710951309263768854"
+    ]
+   }
+  },
+  {
+   "key": "adoption_mixup",
+   "name": "Adoption or child mix-up",
+   "group": "secrets_twists",
+   "premise": "A child is swapped, adopted, or misidentified, and the family learns the truth late.",
+   "classic_twist": "The mix-up is revealed through a birthmark, a photo, or a DNA clue.",
+   "best_markets": [
+    "global",
+    "US"
+   ],
+   "risk": "low",
+   "durum": "taslak",
+   "kanit": {
+    "video": 2,
+    "medyan_izlenme": 233751,
+    "en_iyi": [
+     "https://www.tiktok.com/@fruitys67/video/7712409145118493954",
+     "https://www.tiktok.com/@fruitys67/video/7712861237616348438"
+    ]
+   }
+  },
+  {
+   "key": "scary_town_secret",
+   "name": "Scary town secret",
+   "group": "secrets_twists",
+   "premise": "A family or town has a secret code, and a dangerous visitor knows it.",
+   "classic_twist": "The door opens, and the visitor reveals they know the family's word.",
+   "best_markets": [
+    "global",
+    "US"
+   ],
+   "risk": "low",
+   "durum": "taslak",
+   "kanit": {
+    "video": 1,
+    "medyan_izlenme": 7555764,
+    "en_iyi": [
+     "https://www.tiktok.com/@bellhollow.storie/video/7712548163525168398"
+    ]
+   }
+  },
+  {
+   "key": "sad_tragedy_drama",
+   "name": "Tragic sacrifice drama",
+   "group": "other",
+   "premise": "Characters face a sad loss or a dark kitchen-style tragedy with emotional stakes.",
+   "classic_twist": "A final act of sacrifice recasts the whole story as tragic.",
+   "best_markets": [
+    "global",
+    "US"
+   ],
+   "risk": "low",
+   "durum": "taslak",
+   "kanit": {
+    "video": 1,
+    "medyan_izlenme": 871500,
+    "en_iyi": [
+     "https://www.instagram.com/reel/DgDJ4zdBkRc"
+    ]
+   }
+  }
+ ]
+}
